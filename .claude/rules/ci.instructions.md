@@ -43,7 +43,8 @@ paths:
   code from a pull request.
 - Check out with `persist-credentials: false`.
 - Pull-request CI uses no secret and no cloud credentials. Its tests run on made-up
-  data.
+  data. One exception is in the design and not built: reading the private store of the
+  generator's inputs.
 - Every job runs on a Ubicloud runner, and none on a runner that GitHub hosts. The project
   owner decided it for every job, those with cloud credentials included.
 - Name the Ubuntu version in the label, as in `ubicloud-standard-2-ubuntu-2604`. Never

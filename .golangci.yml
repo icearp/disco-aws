@@ -34,6 +34,8 @@ linters:
     - tagliatelle # a JSON name equals its field name, which is a column ID
 
     # A failure that would be reported as success.
+    - rowserrcheck # rows.Err is checked after a loop over SQL rows
+    - sqlclosecheck # SQL rows and statements are closed
     - nilerr # an error was seen and nil was returned
     - nilnil # a nil error returned with no value: "nothing found" must be explicit
     - errchkjson # a type that encoding/json cannot encode

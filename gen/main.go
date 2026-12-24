@@ -15,13 +15,18 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"time"
 
 	"github.com/icearp/disco-aws/gen/lock"
 )
 
+// fetchTimeout is how long one input may take. The largest is a few megabytes, so a longer
+// wait means a server that no longer answers.
+const fetchTimeout = 5 * time.Minute
+
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	folder := lock.Folder{Dir: "gen/inputs", Client: http.DefaultClient}
+	folder := lock.Folder{Dir: "gen/inputs", Client: &http.Client{Timeout: fetchTimeout}}
 	err := run(ctx, "gen/inputs.lock", folder, os.Stdout)
 	stop()
 	if err != nil {

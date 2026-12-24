@@ -8,6 +8,7 @@ import (
 	json "encoding/json/v2"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path"
 	"path/filepath"
@@ -72,8 +73,8 @@ func (i Input) check() error {
 	if !filepath.IsLocal(filepath.FromSlash(i.Name)) || path.Clean(i.Name) != i.Name {
 		return errors.New("its Name is no plain path below the folder of inputs")
 	}
-	if !strings.HasPrefix(i.Source, "https://") {
-		return fmt.Errorf("its Source %q does not start with https://", i.Source)
+	if !isPlainURL(i.Source) {
+		return fmt.Errorf("its Source %q is no plain https:// URL", i.Source)
 	}
 	if sum, err := hex.DecodeString(i.Sha256); err != nil || len(sum) != sha256.Size || i.Sha256 != strings.ToLower(i.Sha256) {
 		return fmt.Errorf("its Sha256 %q is not %d lower-case hexadecimal digits", i.Sha256, 2*sha256.Size)
@@ -89,6 +90,13 @@ func (i Input) check() error {
 	default:
 		return errors.New("it has to have either a Module and a Version, or the day it was Fetched")
 	}
+}
+
+// isPlainURL reports whether text is an https URL whose path has no "..", with which it
+// could name a file outside the folder that it starts with.
+func isPlainURL(text string) bool {
+	source, err := url.Parse(text)
+	return err == nil && source.Scheme == "https" && path.Clean(source.Path) == source.Path
 }
 
 // checkRelease returns an error where Source is not at the tag of the entry's release. A

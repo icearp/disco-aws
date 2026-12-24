@@ -45,7 +45,7 @@ says how to work with them.
 - The kinds of hint are a closed set in code. A new kind is a design point: ask the
   project owner.
 - The hint test takes each hint out in turn. A hint whose absence changes no plan is
-  removed, not kept in case.
+  removed, not kept in case. One whose absence stops the generator is needed, and stays.
 
 ## Generated files
 

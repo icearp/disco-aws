@@ -96,7 +96,8 @@ func otherUpstream(input Input, found string) error {
 		return err
 	}
 	return fmt.Errorf("%w. AWS publishes the newest form of this file only, and it has changed since %s. "+
-		"Copy the file of that day into the folder of inputs, or put today's file and its SHA-256 in the list", err, input.Fetched)
+		"Copy the file of that day into the folder of inputs. Or, to use today's file, download it from there into that "+
+		"folder, and give the entry its SHA-256 and today as the day it was Fetched", err, input.Fetched)
 }
 
 // download writes what is at url to into, and returns its SHA-256.
