@@ -1,23 +1,22 @@
-// Command gen gets AWS's published files, which the generated code of disco-aws is to be
-// written from.
+// Command gen writes the plans of disco-aws from AWS's published files. A plan is everything
+// that is known about one resource type: how it is listed, read and identified.
 //
 // Run it from the root of the repository, as "go run ./gen". It gets each file that
 // gen/inputs.lock names into gen/inputs/, and stops when a file is not the one that the
-// list names.
+// list names. It then writes a plans.json for each API service below internal/services/, and
+// gen/report.json, which sums the plans up. It writes nothing when a type cannot be
+// planned.
 package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
-	"io"
-	"io/fs"
 	"net/http"
 	"os"
 	"os/signal"
 	"time"
 
-	"github.com/icearp/disco-aws/gen/lock"
+	"github.com/icearp/disco-aws/gen/planner"
 )
 
 // fetchTimeout is how long one input may take. The largest is a few megabytes, so a longer
@@ -26,8 +25,8 @@ const fetchTimeout = 5 * time.Minute
 
 func main() {
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	folder := lock.Folder{Dir: "gen/inputs", Client: &http.Client{Timeout: fetchTimeout}}
-	err := run(ctx, "gen/inputs.lock", folder, os.Stdout)
+	p := project{root: ".", client: &http.Client{Timeout: fetchTimeout}, services: scope()}
+	err := p.run(ctx, os.Stdout)
 	stop()
 	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
@@ -35,22 +34,15 @@ func main() {
 	}
 }
 
-// run gets the inputs that a list names into a folder.
-func run(ctx context.Context, list string, folder lock.Folder, out io.Writer) error {
-	inputs, err := lock.Read(list)
-	if errors.Is(err, fs.ErrNotExist) {
-		return fmt.Errorf("%w. Run the generator from the root of the repository, as \"go run ./gen\"", err)
+// scope returns the services whose resource types are planned. The project owner chooses
+// them.
+func scope() []planner.Service {
+	return []planner.Service{
+		{Namespace: "AWS::EC2::", Prefix: "ec2"},
+		{Namespace: "AWS::IAM::", Prefix: "iam"},
+		{Namespace: "AWS::KMS::", Prefix: "kms"},
+		{Namespace: "AWS::Lambda::", Prefix: "lambda"},
+		{Namespace: "AWS::RDS::", Prefix: "rds"},
+		{Namespace: "AWS::S3::", Prefix: "s3"},
 	}
-	if err != nil {
-		return fmt.Errorf("get the inputs: %w", err)
-	}
-	for _, input := range inputs {
-		if _, err := folder.Path(ctx, input); err != nil {
-			return fmt.Errorf("get the inputs: %w", err)
-		}
-	}
-	if _, err := fmt.Fprintf(out, "%d inputs are the files that %s names.\n", len(inputs), list); err != nil {
-		return fmt.Errorf("write to the output: %w", err)
-	}
-	return nil
 }

@@ -32,7 +32,8 @@ says how to work with them.
 - A rule that cannot decide records a miss, with what it looked at. It never picks the
   first of several, and it never leaves something out without a line in the plan or the
   report that says so.
-- Each rule has a case in `gen/testdata/` where it applies, and one where it must not.
+- Each rule has a test case where it applies, and one where it must not, on a made-up
+  service.
 - A change to a rule shows its effect in the plans of every service. Read the whole
   difference of the plans before you accept it, and explain it in the pull request.
 
@@ -44,13 +45,17 @@ says how to work with them.
   date. A source never names a resource, an account or an ARN of a real account.
 - The kinds of hint are a closed set in code. A new kind is a design point: ask the
   project owner.
-- The hint test takes each hint out in turn. A hint whose absence changes no plan is
-  removed, not kept in case. One whose absence stops the generator is needed, and stays.
+- The hint test takes each hint out in turn. A hint whose absence changes no plan, and
+  nothing that the report says of a type, is removed, not kept in case. One whose absence stops the generator is needed, and stays.
 
 ## Generated files
 
 - Never edit a file under `internal/services/`. Change the generator, and run
   `go run ./gen`.
+- After a change to the generator, its hints or its inputs, run `make generated` as well as
+  `make check`. It compares the committed files with what the generator writes, and tests
+  that every hint is needed. CI cannot run it: it needs the input files that have no
+  version at AWS.
 - Everything generated is committed. The same inputs give the same bytes: sort every map,
   and write no date.
 - Review a regeneration in this order: `gen/inputs.lock` and `go.mod`, then

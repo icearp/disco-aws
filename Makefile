@@ -38,6 +38,14 @@ build:
 test:
 	CGO_ENABLED=1 go test -race -count=1 ./...
 
+# What a developer runs beside `make check` when the generator, its hints or its inputs
+# change: the committed plans are what the generator writes, and every hint is needed. It is
+# no part of `make check`, because it needs AWS's files in gen/inputs/, and CI cannot get
+# those that have no version at AWS.
+.PHONY: generated
+generated:
+	go test -count=1 -tags=inputs ./gen
+
 # `go run package@version` does not read this module's go.mod. Left alone it can build
 # govulncheck with an older Go than the module requires, and govulncheck then refuses to
 # load the module. GOTOOLCHAIN names the Go that the module itself is built with.

@@ -1,0 +1,43 @@
+[
+  {
+    "Type": "AWS::Lambda::MicrovmImage",
+    "List": {
+      "Service": "lambdamicrovms",
+      "Operation": "ListMicrovmImages",
+      "Action": "lambda:ListMicrovmImages",
+      "Items": [
+        "items"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambdamicrovms",
+        "Operation": "GetMicrovmImage",
+        "Action": "lambda:GetMicrovmImage",
+        "Inputs": {
+          "imageIdentifier": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "lambdamicrovms",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "imageArn"
+    },
+    "Tags": "GetMicrovmImage.tags",
+    "Name": {
+      "Tag": "Name"
+    }
+  }
+]

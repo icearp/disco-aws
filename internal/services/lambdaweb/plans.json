@@ -1,0 +1,127 @@
+[
+  {
+    "Type": "AWS::Lambda::WebFunction",
+    "List": {
+      "Service": "lambdaweb",
+      "Operation": "ListWebFunctions",
+      "Action": "lambda:ListWebFunctions",
+      "Items": [
+        "functions"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambdaweb",
+        "Operation": "GetWebFunction",
+        "Action": "lambda:GetWebFunction",
+        "Inputs": {
+          "functionName": {
+            "From": "Item",
+            "Path": "functionName"
+          }
+        }
+      },
+      {
+        "Service": "lambdaweb",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "resource": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "functionArn"
+    },
+    "Tags": "ListTags.tags",
+    "Name": {
+      "Tag": "Name"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::WebFunctionEndpoint",
+    "List": {
+      "Service": "lambdaweb",
+      "Operation": "ListWebFunctionEndpoints",
+      "Action": "lambda:ListWebFunctionEndpoints",
+      "Inputs": {
+        "functionName": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::WebFunction",
+          "Path": "functionName"
+        }
+      },
+      "Items": [
+        "endpoints"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambdaweb",
+        "Operation": "GetWebFunctionEndpoint",
+        "Action": "lambda:GetWebFunctionEndpoint",
+        "Inputs": {
+          "endpointName": {
+            "From": "Item",
+            "Path": "endpointName"
+          },
+          "functionName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::WebFunction",
+            "Path": "functionName"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "endpointArn"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::WebFunctionRevision",
+    "List": {
+      "Service": "lambdaweb",
+      "Operation": "ListWebFunctionRevisions",
+      "Action": "lambda:ListWebFunctionRevisions",
+      "Inputs": {
+        "functionName": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::WebFunction",
+          "Path": "functionName"
+        }
+      },
+      "Items": [
+        "revisions"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambdaweb",
+        "Operation": "GetWebFunctionRevision",
+        "Action": "lambda:GetWebFunctionRevision",
+        "Inputs": {
+          "functionName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::WebFunction",
+            "Path": "functionName"
+          },
+          "revisionId": {
+            "From": "Item",
+            "Path": "revisionId"
+          }
+        },
+        "Secret": [
+          "serviceConfig.environmentVariables"
+        ]
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "revisionArn"
+    }
+  }
+]

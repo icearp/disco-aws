@@ -1,0 +1,615 @@
+[
+  {
+    "Type": "AWS::Lambda::Alias",
+    "List": {
+      "Service": "lambda",
+      "Operation": "ListAliases",
+      "Action": "lambda:ListAliases",
+      "Inputs": {
+        "FunctionName": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::Function",
+          "Path": "FunctionName"
+        }
+      },
+      "Items": [
+        "Aliases"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambda",
+        "Operation": "GetAlias",
+        "Action": "lambda:GetAlias",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::Function",
+            "Path": "FunctionName"
+          },
+          "Name": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetProvisionedConcurrencyConfig",
+        "Action": "lambda:GetProvisionedConcurrencyConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::Function",
+            "Path": "FunctionName"
+          },
+          "Qualifier": {
+            "From": "Item",
+            "Path": "Name",
+            "Pattern": "^(|[a-zA-Z0-9$_-]+)$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "AliasArn"
+    },
+    "Name": {
+      "Path": "Name"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::CapacityProvider",
+    "List": {
+      "Service": "lambda",
+      "Operation": "ListCapacityProviders",
+      "Action": "lambda:ListCapacityProviders",
+      "Items": [
+        "CapacityProviders"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambda",
+        "Operation": "GetCapacityProvider",
+        "Action": "lambda:GetCapacityProvider",
+        "Inputs": {
+          "CapacityProviderName": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "CapacityProviderArn"
+    },
+    "Tags": "ListTags.Tags",
+    "Name": {
+      "Tag": "Name"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::CodeSigningConfig",
+    "List": {
+      "Service": "lambda",
+      "Operation": "ListCodeSigningConfigs",
+      "Action": "lambda:ListCodeSigningConfigs",
+      "Items": [
+        "CodeSigningConfigs"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambda",
+        "Operation": "GetCodeSigningConfig",
+        "Action": "lambda:GetCodeSigningConfig",
+        "Inputs": {
+          "CodeSigningConfigArn": {
+            "From": "Item",
+            "Path": "CodeSigningConfigArn",
+            "Pattern": "^arn:(aws[a-zA-Z-]*)?:lambda:(eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:\\d{12}:code-signing-config:csc-[a-z0-9]{17}$"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "CodeSigningConfigArn"
+    },
+    "Tags": "ListTags.Tags",
+    "Name": {
+      "Tag": "Name"
+    },
+    "UniqueId": "CodeSigningConfigId"
+  },
+  {
+    "Type": "AWS::Lambda::EventInvokeConfig",
+    "List": {
+      "Service": "lambda",
+      "Operation": "ListFunctionEventInvokeConfigs",
+      "Action": "lambda:ListFunctionEventInvokeConfigs",
+      "Inputs": {
+        "FunctionName": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::Function",
+          "Path": "FunctionName"
+        }
+      },
+      "Items": [
+        "FunctionEventInvokeConfigs"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambda",
+        "Operation": "GetFunctionEventInvokeConfig",
+        "Action": "lambda:GetFunctionEventInvokeConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Item",
+            "Path": "FunctionArn",
+            "Pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_\\.]+)(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::Lambda::Function"
+      ],
+      "Key": [
+        "FunctionArn"
+      ]
+    }
+  },
+  {
+    "Type": "AWS::Lambda::EventSourceMapping",
+    "List": {
+      "Service": "lambda",
+      "Operation": "ListEventSourceMappings",
+      "Action": "lambda:ListEventSourceMappings",
+      "Items": [
+        "EventSourceMappings"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambda",
+        "Operation": "GetEventSourceMapping",
+        "Action": "lambda:GetEventSourceMapping",
+        "Inputs": {
+          "UUID": {
+            "From": "Item",
+            "Path": "UUID"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "EventSourceMappingArn"
+    },
+    "Tags": "ListTags.Tags",
+    "Name": {
+      "Tag": "Name"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::Function",
+    "List": {
+      "Service": "lambda",
+      "Operation": "ListFunctions",
+      "Action": "lambda:ListFunctions",
+      "Secret": [
+        "Functions[*].Environment.Variables",
+        "Functions[*].Environment.Error.Message",
+        "Functions[*].ImageConfigResponse.Error.Message",
+        "Functions[*].RuntimeVersionConfig.Error.Message"
+      ],
+      "Items": [
+        "Functions"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambda",
+        "Operation": "GetFunction",
+        "Action": "lambda:GetFunction",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Item",
+            "Path": "FunctionName",
+            "Pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_\\.]+)(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?$"
+          }
+        },
+        "Secret": [
+          "Configuration.Environment.Variables",
+          "Configuration.Environment.Error.Message",
+          "Configuration.ImageConfigResponse.Error.Message",
+          "Configuration.RuntimeVersionConfig.Error.Message",
+          "Code.Error.Message"
+        ],
+        "NotSaved": [
+          "Code.Location"
+        ]
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetFunctionCodeSigningConfig",
+        "Action": "lambda:GetFunctionCodeSigningConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Item",
+            "Path": "FunctionName",
+            "Pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_\\.]+)(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?$"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetFunctionRecursionConfig",
+        "Action": "lambda:GetFunctionRecursionConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Item",
+            "Path": "FunctionName",
+            "Pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_]+)$"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetRuntimeManagementConfig",
+        "Action": "lambda:GetRuntimeManagementConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Item",
+            "Path": "FunctionName",
+            "Pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_\\.]+)(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?$"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetFunctionScalingConfig",
+        "Action": "lambda:GetFunctionScalingConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Item",
+            "Path": "FunctionName",
+            "Pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_]+)$"
+          },
+          "Qualifier": {
+            "From": "Item",
+            "Path": "Version",
+            "Pattern": "^(\\$LATEST\\.PUBLISHED|[0-9]+)$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "FunctionArn"
+    },
+    "Tags": "GetFunction.Tags",
+    "Name": {
+      "Path": "FunctionName"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::LayerVersion",
+    "List": {
+      "Service": "lambda",
+      "Operation": "ListLayerVersions",
+      "Action": "lambda:ListLayerVersions",
+      "Inputs": {
+        "LayerName": {
+          "From": "Call",
+          "Path": "LayerName",
+          "Call": {
+            "Service": "lambda",
+            "Operation": "ListLayers",
+            "Action": "lambda:ListLayers",
+            "Items": [
+              "Layers"
+            ]
+          }
+        }
+      },
+      "Items": [
+        "LayerVersions"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambda",
+        "Operation": "GetLayerVersion",
+        "Action": "lambda:GetLayerVersion",
+        "Inputs": {
+          "LayerName": {
+            "From": "Call",
+            "Path": "LayerName",
+            "Call": {
+              "Service": "lambda",
+              "Operation": "ListLayers",
+              "Action": "lambda:ListLayers",
+              "Items": [
+                "Layers"
+              ]
+            }
+          },
+          "VersionNumber": {
+            "From": "Item",
+            "Path": "Version"
+          }
+        },
+        "NotSaved": [
+          "Content.Location"
+        ]
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "LayerVersionArn"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::LayerVersionPermission",
+    "List": {
+      "Service": "lambda",
+      "Operation": "GetLayerVersionPolicy",
+      "Action": "lambda:GetLayerVersionPolicy",
+      "Inputs": {
+        "LayerName": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::LayerVersion",
+          "Parameter": "LayerName"
+        },
+        "VersionNumber": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::LayerVersion",
+          "Path": "Version"
+        }
+      }
+    },
+    "ResourceId": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::Lambda::LayerVersion"
+      ]
+    }
+  },
+  {
+    "Type": "AWS::Lambda::ResourcePolicy",
+    "List": {
+      "Service": "lambda",
+      "Operation": "GetResourcePolicy",
+      "Action": "lambda:GetResourcePolicy",
+      "Inputs": {
+        "ResourceArn": {
+          "From": "Parents",
+          "Parents": [
+            {
+              "Type": "AWS::Lambda::Function"
+            },
+            {
+              "Type": "AWS::Lambda::Runtime"
+            },
+            {
+              "Type": "AWS::Lambda::WebFunction",
+              "Call": {
+                "Service": "lambdaweb",
+                "Operation": "GetResourcePolicy",
+                "Action": "lambda:GetResourcePolicy"
+              },
+              "Input": "resourceArn"
+            },
+            {
+              "Type": "AWS::Lambda::Version"
+            },
+            {
+              "Type": "AWS::Lambda::Alias"
+            }
+          ]
+        }
+      }
+    },
+    "ResourceId": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::Lambda::Function",
+        "AWS::Lambda::Runtime",
+        "AWS::Lambda::WebFunction",
+        "AWS::Lambda::Version",
+        "AWS::Lambda::Alias"
+      ]
+    },
+    "Volatile": [
+      "RevisionId",
+      "revisionId"
+    ],
+    "MoreActions": [
+      "lambda:GetPolicy"
+    ]
+  },
+  {
+    "Type": "AWS::Lambda::Url",
+    "List": {
+      "Service": "lambda",
+      "Operation": "ListFunctionUrlConfigs",
+      "Action": "lambda:ListFunctionUrlConfigs",
+      "Inputs": {
+        "FunctionName": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::Function",
+          "Path": "FunctionName"
+        }
+      },
+      "Items": [
+        "FunctionUrlConfigs"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambda",
+        "Operation": "GetFunctionUrlConfig",
+        "Action": "lambda:GetFunctionUrlConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Item",
+            "Path": "FunctionArn"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::Lambda::Function"
+      ],
+      "Key": [
+        "FunctionArn"
+      ]
+    }
+  },
+  {
+    "Type": "AWS::Lambda::Version",
+    "List": {
+      "Service": "lambda",
+      "Operation": "ListVersionsByFunction",
+      "Action": "lambda:ListVersionsByFunction",
+      "Inputs": {
+        "FunctionName": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::Function",
+          "Path": "FunctionName"
+        }
+      },
+      "Secret": [
+        "Versions[*].Environment.Variables",
+        "Versions[*].Environment.Error.Message",
+        "Versions[*].ImageConfigResponse.Error.Message",
+        "Versions[*].RuntimeVersionConfig.Error.Message"
+      ],
+      "Items": [
+        "Versions"
+      ],
+      "ParentWhere": {
+        "Version": "$LATEST"
+      }
+    },
+    "Reads": [
+      {
+        "Service": "lambda",
+        "Operation": "GetFunctionConfiguration",
+        "Action": "lambda:GetFunctionConfiguration",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::Function",
+            "Path": "FunctionName"
+          },
+          "Qualifier": {
+            "From": "Item",
+            "Path": "Version",
+            "Pattern": "^\\$(LATEST(\\.PUBLISHED)?)|[a-zA-Z0-9-_$]+$"
+          }
+        },
+        "Secret": [
+          "Environment.Variables",
+          "Environment.Error.Message",
+          "ImageConfigResponse.Error.Message",
+          "RuntimeVersionConfig.Error.Message"
+        ]
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetProvisionedConcurrencyConfig",
+        "Action": "lambda:GetProvisionedConcurrencyConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::Function",
+            "Path": "FunctionName"
+          },
+          "Qualifier": {
+            "From": "Item",
+            "Path": "Version",
+            "Pattern": "^(|[a-zA-Z0-9$_-]+)$"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetRuntimeManagementConfig",
+        "Action": "lambda:GetRuntimeManagementConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::Function",
+            "Path": "FunctionName"
+          },
+          "Qualifier": {
+            "From": "Item",
+            "Path": "Version",
+            "Pattern": "^\\$(LATEST(\\.PUBLISHED)?)|[a-zA-Z0-9-_$]+$"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetFunctionScalingConfig",
+        "Action": "lambda:GetFunctionScalingConfig",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::Function",
+            "Path": "FunctionName"
+          },
+          "Qualifier": {
+            "From": "Item",
+            "Path": "Version",
+            "Pattern": "^(\\$LATEST\\.PUBLISHED|[0-9]+)$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "FunctionArn"
+    }
+  }
+]

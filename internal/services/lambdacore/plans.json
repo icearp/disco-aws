@@ -1,0 +1,174 @@
+[
+  {
+    "Type": "AWS::Lambda::NetworkConnector",
+    "List": {
+      "Service": "lambdacore",
+      "Operation": "ListNetworkConnectors",
+      "Action": "lambda:ListNetworkConnectors",
+      "Items": [
+        "NetworkConnectors"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambdacore",
+        "Operation": "GetNetworkConnector",
+        "Action": "lambda:GetNetworkConnector",
+        "Inputs": {
+          "Identifier": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Tags": "ListTags.Tags",
+    "Name": {
+      "Path": "Name"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::Runtime",
+    "List": {
+      "Service": "lambdacore",
+      "Operation": "ListRuntimes",
+      "Action": "lambda:ListRuntimes",
+      "Items": [
+        "Items"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambdacore",
+        "Operation": "GetRuntime",
+        "Action": "lambda:GetRuntime",
+        "Inputs": {
+          "RuntimeName": {
+            "From": "Item",
+            "Path": "Name",
+            "Pattern": "^(arn:(aws[a-zA-Z-]*):lambda:(eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:\\d{12}:runtime/)?[a-z0-9]([a-z0-9_.-]{0,126})?[a-z0-9]$"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Tags": "ListTags.Tags",
+    "Name": {
+      "Path": "Name"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::RuntimeAlias",
+    "List": {
+      "Service": "lambdacore",
+      "Operation": "ListRuntimeAliases",
+      "Action": "lambda:ListRuntimeAliases",
+      "Inputs": {
+        "RuntimeName": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::Runtime",
+          "Path": "Name"
+        }
+      },
+      "Items": [
+        "Items"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambdacore",
+        "Operation": "GetRuntimeAlias",
+        "Action": "lambda:GetRuntimeAlias",
+        "Inputs": {
+          "Name": {
+            "From": "Item",
+            "Path": "Name",
+            "Pattern": "^[A-Za-z0-9_]([A-Za-z0-9_.-]{0,126}[A-Za-z0-9_])?$"
+          },
+          "RuntimeName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::Runtime",
+            "Path": "Name"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Name": {
+      "Path": "Name"
+    }
+  },
+  {
+    "Type": "AWS::Lambda::RuntimeVersion",
+    "List": {
+      "Service": "lambdacore",
+      "Operation": "ListRuntimeVersions",
+      "Action": "lambda:ListRuntimeVersions",
+      "Inputs": {
+        "RuntimeName": {
+          "From": "Parent",
+          "Type": "AWS::Lambda::Runtime",
+          "Path": "Name"
+        }
+      },
+      "Items": [
+        "Items"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "lambdacore",
+        "Operation": "GetRuntimeVersion",
+        "Action": "lambda:GetRuntimeVersion",
+        "Inputs": {
+          "Name": {
+            "From": "Item",
+            "Path": "Name",
+            "Pattern": "^[A-Za-z0-9_]([A-Za-z0-9_.-]{0,126}[A-Za-z0-9_])?$"
+          },
+          "RuntimeName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::Runtime",
+            "Path": "Name"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Name": {
+      "Path": "Name"
+    }
+  }
+]

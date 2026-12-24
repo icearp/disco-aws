@@ -1,0 +1,240 @@
+// Package plan is the format of a plan: everything that is known about one AWS resource
+// type, as data. The generator writes plans, and the engine runs them.
+//
+// A path in a plan names a part of an API answer, as "Role.Tags" or "Rules[*].Id". Its
+// members have the names of the API model. "[*]" is every element of a list, and "*" is
+// every value of a map.
+package plan
+
+import "encoding/json/jsontext"
+
+// Plan is how one resource type is listed, read and identified.
+type Plan struct {
+	// Type is the CloudFormation name of the type, as AWS::EC2::Instance.
+	Type string `json:"Type"`
+
+	// Merges names the CloudFormation types that this one stands for, where several name
+	// the same AWS resource. It is empty for any other type.
+	Merges []string `json:"Merges,omitempty"`
+
+	// List lists the resources of the type.
+	List List `json:"List"`
+
+	// Reads are the calls that read one resource.
+	Reads []Call `json:"Reads,omitempty"`
+
+	// ResourceId says how a resource's ResourceId is built.
+	ResourceId ResourceId `json:"ResourceId"`
+
+	// Tags is the path of the resource's own tags, or empty where the API gives none. A
+	// path here, as in the fields below, starts at a member of the listed item, or at the
+	// name of one of the Reads.
+	Tags string `json:"Tags,omitempty"`
+
+	// Name says where the resource's name comes from.
+	Name Name `json:"Name,omitzero"`
+
+	// Zones are the paths that can name the resource's availability zone.
+	Zones []string `json:"Zones,omitempty"`
+
+	// UniqueId is the path of the ID that AWS never gives to a second resource, or empty.
+	UniqueId string `json:"UniqueId,omitempty"`
+
+	// CreatedTime is the path of the time the resource was created, or empty. It is empty
+	// too where that time can change while the resource stays the same.
+	CreatedTime string `json:"CreatedTime,omitempty"`
+
+	// Volatile are the paths that change while the resource stays the same.
+	Volatile []string `json:"Volatile,omitempty"`
+
+	// Owner is the path of the account that owns the resource, or empty.
+	Owner string `json:"Owner,omitempty"`
+
+	// OwnerInArn says that the account part of the ResourceId names the owner.
+	OwnerInArn bool `json:"OwnerInArn,omitzero"`
+
+	// Global says that the type is listed once in an account, and not once in a Region.
+	Global bool `json:"Global,omitzero"`
+
+	// CallRegion is the one Region whose endpoint answers for a global type, or empty for
+	// the endpoint that the SDK picks.
+	CallRegion string `json:"CallRegion,omitempty"`
+
+	// MoreActions are the IAM actions that the calls need beside their own.
+	MoreActions []string `json:"MoreActions,omitempty"`
+}
+
+// Call is one API operation, and where its inputs come from.
+type Call struct {
+	// Service is the API service: the name of its package in AWS's SDK for Go.
+	Service string `json:"Service"`
+
+	// Operation is the operation's name in the API model.
+	Operation string `json:"Operation"`
+
+	// Action is the IAM action that allows the call.
+	Action string `json:"Action"`
+
+	// Inputs say where the value of each input comes from.
+	Inputs map[string]Binding `json:"Inputs,omitempty"`
+
+	// Secret are the paths, in the operation's whole answer, whose value the API model
+	// marks sensitive.
+	Secret []string `json:"Secret,omitempty"`
+
+	// NotSaved are the paths in the operation's whole answer that are never stored.
+	NotSaved []string `json:"NotSaved,omitempty"`
+}
+
+// List is the call that lists a type.
+type List struct {
+	Call
+
+	// Items leads to the listed items: a member of the answer that is a list, then a member
+	// of each of its elements, and so on. It is empty where the whole answer is one item.
+	Items []string `json:"Items,omitempty"`
+
+	// MoreItems are further members of the answer that list items of the same shape.
+	MoreItems []string `json:"MoreItems,omitempty"`
+
+	// OnlyWith is a member that an item must have to be one of the type, or empty.
+	OnlyWith string `json:"OnlyWith,omitempty"`
+
+	// ParentWhere tells an item that is the parent itself, by the value of its members. Such
+	// an item is left out. It is empty where no item is one.
+	ParentWhere map[string]string `json:"ParentWhere,omitempty"`
+
+	// ById reads an item that the list call leaves out and another resource names.
+	ById *ById `json:"ById,omitempty"`
+}
+
+// ById is how to read items by their ID with the operation that lists the type.
+type ById struct {
+	// Input is the input that takes the IDs.
+	Input string `json:"Input"`
+
+	// Member is the member that holds the ID, in an item and in what names one.
+	Member string `json:"Member"`
+
+	// NamedBy are the types whose resources can name an item.
+	NamedBy []string `json:"NamedBy,omitempty"`
+}
+
+// Source is the kind of place that the value of an input comes from.
+type Source string
+
+const (
+	// FromItem is the member Path of the listed item, or the whole item for no Path.
+	FromItem Source = "Item"
+
+	// FromParent is the member Path of an item of the type Type. For no Path it is the value
+	// that the input Parameter had when that item was listed.
+	FromParent Source = "Parent"
+
+	// FromParents is a value of an item of any of several types, as Parents say.
+	FromParents Source = "Parents"
+
+	// FromResourceId is the resource's own ResourceId.
+	FromResourceId Source = "ResourceId"
+
+	// FromScanUnit is the Partition, the Region or the Account of the scan unit, as Path
+	// says.
+	FromScanUnit Source = "ScanUnit"
+
+	// FromRead is a value in the answer of an earlier read, Operation: each element of its
+	// list Items, or the member Path of each element.
+	FromRead Source = "Read"
+
+	// FromValue is the one value of Values.
+	FromValue Source = "Value"
+
+	// FromEachValue makes the call once for each of Values.
+	FromEachValue Source = "EachValue"
+
+	// FromEachSet makes the call once for each place in Values, which all inputs of this
+	// kind share. A null leaves the input out of that call.
+	FromEachSet Source = "EachSet"
+
+	// FromCall is the member Path of each item that Call lists.
+	FromCall Source = "Call"
+)
+
+// Binding says where the value of one input comes from. From decides which of the other
+// fields it has.
+type Binding struct {
+	From      Source           `json:"From"`
+	Type      string           `json:"Type,omitempty"`
+	Path      string           `json:"Path,omitempty"`
+	Parameter string           `json:"Parameter,omitempty"`
+	Operation string           `json:"Operation,omitempty"`
+	Items     string           `json:"Items,omitempty"`
+	Values    []jsontext.Value `json:"Values,omitempty"`
+	Parents   []Parent         `json:"Parents,omitempty"`
+	Call      *List            `json:"Call,omitempty"`
+
+	// Pattern is the regular expression that the API model gives for the input. The call is
+	// not made for a value that does not match it as a whole.
+	Pattern string `json:"Pattern,omitempty"`
+}
+
+// Parent is one of several types that a resource can be listed under.
+type Parent struct {
+	// Type is the parent's type.
+	Type string `json:"Type"`
+
+	// Path is the member of the parent's item that the input takes. For no Path the input
+	// takes the parent's ResourceId.
+	Path string `json:"Path,omitempty"`
+
+	// Call lists the resources under a parent of this type, where that is not the plan's own
+	// list call. Input is the input of Call that takes the value.
+	Call  *List  `json:"Call,omitempty"`
+	Input string `json:"Input,omitempty"`
+}
+
+// Rule is how a ResourceId is built.
+type Rule string
+
+const (
+	// Member is the member Path of the listed item.
+	Member Rule = "Member"
+
+	// Format is an ARN format, whose parts Parts binds to members of the listed item.
+	Format Rule = "Format"
+
+	// Derived is the ID that disco builds from the parent's ResourceId and the Key.
+	Derived Rule = "Derived"
+)
+
+// ResourceId is how the ResourceId of a resource is built. Rule decides which of the other
+// fields it has.
+type ResourceId struct {
+	Rule   Rule              `json:"Rule"`
+	Path   string            `json:"Path,omitempty"`
+	Format string            `json:"Format,omitempty"`
+	Parts  map[string]string `json:"Parts,omitempty"`
+
+	// Parents are the types that a derived ID can be under. For none of them it is under the
+	// account.
+	Parents []string `json:"Parents,omitempty"`
+
+	// ParentMember is the member that holds the parent's ID, in the item and in the parent's
+	// item, where no input of the list call names the parent.
+	ParentMember string `json:"ParentMember,omitempty"`
+
+	// Key are the members of the item that tell the resources under one parent apart. It is
+	// empty where a parent has one resource of the type.
+	Key []string `json:"Key,omitempty"`
+
+	// MayBeAbsent are those of Key that an item need not have.
+	MayBeAbsent []string `json:"MayBeAbsent,omitempty"`
+}
+
+// Name is where the name of a resource comes from. The zero value is a type with none.
+type Name struct {
+	// Path is the member of the listed item that holds the name.
+	Path string `json:"Path,omitempty"`
+
+	// Tag is the key of the tag whose value is the name, where Path is empty.
+	Tag string `json:"Tag,omitempty"`
+}

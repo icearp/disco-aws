@@ -1,0 +1,455 @@
+[
+  {
+    "Type": "AWS::S3::AccessGrant",
+    "List": {
+      "Service": "s3control",
+      "Operation": "ListAccessGrants",
+      "Action": "s3:ListAccessGrants",
+      "Inputs": {
+        "AccountId": {
+          "From": "ScanUnit",
+          "Path": "Account"
+        }
+      },
+      "Items": [
+        "AccessGrantsList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "s3control",
+        "Operation": "GetAccessGrant",
+        "Action": "s3:GetAccessGrant",
+        "Inputs": {
+          "AccessGrantId": {
+            "From": "Item",
+            "Path": "AccessGrantId",
+            "Pattern": "^[a-zA-Z0-9\\-]+$"
+          },
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          }
+        }
+      },
+      {
+        "Service": "s3control",
+        "Operation": "ListTagsForResource",
+        "Action": "s3:ListTagsForResource",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "ResourceArn": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "AccessGrantArn"
+    },
+    "Tags": "ListTagsForResource.Tags",
+    "Name": {
+      "Tag": "Name"
+    },
+    "UniqueId": "AccessGrantId",
+    "CreatedTime": "CreatedAt"
+  },
+  {
+    "Type": "AWS::S3::AccessGrantsInstance",
+    "List": {
+      "Service": "s3control",
+      "Operation": "ListAccessGrantsInstances",
+      "Action": "s3:ListAccessGrantsInstances",
+      "Inputs": {
+        "AccountId": {
+          "From": "ScanUnit",
+          "Path": "Account"
+        }
+      },
+      "Items": [
+        "AccessGrantsInstancesList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "s3control",
+        "Operation": "GetAccessGrantsInstance",
+        "Action": "s3:GetAccessGrantsInstance",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          }
+        }
+      },
+      {
+        "Service": "s3control",
+        "Operation": "ListTagsForResource",
+        "Action": "s3:ListTagsForResource",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "ResourceArn": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "AccessGrantsInstanceArn"
+    },
+    "Tags": "ListTagsForResource.Tags",
+    "Name": {
+      "Tag": "Name"
+    },
+    "UniqueId": "AccessGrantsInstanceId",
+    "CreatedTime": "CreatedAt"
+  },
+  {
+    "Type": "AWS::S3::AccessGrantsLocation",
+    "List": {
+      "Service": "s3control",
+      "Operation": "ListAccessGrantsLocations",
+      "Action": "s3:ListAccessGrantsLocations",
+      "Inputs": {
+        "AccountId": {
+          "From": "ScanUnit",
+          "Path": "Account"
+        }
+      },
+      "Items": [
+        "AccessGrantsLocationsList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "s3control",
+        "Operation": "GetAccessGrantsLocation",
+        "Action": "s3:GetAccessGrantsLocation",
+        "Inputs": {
+          "AccessGrantsLocationId": {
+            "From": "Item",
+            "Path": "AccessGrantsLocationId",
+            "Pattern": "^[a-zA-Z0-9\\-]+$"
+          },
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          }
+        }
+      },
+      {
+        "Service": "s3control",
+        "Operation": "ListTagsForResource",
+        "Action": "s3:ListTagsForResource",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "ResourceArn": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "AccessGrantsLocationArn"
+    },
+    "Tags": "ListTagsForResource.Tags",
+    "Name": {
+      "Tag": "Name"
+    },
+    "UniqueId": "AccessGrantsLocationId",
+    "CreatedTime": "CreatedAt"
+  },
+  {
+    "Type": "AWS::S3::AccessPoint",
+    "List": {
+      "Service": "s3control",
+      "Operation": "ListAccessPoints",
+      "Action": "s3:ListAccessPoints",
+      "Inputs": {
+        "AccountId": {
+          "From": "ScanUnit",
+          "Path": "Account"
+        }
+      },
+      "Items": [
+        "AccessPointList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "s3control",
+        "Operation": "GetAccessPoint",
+        "Action": "s3:GetAccessPoint",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "Name": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3control",
+        "Operation": "GetAccessPointPolicy",
+        "Action": "s3:GetAccessPointPolicy",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "Name": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3control",
+        "Operation": "ListTagsForResource",
+        "Action": "s3:ListTagsForResource",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "ResourceArn": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "AccessPointArn"
+    },
+    "Tags": "ListTagsForResource.Tags",
+    "Name": {
+      "Path": "Name"
+    },
+    "CreatedTime": "GetAccessPoint.CreationDate"
+  },
+  {
+    "Type": "AWS::S3::MultiRegionAccessPoint",
+    "List": {
+      "Service": "s3control",
+      "Operation": "ListMultiRegionAccessPoints",
+      "Action": "s3:ListMultiRegionAccessPoints",
+      "Inputs": {
+        "AccountId": {
+          "From": "ScanUnit",
+          "Path": "Account"
+        }
+      },
+      "Items": [
+        "AccessPoints"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "s3control",
+        "Operation": "GetMultiRegionAccessPoint",
+        "Action": "s3:GetMultiRegionAccessPoint",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "Name": {
+            "From": "Item",
+            "Path": "Name",
+            "Pattern": "^[a-z0-9][-a-z0-9]{1,48}[a-z0-9]$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:s3::${Account}:accesspoint/${AccessPointAlias}",
+      "Parts": {
+        "AccessPointAlias": "Alias"
+      }
+    },
+    "Name": {
+      "Path": "Name"
+    },
+    "CreatedTime": "CreatedAt",
+    "Global": true,
+    "CallRegion": "us-west-2"
+  },
+  {
+    "Type": "AWS::S3::MultiRegionAccessPointPolicy",
+    "List": {
+      "Service": "s3control",
+      "Operation": "GetMultiRegionAccessPointPolicy",
+      "Action": "s3:GetMultiRegionAccessPointPolicy",
+      "Inputs": {
+        "AccountId": {
+          "From": "ScanUnit",
+          "Path": "Account"
+        },
+        "Name": {
+          "From": "Parent",
+          "Type": "AWS::S3::MultiRegionAccessPoint",
+          "Path": "Name"
+        }
+      }
+    },
+    "Reads": [
+      {
+        "Service": "s3control",
+        "Operation": "GetMultiRegionAccessPointPolicyStatus",
+        "Action": "s3:GetMultiRegionAccessPointPolicyStatus",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "Name": {
+            "From": "Parent",
+            "Type": "AWS::S3::MultiRegionAccessPoint",
+            "Path": "Name"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::S3::MultiRegionAccessPoint"
+      ]
+    },
+    "Global": true,
+    "CallRegion": "us-west-2"
+  },
+  {
+    "Type": "AWS::S3::StorageLens",
+    "List": {
+      "Service": "s3control",
+      "Operation": "ListStorageLensConfigurations",
+      "Action": "s3:ListStorageLensConfigurations",
+      "Inputs": {
+        "AccountId": {
+          "From": "ScanUnit",
+          "Path": "Account"
+        }
+      },
+      "Items": [
+        "StorageLensConfigurationList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "s3control",
+        "Operation": "GetStorageLensConfiguration",
+        "Action": "s3:GetStorageLensConfiguration",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "ConfigId": {
+            "From": "Item",
+            "Path": "Id",
+            "Pattern": "^[a-zA-Z0-9\\-\\_]+$"
+          }
+        }
+      },
+      {
+        "Service": "s3control",
+        "Operation": "GetStorageLensConfigurationTagging",
+        "Action": "s3:GetStorageLensConfigurationTagging",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "ConfigId": {
+            "From": "Item",
+            "Path": "Id",
+            "Pattern": "^[a-zA-Z0-9\\-\\_]+$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "StorageLensArn"
+    },
+    "Tags": "GetStorageLensConfigurationTagging.Tags",
+    "Name": {
+      "Tag": "Name"
+    }
+  },
+  {
+    "Type": "AWS::S3::StorageLensGroup",
+    "List": {
+      "Service": "s3control",
+      "Operation": "ListStorageLensGroups",
+      "Action": "s3:ListStorageLensGroups",
+      "Inputs": {
+        "AccountId": {
+          "From": "ScanUnit",
+          "Path": "Account"
+        }
+      },
+      "Items": [
+        "StorageLensGroupList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "s3control",
+        "Operation": "GetStorageLensGroup",
+        "Action": "s3:GetStorageLensGroup",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "Name": {
+            "From": "Item",
+            "Path": "Name",
+            "Pattern": "^[a-zA-Z0-9\\-\\_]+$"
+          }
+        }
+      },
+      {
+        "Service": "s3control",
+        "Operation": "ListTagsForResource",
+        "Action": "s3:ListTagsForResource",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "ResourceArn": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "StorageLensGroupArn"
+    },
+    "Tags": "ListTagsForResource.Tags",
+    "Name": {
+      "Path": "Name"
+    }
+  }
+]
