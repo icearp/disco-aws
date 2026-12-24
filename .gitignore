@@ -1,0 +1,7 @@
+# What the generator reads. Part of it cannot be fetched again.
+/gen/inputs/
+# The executable.
+/disco-aws
+/bin/
+go.work
+go.work.sum
