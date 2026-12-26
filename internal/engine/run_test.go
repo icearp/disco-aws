@@ -102,7 +102,13 @@ func scan(t *testing.T, p *plan.Plan, s *service) (found []plugin.Resource, comp
 func scanUnit(t *testing.T, p *plan.Plan, unit plugin.Unit, s *service) (found []plugin.Resource, complete bool, err error) {
 	t.Helper()
 
-	env := engine.Env{Unit: unit, Calls: s.call, Classify: classify}
+	return scanEnv(t, p, engine.Env{Unit: unit, Calls: s.call, Classify: classify})
+}
+
+// scanEnv is scan with an environment of the test's own.
+func scanEnv(t *testing.T, p *plan.Plan, env engine.Env) (found []plugin.Resource, complete bool, err error) {
+	t.Helper()
+
 	for record, problem := range engine.Run(t.Context(), p, env) {
 		if err != nil || complete {
 			t.Fatalf("Run yielded %+v after its end", record)

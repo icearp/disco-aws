@@ -41,6 +41,9 @@ type session struct {
 	// plans are the plans by the ID of their collector.
 	plans map[string]*plan.Plan
 
+	// family is what the units listed for the units of their children.
+	family *family
+
 	// stubs are the generated stubs of each Region that was asked for, by the service and the
 	// operation. mutex guards the map.
 	mutex sync.Mutex
@@ -63,7 +66,7 @@ func newSession(ctx context.Context, config sdk.Config) (*session, error) {
 		return nil, err
 	}
 	return &session{
-		config: config, partition: who.Partition, plans: plans, stubs: map[string]map[string]map[string]engine.Call{},
+		config: config, partition: who.Partition, plans: plans, family: newFamily(plans), stubs: map[string]map[string]map[string]engine.Call{},
 		identity: plugin.Identity{PrincipalId: principalOf(who), SubAccountId: *caller.Account},
 	}, nil
 }
@@ -154,10 +157,27 @@ func (s *session) Collect(ctx context.Context, unit plugin.Unit) iter.Seq2[plugi
 		}
 	}
 	stubs := s.stubsIn(cmp.Or(unit.RegionId, s.config.Region))
-	return engine.Run(ctx, one, engine.Env{
+	env := engine.Env{
 		Unit: unit, Classify: classify,
-		Calls: func(service, operation string) engine.Call { return stubs[service][operation] },
-	})
+		Calls:   func(service, operation string) engine.Call { return stubs[service][operation] },
+		Parents: func(resourceType string) ([]engine.Listed, bool) { return s.family.parents(unit, resourceType) },
+	}
+	needed, isParent := s.family.needs[one.Type]
+	if !isParent {
+		return engine.Run(ctx, one, env)
+	}
+	return func(yield func(plugin.Record, error) bool) {
+		var found listing
+		env.Keep = func(resource engine.Listed) { found.resources = append(found.resources, needed.part(resource)) }
+		// What was listed is of use to the children also where the unit ends early.
+		defer func() { s.family.put(unit, one.Type, found) }()
+		for record, err := range engine.Run(ctx, one, env) {
+			_, found.whole = record.(plugin.Complete)
+			if !yield(record, err) {
+				return
+			}
+		}
+	}
 }
 
 // stubsIn returns the stubs that call the endpoints of a Region.

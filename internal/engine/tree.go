@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
@@ -108,6 +109,27 @@ func textWhere(object Object, wanted func(name string) bool) (text string, has b
 		}
 	}
 	return "", false
+}
+
+// zoneOf returns the one availability zone that an object names at some paths, each of a text or
+// a list of texts. It is empty where they name none or several.
+func zoneOf(object Object, paths []string) string {
+	zone := ""
+	for _, path := range paths {
+		value, _ := valueAt(object, path)
+		names, isList := value.([]Value)
+		if !isList {
+			names = []Value{value}
+		}
+		for _, name := range names {
+			text, isText := name.(string)
+			if isText && text != "" && zone != "" && text != zone {
+				return ""
+			}
+			zone = cmp.Or(zone, text)
+		}
+	}
+	return zone
 }
 
 // decodeDocuments replaces the text at some paths of an answer by the JSON object that it

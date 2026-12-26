@@ -16,6 +16,7 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
+	"github.com/aws/aws-sdk-go-v2/service/rds"
 	"github.com/aws/smithy-go/middleware"
 
 	"github.com/icearp/disco-aws/internal/engine"
@@ -30,7 +31,7 @@ import (
 // clients returns a client of the SDK for each service. It is the one thing here that a new
 // service needs.
 func clients() map[string]any {
-	return map[string]any{"iam": iam.NewFromConfig(aws.Config{}), "kms": kms.NewFromConfig(aws.Config{})}
+	return map[string]any{"iam": iam.NewFromConfig(aws.Config{}), "kms": kms.NewFromConfig(aws.Config{}), "rds": rds.NewFromConfig(aws.Config{})}
 }
 
 // stub is a generated stub with what a test needs to run it.

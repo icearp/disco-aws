@@ -356,6 +356,65 @@ func TestCollect(t *testing.T) {
 	}
 }
 
+// proxies is an answer of RDS with a proxy, and targets one with its target group.
+const (
+	proxies = `<DescribeDBProxiesResponse><DescribeDBProxiesResult><DBProxies>` +
+		`<member><DBProxyName>leo</DBProxyName><DBProxyArn>arn:aws:rds:us-east-1:` + accountId + `:db-proxy:prx-1</DBProxyArn></member>` +
+		`</DBProxies></DescribeDBProxiesResult></DescribeDBProxiesResponse>`
+	targets = `<DescribeDBProxyTargetGroupsResponse><DescribeDBProxyTargetGroupsResult><TargetGroups>` +
+		`<member><DBProxyName>leo</DBProxyName><TargetGroupName>default</TargetGroupName><TargetGroupArn>arn:aws:rds:us-east-1:` + accountId + `:target-group:prx-tg-1</TargetGroupArn></member>` +
+		`</TargetGroups></DescribeDBProxyTargetGroupsResult></DescribeDBProxyTargetGroupsResponse>`
+)
+
+// TestCollectChildren covers "Children" among the engine's rules in part 3 of the same part of the
+// design: a child is listed under what the unit of its parent listed, in the same scope. The unit
+// of the child does not claim to be whole where that of the parent did not, or did not run.
+func TestCollectChildren(t *testing.T) {
+	t.Parallel()
+
+	c := &cloud{answers: map[string]answer{
+		"GetCallerIdentity": caller(user), "DescribeDBProxies": {http.StatusOK, proxies}, "DescribeDBProxyTargetGroups": {http.StatusOK, targets},
+		"ListTagsForResource": refusal(http.StatusForbidden, "AccessDenied"), "DescribeDBProxyTargets": refusal(http.StatusForbidden, "AccessDenied"),
+	}}
+	session, err := open(t, c, nil)
+	if err != nil {
+		t.Fatalf("Open gave the error %v", err)
+	}
+	collect := func(collector, region string) (parents []string, whole bool) {
+		for record, err := range session.Collect(t.Context(), plugin.Unit{CollectorId: collector, PartitionId: "aws", SubAccountId: accountId, RegionId: region}) {
+			switch one := record.(type) {
+			case plugin.Resource:
+				parents = append(parents, one.ParentResourceId)
+			case plugin.Complete:
+				whole = true
+			default:
+				t.Logf("%s in %s ended with the error %v", collector, region, err)
+			}
+		}
+		return parents, whole
+	}
+	child := func(what, region string, want []string, wantWhole bool) {
+		t.Helper()
+		if got, whole := collect("aws.rds.dbproxytargetgroup", region); !slices.Equal(got, want) || whole != wantWhole {
+			t.Errorf("%s: the target groups are under %q, whole %t, want %q and %t", what, got, whole, want, wantWhole)
+		}
+	}
+	proxy := []string{"arn:aws:rds:us-east-1:" + accountId + ":db-proxy:prx-1"}
+
+	child("before the proxies", "us-east-1", nil, false)
+	collect("aws.rds.dbproxy", "us-east-1")
+	child("after the proxies", "us-east-1", proxy, true)
+	if !slices.ContainsFunc(c.sent, func(body string) bool {
+		return strings.Contains(body, "Action=DescribeDBProxyTargetGroups") && strings.Contains(body, "DBProxyName=leo")
+	}) {
+		t.Errorf("the requests are %q, want the target groups of the proxy leo", c.sent)
+	}
+	child("in another Region", "us-west-2", nil, false)
+	c.answers["DescribeDBProxies"] = refusal(http.StatusForbidden, "AccessDenied")
+	collect("aws.rds.dbproxy", "us-east-1")
+	child("after a second run that was refused", "us-east-1", nil, false)
+}
+
 // TestEveryCollectorHasAPlan runs each collector of the catalog once. A list call that fails
 // proves that the plan was found and its stub was called.
 func TestEveryCollectorHasAPlan(t *testing.T) {
@@ -366,6 +425,9 @@ func TestEveryCollectorHasAPlan(t *testing.T) {
 		t.Fatalf("Open gave the error %v", err)
 	}
 	for _, collector := range aws.New().Descriptor().Collectors {
+		if len(collector.Parents) > 0 {
+			continue // It makes no call without a parent. TestCollectChildren has one.
+		}
 		for record, err := range session.Collect(t.Context(), plugin.Unit{CollectorId: collector.CollectorId, SubAccountId: accountId, RegionId: "us-west-2"}) {
 			if !errors.Is(err, plugin.ErrUnavailable) || !strings.Contains(err.Error(), collector.ResourceTypes[0]) {
 				t.Errorf("%s gave %+v and the error %v, want the error of its list call", collector.CollectorId, record, err)

@@ -1,0 +1,191 @@
+package engine_test
+
+import (
+	"errors"
+	"reflect"
+	"slices"
+	"testing"
+
+	"github.com/icearp/disco/plugin"
+
+	"github.com/icearp/disco-aws/internal/engine"
+	"github.com/icearp/disco-aws/internal/plan"
+)
+
+const (
+	northArn = "arn:aws:zoo::" + account + ":house/north"
+	southArn = "arn:aws:zoo::" + account + ":house/south"
+)
+
+// houses are the parents that an earlier unit listed.
+func houses() []engine.Listed {
+	return []engine.Listed{
+		{Id: northArn, Item: engine.Object{"HouseName": "north"}, Inputs: engine.Object{"Zoo": "z1"}},
+		{Id: southArn, Item: engine.Object{"HouseName": "south"}, Inputs: engine.Object{"Zoo": "z2"}},
+	}
+}
+
+// inHouses is the plan of a cage that is listed under a house.
+func inHouses(reads ...plan.Call) *plan.Plan {
+	p := cages(reads...)
+	p.List.Inputs = map[string]plan.Binding{"House": {From: plan.FromParent, Type: "AWS::Zoo::House", Path: "HouseName"}}
+	return p
+}
+
+// children scans a plan whose parents are the houses.
+func children(t *testing.T, p *plan.Plan, all bool, s *service) (found []plugin.Resource, complete bool, err error) {
+	t.Helper()
+
+	parents := func(resourceType string) ([]engine.Listed, bool) {
+		if resourceType != "AWS::Zoo::House" {
+			t.Errorf("the engine asked for the parents of the type %s", resourceType)
+		}
+		return houses(), all
+	}
+	return scanEnv(t, p, engine.Env{Unit: plugin.Unit{PartitionId: "aws", SubAccountId: account, RegionId: "us-east-1"}, Parents: parents, Calls: s.call, Classify: classify})
+}
+
+// TestChildren covers "Children" among the engine's rules in part 3 of "Provider plugin code
+// structure" in the design, and "Parent of a child" among its decisions.
+func TestChildren(t *testing.T) {
+	t.Parallel()
+
+	get := read("GetCage", map[string]plan.Binding{
+		"House": {From: plan.FromParent, Type: "AWS::Zoo::House", Path: "HouseName"},
+		"Zoo":   {From: plan.FromParent, Type: "AWS::Zoo::House", Parameter: "Zoo"},
+	})
+	north, south := answer(listed(leo())), answer(listed(maya()))
+	for name, one := range map[string]struct {
+		part         bool // not every parent was listed
+		north, south []page
+		want         []string // each resource with its parent
+		complete     bool
+		err          error
+	}{
+		"each parent":                   {north: north, south: south, want: []string{leoArn, northArn, mayaArn, southArn}, complete: true},
+		"parents that are not all":      {part: true, north: north, south: south, want: []string{leoArn, northArn, mayaArn, southArn}},
+		"a parent that is gone":         {north: fails(errGone), south: south, want: []string{mayaArn, southArn}, complete: true},
+		"a parent with no such setting": {north: fails(errNone), south: south, want: []string{mayaArn, southArn}, complete: true},
+		"a parent that is refused":      {north: fails(errDenied), south: south, want: []string{mayaArn, southArn}, err: plugin.ErrAccessDenied},
+		"a broken service":              {north: fails(errOther), south: south, err: plugin.ErrUnavailable},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			found, complete, err := children(t, inHouses(get), !one.part, &service{pages: map[string][]page{
+				"ListCages House=north": one.north, "ListCages House=south": one.south,
+				"GetCage House=north Name=leo Zoo=z1": answer(engine.Object{"Lock": "a"}), "GetCage House=south Name=maya Zoo=z2": answer(engine.Object{"Lock": "b"}),
+			}})
+			var got []string
+			for _, resource := range found {
+				got = append(got, resource.ResourceId, resource.ParentResourceId)
+				if properties(t, resource)["GetCage"] == nil {
+					t.Errorf("%s has no answer of GetCage, whose inputs are the parent's", resource.ResourceId)
+				}
+			}
+			if !slices.Equal(got, one.want) || complete != one.complete || !errors.Is(err, one.err) {
+				t.Errorf("Run gave %q, complete %t and the error %v, want %q, %t and %v", got, complete, err, one.want, one.complete, one.err)
+			}
+		})
+	}
+}
+
+// TestDerivedId covers "Derived ID" under "Resource identity" in the design, and "Account-level
+// settings" below it.
+func TestDerivedId(t *testing.T) {
+	t.Parallel()
+
+	const root = "arn:aws:iam::" + account + ":root"
+	under := []string{"AWS::Zoo::House"}
+	for name, one := range map[string]struct {
+		rule       plan.ResourceId
+		ownList    bool // the list call takes no parent
+		item       engine.Object
+		id, parent string // empty for an error
+	}{
+		"a key":                 {rule: plan.ResourceId{Parents: under, Key: []string{"Row", "Place.Column"}}, item: engine.Object{"Row": "a;b", "Place": engine.Object{"Column": int64(7)}}, id: "disco:AWS::Zoo::Cage;Row=a%3Bb;Column=7@" + northArn, parent: northArn},
+		"no key":                {rule: plan.ResourceId{Parents: under}, item: engine.Object{"Row": "a"}, id: "disco:AWS::Zoo::Cage@" + northArn, parent: northArn},
+		"a part left out":       {rule: plan.ResourceId{Parents: under, Key: []string{"Row", "Column"}, MayBeAbsent: []string{"Row", "Column"}}, item: engine.Object{"Row": "a"}, id: "disco:AWS::Zoo::Cage;Row=a;Column=@" + northArn, parent: northArn},
+		"every part left out":   {rule: plan.ResourceId{Parents: under, Key: []string{"Row"}, MayBeAbsent: []string{"Row"}}, item: engine.Object{}},
+		"a part that has to be": {rule: plan.ResourceId{Parents: under, Key: []string{"Row"}}, item: engine.Object{}},
+		"a part that is a list": {rule: plan.ResourceId{Parents: under, Key: []string{"Row"}}, item: engine.Object{"Row": []engine.Value{"a"}}},
+		"named by a member":     {ownList: true, rule: plan.ResourceId{Parents: under, ParentMember: "HouseName", Key: []string{"Row"}}, item: engine.Object{"HouseName": "south", "Row": "a"}, id: "disco:AWS::Zoo::Cage;Row=a@" + southArn, parent: southArn},
+		"of the account":        {ownList: true, rule: plan.ResourceId{Key: []string{"Row"}}, item: engine.Object{"Row": "a"}, id: "disco:AWS::Zoo::Cage;Region=us-east-1;Row=a@" + root, parent: root},
+	} {
+		p := inHouses()
+		if one.ownList {
+			p = cages()
+		}
+		one.rule.Rule = plan.Derived
+		p.ResourceId = one.rule
+		pages := answer(listed(one.item))
+		found, complete, err := children(t, p, true, &service{pages: map[string][]page{"ListCages": pages, "ListCages House=north": pages, "ListCages House=south": answer(listed())}})
+		if one.id == "" {
+			if !errors.Is(err, engine.ErrPlan) || complete {
+				t.Errorf("%s: Run gave complete %t and the error %v, want engine.ErrPlan", name, complete, err)
+			}
+			continue
+		}
+		if err != nil || len(found) != 1 || found[0].ResourceId != one.id || found[0].ParentResourceId != one.parent {
+			t.Errorf("%s: Run gave %+v and the error %v, want %q under %q", name, found, err, one.id, one.parent)
+		}
+	}
+}
+
+// TestAnItemWithoutItsParent covers a parent that is not among those listed: the other items
+// are recorded, and the unit does not claim to be whole.
+func TestAnItemWithoutItsParent(t *testing.T) {
+	t.Parallel()
+
+	p := cages()
+	p.ResourceId = plan.ResourceId{Rule: plan.Derived, Parents: []string{"AWS::Zoo::House"}, ParentMember: "HouseName", Key: []string{"Row"}}
+	items := answer(listed(engine.Object{"HouseName": "east", "Row": "a"}, engine.Object{"HouseName": "south", "Row": "b"}))
+	found, complete, err := children(t, p, true, &service{pages: map[string][]page{"ListCages": items}})
+	if len(found) != 1 || found[0].ParentResourceId != southArn || complete || !errors.Is(err, engine.ErrNoParent) {
+		t.Errorf("Run gave %+v, complete %t and the error %v, want the cage in the south, false and engine.ErrNoParent", found, complete, err)
+	}
+}
+
+// TestKeep covers what the session keeps of a parent: its ID, the item and the inputs of the
+// call that listed it.
+func TestKeep(t *testing.T) {
+	t.Parallel()
+
+	var kept []engine.Listed
+	s := &service{pages: map[string][]page{"ListCages House=north": answer(listed(leo())), "ListCages House=south": answer(listed())}}
+	_, _, err := scanEnv(t, inHouses(), engine.Env{
+		Unit: plugin.Unit{SubAccountId: account}, Calls: s.call, Classify: classify,
+		Parents: func(string) ([]engine.Listed, bool) { return houses(), true },
+		Keep:    func(one engine.Listed) { kept = append(kept, one) },
+	})
+	want := []engine.Listed{{Id: leoArn, Item: leo(), Inputs: engine.Object{"House": "north"}}}
+	if err != nil || !reflect.DeepEqual(kept, want) {
+		t.Errorf("Run kept %+v and gave the error %v, want %+v", kept, err, want)
+	}
+}
+
+// TestZone covers "AvailabilityZone" in rule 3 of part 3 of the same part of the design.
+func TestZone(t *testing.T) {
+	t.Parallel()
+
+	for name, one := range map[string]struct {
+		item engine.Object
+		want string
+	}{
+		"one":              {item: engine.Object{"Zone": "a"}, want: "a"},
+		"a list of one":    {item: engine.Object{"Place": engine.Object{"Zones": []engine.Value{"a"}}}, want: "a"},
+		"the same twice":   {item: engine.Object{"Zone": "a", "Place": engine.Object{"Zones": []engine.Value{"a", "a"}}}, want: "a"},
+		"two":              {item: engine.Object{"Zone": "a", "Place": engine.Object{"Zones": []engine.Value{"b"}}}},
+		"none":             {item: engine.Object{}},
+		"an empty text":    {item: engine.Object{"Zone": ""}},
+		"one and an empty": {item: engine.Object{"Zone": "", "Place": engine.Object{"Zones": []engine.Value{"b"}}}, want: "b"},
+	} {
+		p := cages()
+		p.Zones = []string{"Zone", "Place.Zones"}
+		one.item["Arn"] = leoArn
+		found, _, err := scan(t, p, &service{pages: map[string][]page{"ListCages": answer(listed(one.item))}})
+		if err != nil || len(found) != 1 || found[0].AvailabilityZone != one.want {
+			t.Errorf("%s: Run gave %+v and the error %v, want the zone %q", name, found, err, one.want)
+		}
+	}
+}

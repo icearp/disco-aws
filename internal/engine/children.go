@@ -1,0 +1,152 @@
+package engine
+
+import (
+	"errors"
+	"fmt"
+	"maps"
+
+	"github.com/icearp/disco/plugin"
+
+	"github.com/icearp/disco-aws/internal/plan"
+)
+
+// ErrNoParent is the error of a listed item whose parent no earlier unit listed.
+var ErrNoParent = errors.New("the parent of a resource was not listed")
+
+// Listed is a resource as the plans of its children need it.
+type Listed struct {
+	// Id is its ResourceId.
+	Id string
+
+	// Item is the listed item.
+	Item Object
+
+	// Inputs are those of the list call that returned it.
+	Inputs Object
+}
+
+// place is what one list call is asked: its inputs, and the parent that they are about, or nil
+// for a call about no parent.
+type place struct {
+	inputs Object
+	parent *Listed
+}
+
+// places returns what the list calls of the plan are asked, for each parent in turn.
+func (r *runner) places() ([]place, error) {
+	sets, err := listInputs(r.plan.List.Inputs)
+	if err != nil {
+		return nil, err
+	}
+	var places []place
+	parentType := parentType(r.plan.List.Inputs)
+	if parentType == "" {
+		for _, inputs := range sets {
+			places = append(places, place{inputs: inputs})
+		}
+		return places, nil
+	}
+	for _, parent := range r.parents(parentType) {
+		for _, inputs := range sets {
+			under := place{inputs: maps.Clone(inputs), parent: &parent}
+			if err := under.fill(r.plan.List.Inputs); err != nil {
+				return nil, err
+			}
+			places = append(places, under)
+		}
+	}
+	return places, nil
+}
+
+// fill sets the inputs that take a value from the parent.
+func (p place) fill(bindings map[string]plan.Binding) error {
+	for name, binding := range bindings {
+		if binding.From != plan.FromParent {
+			continue
+		}
+		value, has := p.fromParent(binding)
+		if !has {
+			return fmt.Errorf("%w: a parent of the type %s has nothing for the input %s", ErrPlan, binding.Type, name)
+		}
+		p.inputs[name] = value
+	}
+	return nil
+}
+
+// fromParent returns the value that a binding takes from the parent.
+func (p place) fromParent(binding plan.Binding) (value Value, has bool) {
+	switch {
+	case p.parent == nil:
+		return nil, false
+	case binding.Path == "":
+		value, has = p.parent.Inputs[binding.Parameter]
+		return value, has
+	default:
+		return valueAt(p.parent.Item, binding.Path)
+	}
+}
+
+// parentType returns the type that the inputs of a call take a value from, or empty text.
+func parentType(bindings map[string]plan.Binding) string {
+	for _, binding := range bindings {
+		if binding.From == plan.FromParent {
+			return binding.Type
+		}
+	}
+	return ""
+}
+
+// parents returns the resources of a type that the earlier units listed. The unit does not claim
+// to be whole where they are not all.
+func (r *runner) parents(resourceType string) []Listed {
+	listed, complete := r.env.Parents(resourceType)
+	r.part = r.part || !complete
+	return listed
+}
+
+// derivedId returns the ID that disco gives a resource without one of its own, and that of its
+// parent.
+func (r *runner) derivedId(at place, item Object) (id, parentId string, err error) {
+	var key []plugin.KeyField
+	rule := r.plan.ResourceId
+	switch {
+	case at.parent != nil:
+		parentId = at.parent.Id
+	case rule.ParentMember != "":
+		parentId, err = r.parentNamed(item)
+	default:
+		parentId = "arn:" + r.env.Unit.PartitionId + ":iam::" + r.env.Unit.SubAccountId + ":root"
+		if r.env.Unit.RegionId != "" {
+			key = append(key, plugin.KeyField{Name: "Region", Value: r.env.Unit.RegionId})
+		}
+	}
+	if err != nil {
+		return "", "", err
+	}
+	fields, err := keyOf(rule, item)
+	if err != nil {
+		return "", "", err
+	}
+	id, err = plugin.DerivedId(r.plan.Type, append(key, fields...), parentId)
+	if err != nil {
+		return "", "", fmt.Errorf("%w: %w", ErrPlan, err)
+	}
+	return id, parentId, nil
+}
+
+// parentNamed returns the ResourceId of the parent that an item names by a member.
+func (r *runner) parentNamed(item Object) (string, error) {
+	member := r.plan.ResourceId.ParentMember
+	name, err := textAt(item, member)
+	if err != nil {
+		return "", err
+	}
+	for _, parentType := range r.plan.ResourceId.Parents {
+		for _, parent := range r.parents(parentType) {
+			if name != "" && parent.Item[member] == name {
+				return parent.Id, nil
+			}
+		}
+	}
+	return "", fmt.Errorf("%w: it has the %s %q", ErrNoParent, member, name)
+}

@@ -1,6 +1,7 @@
 package engine
 
 import (
+	"cmp"
 	"context"
 	json "encoding/json/v2"
 	"errors"
@@ -48,14 +49,22 @@ type Env struct {
 	// error of the contract that it is. The second is used where the first is [Fatal], and for
 	// every error of a list call.
 	Classify func(operation string, err error) (Outcome, error)
+
+	// Parents returns the resources of a type that the earlier units of the same scope listed,
+	// and whether they are all there are. It is asked only for a plan that has parents.
+	Parents func(resourceType string) (listed []Listed, complete bool)
+
+	// Keep is given each resource that the plan lists, for its children. It can be nil.
+	Keep func(Listed)
 }
 
 // Run lists the resources of a plan's type in one scan unit, and yields a record for each. It
 // makes one call at a time. It yields a [plugin.Complete] last, and only when every list call
-// returned its last page. An error is the last thing it yields.
+// returned its last page and the parents it listed under are all there are. An error is the last
+// thing it yields.
 func Run(ctx context.Context, p *plan.Plan, env Env) iter.Seq2[plugin.Record, error] {
 	return func(yield func(plugin.Record, error) bool) {
-		r := runner{plan: p, env: env}
+		r := &runner{plan: p, env: env}
 		for record, err := range r.records(ctx) {
 			if err != nil {
 				yield(nil, fmt.Errorf("%s: %w", p.Type, err))
@@ -65,7 +74,9 @@ func Run(ctx context.Context, p *plan.Plan, env Env) iter.Seq2[plugin.Record, er
 				return
 			}
 		}
-		yield(plugin.Complete{}, nil)
+		if !r.part {
+			yield(plugin.Complete{}, nil)
+		}
 	}
 }
 
@@ -73,50 +84,78 @@ func Run(ctx context.Context, p *plan.Plan, env Env) iter.Seq2[plugin.Record, er
 type runner struct {
 	plan *plan.Plan
 	env  Env
+
+	// part says that the resources are not all there are.
+	part bool
+
+	// later is the first error about one parent or one item. The others are listed all the
+	// same, and the unit ends with it.
+	later error
 }
 
 // records yields the record of each listed resource, as soon as its reads are made.
-func (r runner) records(ctx context.Context) iter.Seq2[plugin.Resource, error] {
+func (r *runner) records(ctx context.Context) iter.Seq2[plugin.Resource, error] {
 	return func(yield func(plugin.Resource, error) bool) {
-		for items, err := range r.listed(ctx) {
-			if err != nil {
-				yield(plugin.Resource{}, err)
+		places, err := r.places()
+		for i := 0; err == nil && i < len(places); i++ {
+			var more bool
+			if more, err = r.recordsAt(ctx, places[i], yield); !more {
 				return
 			}
-			for _, item := range items {
-				resource, err := r.resource(ctx, item)
-				if !yield(resource, err) || err != nil {
-					return
-				}
-			}
+		}
+		if err = cmp.Or(err, r.later); err != nil {
+			yield(plugin.Resource{}, err)
 		}
 	}
 }
 
-// listed yields the items of each page that the list calls return.
-func (r runner) listed(ctx context.Context) iter.Seq2[[]Object, error] {
-	return func(yield func([]Object, error) bool) {
-		sets, err := listInputs(r.plan.List.Inputs)
+// recordsAt yields the records of one list call. more is false where the reader has stopped.
+func (r *runner) recordsAt(ctx context.Context, at place, yield func(plugin.Resource, error) bool) (more bool, err error) {
+	for page, problem := range r.pages(ctx, &r.plan.List.Call, at.inputs) {
+		items, err := r.itemsOf(at, page, problem)
 		if err != nil {
-			yield(nil, err)
-			return
+			return true, err
 		}
-		for _, inputs := range sets {
-			for page, err := range r.pages(ctx, &r.plan.List.Call, inputs) {
-				items, problem := r.itemsOf(page, err)
-				if !yield(items, problem) || problem != nil {
-					return
-				}
+		for _, item := range items {
+			resource, err := r.resource(ctx, at, item)
+			if errors.Is(err, ErrNoParent) {
+				r.later = cmp.Or(r.later, err)
+				continue
+			}
+			if err != nil {
+				return true, err
+			}
+			r.keep(Listed{Id: resource.ResourceId, Item: item, Inputs: at.inputs})
+			if !yield(resource, nil) {
+				return false, nil
 			}
 		}
+	}
+	return true, nil
+}
+
+// keep hands a listed resource to who keeps it for its children.
+func (r *runner) keep(one Listed) {
+	if r.env.Keep != nil {
+		r.env.Keep(one)
 	}
 }
 
 // itemsOf returns the listed items of a page that are of the plan's type, or the error of the
-// contract for that of the call.
-func (r runner) itemsOf(page Object, err error) ([]Object, error) {
+// contract for that of the call. A parent that is gone since it was listed, or that has nothing
+// of the kind, has no items. One whose items the identity may not list is an error for later.
+func (r *runner) itemsOf(at place, page Object, err error) ([]Object, error) {
 	if err != nil {
-		_, err = r.env.Classify(r.plan.List.Operation, err)
+		var outcome Outcome
+		outcome, err = r.env.Classify(r.plan.List.Operation, err)
+		err = fmt.Errorf("list with %s: %w", r.plan.List.Operation, err)
+		switch {
+		case at.parent == nil || outcome == Fatal:
+			return nil, err
+		case outcome == Denied:
+			r.later = cmp.Or(r.later, err)
+		}
+		return nil, nil
 	}
 	found := []Object{page}
 	for _, name := range r.plan.List.Items {
@@ -137,7 +176,7 @@ func (r runner) itemsOf(page Object, err error) ([]Object, error) {
 
 // pages yields the pages of one call's answer. An error of the stub is yielded as it is, and is
 // the last thing it yields.
-func (r runner) pages(ctx context.Context, call *plan.Call, inputs Object) iter.Seq2[Object, error] {
+func (r *runner) pages(ctx context.Context, call *plan.Call, inputs Object) iter.Seq2[Object, error] {
 	return func(yield func(Object, error) bool) {
 		stub := r.env.Calls(call.Service, call.Operation)
 		if stub == nil {

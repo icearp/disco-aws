@@ -245,16 +245,14 @@ func TestCheck(t *testing.T) {
 		t.Errorf("Check gave the error %v for a plan that the engine carries out", err)
 	}
 	for name, change := range map[string]func(*plan.Plan){
-		"an ID under a parent":      func(p *plan.Plan) { p.ResourceId.Rule = plan.Derived },
 		"no rule for the ID":        func(p *plan.Plan) { p.ResourceId.Rule = "" },
 		"an owner":                  func(p *plan.Plan) { p.Owner = "Owner" },
 		"no items":                  func(p *plan.Plan) { p.List.Items = nil },
 		"more items":                func(p *plan.Plan) { p.List.MoreItems = []string{"Dens"} },
 		"items that are the parent": func(p *plan.Plan) { p.List.ParentWhere = map[string]string{"Name": "x"} },
 		"items by ID":               func(p *plan.Plan) { p.List.ById = &plan.ById{} },
-		"zones":                     func(p *plan.Plan) { p.Zones = []string{"Zone"} },
 		"a Region for the calls":    func(p *plan.Plan) { p.CallRegion = "us-west-2" },
-		"an input from a parent":    func(p *plan.Plan) { p.List.Inputs["House"] = plan.Binding{From: plan.FromParent} },
+		"an input from any parent":  func(p *plan.Plan) { p.List.Inputs["House"] = plan.Binding{From: plan.FromParents} },
 		"what is not saved":         func(p *plan.Plan) { p.Reads = []plan.Call{{NotSaved: []string{"Code"}}} },
 		"a read for each value": func(p *plan.Plan) {
 			p.Reads = []plan.Call{read("GetCage", map[string]plan.Binding{"A": {From: plan.FromEachValue}})}
