@@ -150,6 +150,8 @@ func TestList(t *testing.T) {
 
 	nested := cages()
 	nested.List.Items = []string{"Houses", "Cages"}
+	named := cages()
+	named.List.OnlyWith = "Name"
 	cases := []struct {
 		name     string
 		plan     *plan.Plan
@@ -164,6 +166,8 @@ func TestList(t *testing.T) {
 		{name: "None", pages: answer(listed()), complete: true},
 		{name: "AListThatIsLeftOut", pages: answer(engine.Object{}), complete: true},
 		{name: "AListInAList", plan: nested, pages: answer(engine.Object{"Houses": []engine.Value{listed(leo()), engine.Object{}, listed(maya())}}), want: []string{leoArn, mayaArn}, complete: true},
+		{name: "OnlyItemsWithAMember", plan: named, pages: answer(listed(engine.Object{"Arn": mayaArn}, leo())), want: []string{leoArn}, complete: true},
+		{name: "NoItemWithTheMember", plan: named, pages: answer(listed(engine.Object{"Arn": mayaArn})), complete: true},
 		{name: "AnErrorOnTheSecondPage", pages: []page{{out: listed(leo())}, {err: errOther}}, want: []string{leoArn}, err: plugin.ErrUnavailable},
 		{name: "ADeniedList", pages: fails(errDenied), err: plugin.ErrAccessDenied},
 		{name: "AListThatIsNone", pages: answer(engine.Object{"Cages": "leo"}), err: engine.ErrPlan},

@@ -15,6 +15,7 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
+	"github.com/aws/aws-sdk-go-v2/service/kms"
 	"github.com/aws/smithy-go/middleware"
 
 	"github.com/icearp/disco-aws/internal/engine"
@@ -29,7 +30,7 @@ import (
 // clients returns a client of the SDK for each service. It is the one thing here that a new
 // service needs.
 func clients() map[string]any {
-	return map[string]any{"iam": iam.NewFromConfig(aws.Config{})}
+	return map[string]any{"iam": iam.NewFromConfig(aws.Config{}), "kms": kms.NewFromConfig(aws.Config{})}
 }
 
 // stub is a generated stub with what a test needs to run it.
@@ -139,7 +140,7 @@ func TestAnswers(t *testing.T) {
 			if hasToken(one.answer) != (token != "") {
 				t.Errorf("the stub gives the next token %q, and it is in the member %q of the answer", next, token)
 			}
-			compare(t, one.name, out, answer.Elem(), token, "IsTruncated")
+			compare(t, one.name, out, answer.Elem(), token, moreField(one.answer))
 		})
 	}
 }
@@ -150,14 +151,15 @@ func TestAnswersThatAreCutShort(t *testing.T) {
 	t.Parallel()
 
 	for _, one := range stubs(t) {
-		if _, has := one.answer.FieldByName("IsTruncated"); !has {
+		more := moreField(one.answer)
+		if more == "" {
 			continue
 		}
 		t.Run(one.service.Name+"/"+one.name, func(t *testing.T) {
 			t.Parallel()
 
 			answer := reflect.New(one.answer)
-			answer.Elem().FieldByName("IsTruncated").SetBool(true)
+			answer.Elem().FieldByName(more).SetBool(true)
 			if _, _, _, err := one.call(t, engine.Object{}, "", answer.Interface()); !errors.Is(err, engine.ErrCutShort) {
 				t.Errorf("the stub gave the error %v, want engine.ErrCutShort", err)
 			}
@@ -167,12 +169,23 @@ func TestAnswersThatAreCutShort(t *testing.T) {
 
 // hasToken reports whether an answer can be one of several pages, by the names of its members.
 func hasToken(answer reflect.Type) bool {
-	for _, name := range []string{"NextToken", "Marker", "NextMarker", "NextContinuationToken", "IsTruncated"} {
+	for _, name := range []string{"NextToken", "Marker", "NextMarker", "NextContinuationToken"} {
 		if _, has := answer.FieldByName(name); has {
 			return true
 		}
 	}
-	return false
+	return moreField(answer) != ""
+}
+
+// moreField returns the name of the member of an answer that says that there is more, and empty
+// text for no such member.
+func moreField(answer reflect.Type) string {
+	for _, name := range []string{"IsTruncated", "Truncated"} {
+		if _, has := answer.FieldByName(name); has {
+			return name
+		}
+	}
+	return ""
 }
 
 // tokenField returns the name of the member of an answer that holds the token of the next

@@ -371,6 +371,13 @@
   },
   {
     "kind": "only_items_with",
+    "target": "AWS::KMS::Alias",
+    "value": "TargetKeyId",
+    "why": "The call also returns the names that AWS has reserved with no key behind them, which the API model says only as prose that no rule can read, and it has no filter for them.",
+    "source": "The API model of kms, in gen/inputs.lock: the description of ListAliases says that aliases with no TargetKeyId are predefined and not yet associated with a key. Measured on December 26, 2026 in 17 Regions of one account: 182 of 195 aliases have no such member, and the name of each begins with alias/aws/."
+  },
+  {
+    "kind": "only_items_with",
     "target": "AWS::RDS::CustomDBEngineVersion",
     "value": "DBEngineVersionArn",
     "why": "The call also returns what AWS offers, and none of its filters is about the owner.",

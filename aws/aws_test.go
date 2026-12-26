@@ -17,6 +17,7 @@ import (
 	"time"
 
 	sdk "github.com/aws/aws-sdk-go-v2/aws"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/smithy-go"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"github.com/icearp/disco/plugin"
@@ -388,6 +389,15 @@ func TestClassify(t *testing.T) {
 		{coded("AccessDenied"), engine.Denied, "AccessDenied"},
 		{coded("AccessDeniedException"), engine.Denied, "AccessDenied"},
 		{coded("NoSuchEntity"), engine.Gone, "Internal"},
+		{coded("NotFoundException"), engine.Gone, "Internal"},
+		{coded("InvalidVolume.NotFound"), engine.Gone, "Internal"},
+		{coded("UnsupportedOperationException"), engine.NotConfigured, "Internal"},
+		{coded("UnsupportedOperation"), engine.NotConfigured, "Internal"},
+		{coded("NoSuchBucket"), engine.Gone, "Internal"},
+		{coded("UnsupportedMediaTypeException"), engine.Fatal, "Internal"},
+		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
+			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusServiceUnavailable}}, Err: coded("NotFoundException"),
+		}}, engine.Fatal, "Unavailable"},
 		{coded("ExpiredToken"), engine.Fatal, "CredentialsExpired"},
 		{coded("ExpiredTokenException"), engine.Fatal, "CredentialsExpired"},
 		{coded("Throttling"), engine.Fatal, "Throttled"},

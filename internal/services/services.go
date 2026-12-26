@@ -10,6 +10,7 @@ import (
 
 	"github.com/icearp/disco-aws/internal/engine"
 	"github.com/icearp/disco-aws/internal/services/iam"
+	"github.com/icearp/disco-aws/internal/services/kms"
 )
 
 // Service is the generated code of one API service.
@@ -29,6 +30,7 @@ type Service struct {
 func All() []Service {
 	return []Service{
 		{Name: "iam", Plans: iam.Plans(), Calls: iam.Calls},
+		{Name: "kms", Plans: kms.Plans(), Calls: kms.Calls},
 	}
 }
 
@@ -437,6 +439,85 @@ func Catalog() []plugin.Collector {
 				"QRCodePNG",
 			},
 			SchemaHash: "8d12ff6c006783f44baa36506a75fa338a42249027cd289820bb73878b5d055a",
+		},
+		{
+			CollectorId:   "aws.kms.alias",
+			ApiService:    "kms",
+			ServiceName:   "AWS Key Management Service",
+			ResourceTypes: []string{"AWS::KMS::Alias"},
+			Replacement:   map[string]string{"AWS::KMS::Alias": "CreatedTime"},
+			Level:         "PerRegion",
+			Permissions: []string{
+				"kms:ListAliases",
+			},
+			Fields: []string{
+				"AliasArn",
+				"AliasName",
+				"CreationDate",
+				"LastUpdatedDate",
+				"TargetKeyId",
+			},
+			SchemaHash: "34423f3cf9dc15371780df977a6860962f69600046bd1dfab98189a549a5725d",
+		},
+		{
+			CollectorId:   "aws.kms.key",
+			ApiService:    "kms",
+			ServiceName:   "AWS Key Management Service",
+			ResourceTypes: []string{"AWS::KMS::Key"},
+			Replacement:   map[string]string{"AWS::KMS::Key": "UniqueId"},
+			Level:         "PerRegion",
+			Permissions: []string{
+				"kms:DescribeKey",
+				"kms:GetKeyPolicy",
+				"kms:GetKeyRotationStatus",
+				"kms:ListKeys",
+				"kms:ListResourceTags",
+			},
+			Fields: []string{
+				"DescribeKey.KeyMetadata.AWSAccountId",
+				"DescribeKey.KeyMetadata.Arn",
+				"DescribeKey.KeyMetadata.CloudHsmClusterId",
+				"DescribeKey.KeyMetadata.CreationDate",
+				"DescribeKey.KeyMetadata.CurrentKeyMaterialId",
+				"DescribeKey.KeyMetadata.CustomKeyStoreId",
+				"DescribeKey.KeyMetadata.CustomerMasterKeySpec",
+				"DescribeKey.KeyMetadata.DeletionDate",
+				"DescribeKey.KeyMetadata.Description",
+				"DescribeKey.KeyMetadata.Enabled",
+				"DescribeKey.KeyMetadata.EncapsulationAlgorithms[*]",
+				"DescribeKey.KeyMetadata.EncryptionAlgorithms[*]",
+				"DescribeKey.KeyMetadata.ExpirationModel",
+				"DescribeKey.KeyMetadata.KeyAgreementAlgorithms[*]",
+				"DescribeKey.KeyMetadata.KeyId",
+				"DescribeKey.KeyMetadata.KeyManager",
+				"DescribeKey.KeyMetadata.KeySpec",
+				"DescribeKey.KeyMetadata.KeyState",
+				"DescribeKey.KeyMetadata.KeyUsage",
+				"DescribeKey.KeyMetadata.MacAlgorithms[*]",
+				"DescribeKey.KeyMetadata.MultiRegion",
+				"DescribeKey.KeyMetadata.MultiRegionConfiguration.MultiRegionKeyType",
+				"DescribeKey.KeyMetadata.MultiRegionConfiguration.PrimaryKey.Arn",
+				"DescribeKey.KeyMetadata.MultiRegionConfiguration.PrimaryKey.Region",
+				"DescribeKey.KeyMetadata.MultiRegionConfiguration.ReplicaKeys[*].Arn",
+				"DescribeKey.KeyMetadata.MultiRegionConfiguration.ReplicaKeys[*].Region",
+				"DescribeKey.KeyMetadata.Origin",
+				"DescribeKey.KeyMetadata.PendingDeletionWindowInDays",
+				"DescribeKey.KeyMetadata.SigningAlgorithms[*]",
+				"DescribeKey.KeyMetadata.ValidTo",
+				"DescribeKey.KeyMetadata.XksKeyConfiguration.Id",
+				"GetKeyPolicy.Policy",
+				"GetKeyPolicy.PolicyName",
+				"GetKeyRotationStatus.KeyId",
+				"GetKeyRotationStatus.KeyRotationEnabled",
+				"GetKeyRotationStatus.NextRotationDate",
+				"GetKeyRotationStatus.OnDemandRotationStartDate",
+				"GetKeyRotationStatus.RotationPeriodInDays",
+				"KeyArn",
+				"KeyId",
+				"ListResourceTags.Tags[*].TagKey",
+				"ListResourceTags.Tags[*].TagValue",
+			},
+			SchemaHash: "d477b3b4d36b79c0cc0485fc35f503090b8a72badbfb2aa331f95ba89fc1da6e",
 		},
 	}
 }

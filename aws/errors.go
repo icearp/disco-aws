@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 
 	sdk "github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/aws/retry"
@@ -42,18 +43,26 @@ func (e signInError) Error() string { return "get credentials: " + e.cause.Error
 func (e signInError) Unwrap() error { return e.cause }
 
 // classify returns what an error of a scan's call means, and the error of the contract that it
-// is. A resource was listed a moment ago, so one that AWS does not find is gone. An error that
-// classify does not know ends the scan unit.
+// is. What AWS does not find is taken as gone, though it can also be a setting that the
+// resource does not have: the first is noted on the record, so nothing is hidden. An error
+// that classify does not know ends the scan unit.
 func classify(_ string, err error) (engine.Outcome, error) {
-	known := inSession(err)
+	known, code := inSession(err), codeOf(err)
 	_, atSignIn := errors.AsType[signInError](err)
 	switch {
 	case atSignIn:
 		return engine.Fatal, known
 	case errors.Is(known, plugin.ErrAccessDenied):
 		return engine.Denied, known
-	case codeOf(err) == "NoSuchEntity":
+	case errors.Is(known, plugin.ErrUnavailable):
+		return engine.Fatal, known
+	case strings.Contains(code, "NoSuch"), strings.Contains(code, "NotFound"):
 		return engine.Gone, known
+	case strings.HasPrefix(code, "UnsupportedOperation"):
+		// The code can be about an input or about the resource. A read sends only what its plan
+		// takes for this resource, so either way the call is not for a resource of this kind. A
+		// KMS key in a custom key store, for one, has no rotation status.
+		return engine.NotConfigured, known
 	default:
 		return engine.Fatal, known
 	}

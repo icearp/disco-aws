@@ -112,8 +112,8 @@ func (r runner) listed(ctx context.Context) iter.Seq2[[]Object, error] {
 	}
 }
 
-// itemsOf returns the listed items of a page, or the error of the contract for that of the
-// call.
+// itemsOf returns the listed items of a page that are of the plan's type, or the error of the
+// contract for that of the call.
 func (r runner) itemsOf(page Object, err error) ([]Object, error) {
 	if err != nil {
 		_, err = r.env.Classify(r.plan.List.Operation, err)
@@ -128,6 +128,9 @@ func (r runner) itemsOf(page Object, err error) ([]Object, error) {
 	}
 	if err != nil {
 		return nil, fmt.Errorf("list with %s: %w", r.plan.List.Operation, err)
+	}
+	if with := r.plan.List.OnlyWith; with != "" {
+		found = slices.DeleteFunc(found, func(item Object) bool { return item[with] == nil })
 	}
 	return found, nil
 }
