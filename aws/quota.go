@@ -35,6 +35,7 @@ const (
 
 var (
 	errNoValue = errors.New("AWS lists a quota without its value")
+	errNoQuota = errors.New("AWS lists no quota of any service in this Region")
 
 	// errPartition is the error of the account's quotas outside the partition aws.
 	errPartition = errors.New("disco-aws does not know which Region lists the quotas of the whole account in this partition")
@@ -82,12 +83,14 @@ func (s *session) collectQuotas(ctx context.Context, unit plugin.Unit) iter.Seq2
 // collect sends the quotas and the claim that they are all.
 func (r quotaReader) collect(ctx context.Context, unit plugin.Unit) iter.Seq2[plugin.Record, error] {
 	return func(yield func(plugin.Record, error) bool) {
+		listed := 0
 		for _, service := range quotaServices() {
 			quotas, err := r.ofService(ctx, service)
 			if err != nil {
 				yield(nil, err)
 				return
 			}
+			listed += len(quotas)
 			ofOtherScope := func(one types.ServiceQuota) bool { return one.GlobalQuota != (unit.RegionId == "") }
 			for _, one := range slices.DeleteFunc(quotas, ofOtherScope) {
 				quota, err := r.record(ctx, one, unit)
@@ -96,18 +99,24 @@ func (r quotaReader) collect(ctx context.Context, unit plugin.Unit) iter.Seq2[pl
 				}
 			}
 		}
+		if listed == 0 {
+			// Each Region has some of the services, so this answer is wrong.
+			yield(nil, errNoQuota)
+			return
+		}
 		yield(plugin.Complete{}, nil)
 	}
 }
 
 // ofService returns what AWS lists for a service. It is nothing where the Region lacks the
-// service.
+// service. AWS leaves out a quota whose value for the account it does not have, and lists its
+// default elsewhere. The default is left out too, because it need not be the account's limit.
 func (r quotaReader) ofService(ctx context.Context, service string) ([]types.ServiceQuota, error) {
 	var quotas []types.ServiceQuota
 	pages := servicequotas.NewListServiceQuotasPaginator(r.list, &servicequotas.ListServiceQuotasInput{ServiceCode: &service, MaxResults: sdk.Int32(100)})
 	for pages.HasMorePages() {
 		page, err := pages.NextPage(ctx)
-		if _, isAbsent := errors.AsType[*types.NoSuchResourceException](err); isAbsent {
+		if _, isAbsent := errors.AsType[*types.NoSuchResourceException](err); isAbsent && len(quotas) == 0 {
 			return nil, nil
 		}
 		if err != nil {
@@ -123,11 +132,7 @@ func (r quotaReader) ofService(ctx context.Context, service string) ([]types.Ser
 func (r quotaReader) record(ctx context.Context, one types.ServiceQuota, unit plugin.Unit) (plugin.Record, error) {
 	code := sdk.ToString(one.QuotaCode)
 	if one.Value == nil {
-		reason := "it gives no reason"
-		if one.ErrorReason != nil {
-			reason = string(one.ErrorReason.ErrorCode)
-		}
-		return nil, fmt.Errorf("%w: %s of %s: %s", errNoValue, code, sdk.ToString(one.ServiceCode), reason)
+		return nil, fmt.Errorf("the quota %s of %s: %w", code, sdk.ToString(one.ServiceCode), noValue(one.ErrorReason))
 	}
 	usage, err := r.usage(ctx, one.UsageMetric)
 	if err != nil {
@@ -138,6 +143,24 @@ func (r quotaReader) record(ctx context.Context, one types.ServiceQuota, unit pl
 		SubAccountId: unit.SubAccountId, RegionId: unit.RegionId,
 		QuotaLimit: *one.Value, QuotaUsage: usage, QuotaUnit: sdk.ToString(one.Unit), Adjustable: one.Adjustable,
 	}, nil
+}
+
+// noValue returns the error for a quota without a value, with AWS's reason where it gives one.
+func noValue(reason *types.ErrorReason) error {
+	if reason == nil {
+		return errNoValue
+	}
+	err := fmt.Errorf("%w: %s: %s", errNoValue, reason.ErrorCode, sdk.ToString(reason.ErrorMessage))
+	switch reason.ErrorCode {
+	case types.ErrorCodeDependencyAccessDeniedError:
+		return fmt.Errorf("%w: %w", plugin.ErrAccessDenied, err)
+	case types.ErrorCodeDependencyThrottlingError:
+		return fmt.Errorf("%w: %w", plugin.ErrThrottled, err)
+	case types.ErrorCodeDependencyServiceError, types.ErrorCodeServiceQuotaNotAvailableError:
+		return fmt.Errorf("%w: %w", plugin.ErrUnavailable, err)
+	default:
+		return err
+	}
 }
 
 // usage returns the last value of the metric that a quota names, or nil where AWS reports none.

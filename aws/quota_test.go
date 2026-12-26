@@ -24,7 +24,7 @@ import (
 // quotas is a made-up Service Quotas: the pages of each service it has.
 type quotas map[string][][]types.ServiceQuota
 
-// ListServiceQuotas answers with one page. The token is the pages that are left.
+// ListServiceQuotas answers with one page. The token is as long as the pages that were read.
 func (q quotas) ListServiceQuotas(_ context.Context, input *servicequotas.ListServiceQuotasInput, _ ...func(*servicequotas.Options)) (*servicequotas.ListServiceQuotasOutput, error) {
 	pages, has := q[*input.ServiceCode]
 	if !has {
@@ -34,6 +34,9 @@ func (q quotas) ListServiceQuotas(_ context.Context, input *servicequotas.ListSe
 		return nil, &smithy.GenericAPIError{Code: "AccessDeniedException"}
 	}
 	at := len(sdk.ToString(input.NextToken))
+	if pages[at] == nil {
+		return nil, &types.NoSuchResourceException{}
+	}
 	answer := &servicequotas.ListServiceQuotasOutput{Quotas: pages[at]}
 	if at+1 < len(pages) {
 		answer.NextToken = sdk.String(strings.Repeat("x", at+1))
@@ -112,7 +115,9 @@ func TestQuotasThatFail(t *testing.T) {
 	now := time.Date(2026, 12, 26, 12, 0, 0, 0, time.UTC)
 	unknown := counted("L-cages", "Maximum")
 	unknown.UsageMetric.MetricNamespace = sdk.String("AWS/Other")
-	noValue := types.ServiceQuota{QuotaCode: sdk.String("L-1"), ErrorReason: &types.ErrorReason{ErrorCode: types.ErrorCodeDependencyThrottlingError}}
+	noValue := func(code types.ErrorCode) quotas {
+		return quotas{"ec2": {{{QuotaCode: sdk.String("L-1"), ErrorReason: &types.ErrorReason{ErrorCode: code, ErrorMessage: sdk.String("made up")}}}}}
+	}
 	for name, test := range map[string]struct {
 		listed quotas
 		is     error
@@ -120,7 +125,12 @@ func TestQuotasThatFail(t *testing.T) {
 	}{
 		"AListThatIsDenied": {quotas{"iam": nil}, plugin.ErrAccessDenied, "iam"},
 		"AMetricThatFails":  {quotas{"ec2": {{unknown}}}, nil, "L-cages"},
-		"NoValue":           {quotas{"ec2": {{noValue}}}, nil, "DEPENDENCY_THROTTLING_ERROR"},
+		"NoValueYet":        {noValue(types.ErrorCodeDependencyThrottlingError), plugin.ErrThrottled, "made up"},
+		"NoValueDenied":     {noValue(types.ErrorCodeDependencyAccessDeniedError), plugin.ErrAccessDenied, "made up"},
+		"NoValueOfAService": {noValue(types.ErrorCodeDependencyServiceError), plugin.ErrUnavailable, "made up"},
+		"NoValueOfAWS":      {noValue(types.ErrorCodeServiceQuotaNotAvailableError), plugin.ErrUnavailable, "made up"},
+		"AbsentOnPageTwo":   {quotas{"ec2": {{counted("L-1", "Maximum")}, nil}}, nil, "list the quotas of ec2"},
+		"NoServiceAtAll":    {quotas{}, nil, "no quota of any service"},
 		"NoValueNoReason":   {quotas{"ec2": {{{QuotaCode: sdk.String("L-1")}}}}, nil, "L-1"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -166,10 +176,12 @@ func TestTheQuotaUnits(t *testing.T) {
 		if test.host == "" {
 			want = plugin.ErrUnsupported
 		}
-		for record, err := range session.Collect(t.Context(), plugin.Unit{CollectorId: test.collector, SubAccountId: accountId, RegionId: test.region}) {
-			if !errors.Is(err, want) {
-				t.Errorf("%s gave %+v and the error %v, want %v", test.collector, record, err, want)
-			}
+		var last error
+		for _, err := range session.Collect(t.Context(), plugin.Unit{CollectorId: test.collector, SubAccountId: accountId, RegionId: test.region}) {
+			last = err
+		}
+		if !errors.Is(last, want) {
+			t.Errorf("%s ended with the error %v, want %v", test.collector, last, want)
 		}
 		if asked := c.asked[1:]; test.host == "" && len(asked) != 0 || test.host != "" && !slices.ContainsFunc(asked, func(one string) bool { return strings.HasSuffix(one, " "+test.host) }) {
 			t.Errorf("%s asked %q, want %q", test.collector, asked, test.host)
