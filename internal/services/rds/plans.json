@@ -234,7 +234,11 @@
       "Action": "rds:DescribeDBProxies",
       "Items": [
         "DBProxies"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxRecords",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -266,7 +270,11 @@
       "Action": "rds:DescribeDBProxyEndpoints",
       "Items": [
         "DBProxyEndpoints"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxRecords",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -308,7 +316,11 @@
       ],
       "Items": [
         "TargetGroups"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxRecords",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -456,7 +468,11 @@
       "Action": "rds:DescribeBlueGreenDeployments",
       "Items": [
         "BlueGreenDeployments"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxRecords",
+        "Size": 100
+      }
     },
     "Reads": [
       {

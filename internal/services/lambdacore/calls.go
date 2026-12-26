@@ -84,7 +84,8 @@ func callListNetworkConnectors(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListNetworkConnectorsInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err

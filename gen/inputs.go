@@ -63,6 +63,10 @@ func addInput(in *planner.Inputs, input lock.Input, text []byte) error {
 		endpoints, err := published.ReadEndpoints(text)
 		in.Global, in.Regions = endpoints.Global, endpoints.Regions
 		return err //nolint:wrapcheck // the caller adds the name of the input
+	case name == "accounts.yaml":
+		accounts, err := published.ReadAccounts(text)
+		in.Accounts = accounts
+		return err //nolint:wrapcheck // the caller adds the name of the input
 	default:
 		return errUnknownInput
 	}

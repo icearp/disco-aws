@@ -51,7 +51,7 @@ func newProject(t *testing.T) project {
 	}
 	p := project{root: t.TempDir(), services: []planner.Service{{Namespace: "AWS::Zoo::", Prefix: "zoo"}}}
 	inputs := map[string]string{
-		"CloudformationSchema.zip": archive.String(), "endpoints.json": zooEndpoints, "models/zoo.json": zooModel, "service-reference/zoo.json": zooReference,
+		"CloudformationSchema.zip": archive.String(), "accounts.yaml": "- name: 'Pets Inc'\n  accounts: ['111122223333']\n", "endpoints.json": zooEndpoints, "models/zoo.json": zooModel, "service-reference/zoo.json": zooReference,
 	}
 	for name, text := range inputs {
 		p.put(t, "gen/inputs/"+name, text)
@@ -168,6 +168,7 @@ func TestRunThatStops(t *testing.T) {
 		{"ABadModel", withInput("models/zoo.json", "{}"), smithy.ErrBadModel},
 		{"ABadReference", withInput("service-reference/zoo.json", "{}"), published.ErrBadFile},
 		{"ABadArchive", withInput("CloudformationSchema.zip", "a"), zip.ErrFormat},
+		{"BadAccounts", withInput("accounts.yaml", "a"), published.ErrBadAccounts},
 		{"BadEndpoints", withInput("endpoints.json", "{}"), published.ErrBadFile},
 		{"BadHints", withFile("gen/hints/hints.json", "{}"), hints.ErrBadHints},
 		{"ABadDenyList", withFile("gen/hints/deny-reads-that-write.json", "{}"), hints.ErrBadHints},
@@ -228,5 +229,26 @@ func withInput(name, text string) func(*testing.T, project) {
 			inputs[other] = string(content)
 		}
 		p.putList(t, inputs)
+	}
+}
+
+// TestTheInputsAreOfTheModulesInUse covers "at the SDK version that go.mod pins" in the
+// design's table of what the generator reads: each input that belongs to a module is of the
+// version which the plugin is built with.
+func TestTheInputsAreOfTheModulesInUse(t *testing.T) {
+	t.Parallel()
+
+	pinned, err := os.ReadFile("../go.mod")
+	if err != nil {
+		t.Fatal(err)
+	}
+	inputs, err := repository("..").list()
+	if err != nil {
+		t.Fatalf("list gave the error %v", err)
+	}
+	for _, input := range inputs {
+		if input.Module != "" && !strings.Contains(string(pinned), "\t"+input.Module+" "+input.Version+"\n") {
+			t.Errorf("%s is of %s %s, and go.mod has another version. Raise the two together", input.Name, input.Module, input.Version)
+		}
 	}
 }

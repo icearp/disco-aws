@@ -1570,6 +1570,7 @@
     "resource_id_field AWS::IAM::VirtualMFADevice",
     "resource_id_field AWS::Lambda::Version",
     "same_resource_as AWS::Lambda::Permission",
+    "unique_id_field AWS::EC2::SecurityGroup",
     "unique_id_field AWS::RDS::DBInstance",
     "unstable_creation_time AWS::S3::Bucket",
     "volatile AWS::Lambda::ResourcePolicy"

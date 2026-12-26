@@ -6,7 +6,6 @@ import (
 	"errors"
 	"fmt"
 	"iter"
-	"maps"
 	"slices"
 
 	"github.com/icearp/disco/plugin"
@@ -55,6 +54,15 @@ type Env struct {
 
 	// Keep is given each resource that the plan lists, for its children. It can be nil.
 	Keep func(Listed)
+
+	// Named returns the IDs that the resources of some types name, which the earlier units of
+	// the same scope listed, and whether they are all there are. It is asked only for a plan
+	// that reads items by their ID.
+	Named func(byId *plan.ById) (ids []string, complete bool)
+
+	// OwnerOf returns what is known of an account: its name, and whether it is AWS's own. It can
+	// be nil.
+	OwnerOf func(accountId string) (name string, isProvider bool)
 }
 
 // Run lists the resources of a plan's type in one scan unit, and yields a record for each. It
@@ -63,7 +71,7 @@ type Env struct {
 // that it is about is gone or has nothing of the kind, and the parents are all there are. An error is the last thing it yields.
 func Run(ctx context.Context, p *plan.Plan, env Env) iter.Seq2[plugin.Record, error] {
 	return func(yield func(plugin.Record, error) bool) {
-		r := &runner{plan: p, env: env}
+		r := &runner{plan: p, env: env, ids: map[Value]bool{}}
 		for record, err := range r.records(ctx) {
 			if err != nil {
 				yield(nil, fmt.Errorf("%s: %w", p.Type, err))
@@ -86,6 +94,9 @@ type runner struct {
 
 	// part says that the resources are not all there are.
 	part bool
+
+	// ids are the IDs of the listed items, for a plan that reads others by their ID.
+	ids map[Value]bool
 
 	// named holds the ResourceId of each parent by its name, for a plan whose items name their
 	// parent. It is nil for any other.
@@ -119,16 +130,31 @@ func (r *runner) records(ctx context.Context) iter.Seq2[plugin.Resource, error] 
 	return func(yield func(plugin.Resource, error) bool) {
 		r.nameParents()
 		places, err := r.places(ctx)
-		for i := 0; err == nil && i < len(places); i++ {
-			var more bool
-			if more, err = r.recordsAt(ctx, places[i], yield); !more {
-				return
-			}
+		more := true
+		if err == nil {
+			more, err = r.recordsOf(ctx, places, yield)
+		}
+		if more && err == nil {
+			more, err = r.recordsOf(ctx, r.namedPlaces(), yield)
+		}
+		if !more {
+			return
 		}
 		if err = errors.Join(err, r.heldError()); err != nil {
 			yield(plugin.Resource{}, err)
 		}
 	}
+}
+
+// recordsOf yields the records of some list calls, up to the first error. more is false where the
+// reader has stopped.
+func (r *runner) recordsOf(ctx context.Context, places []place, yield func(plugin.Resource, error) bool) (more bool, err error) {
+	for _, at := range places {
+		if more, err = r.recordsAt(ctx, at, yield); !more || err != nil {
+			return more, err
+		}
+	}
+	return true, nil
 }
 
 // recordsAt yields the records of one list call. more is false where the reader has stopped.
@@ -147,7 +173,6 @@ func (r *runner) recordsAt(ctx context.Context, at place, yield func(plugin.Reso
 			if err != nil {
 				return true, err
 			}
-			r.keep(Listed{Id: resource.ResourceId, Item: item, Inputs: at.inputs})
 			if !yield(resource, nil) {
 				return false, nil
 			}
@@ -160,6 +185,9 @@ func (r *runner) recordsAt(ctx context.Context, at place, yield func(plugin.Reso
 func (r *runner) keep(one Listed) {
 	if r.env.Keep != nil {
 		r.env.Keep(one)
+	}
+	if byId := r.plan.List.ById; byId != nil {
+		r.ids[one.Item[byId.Member]] = true
 	}
 }
 
@@ -186,14 +214,7 @@ func (r *runner) itemsOf(at place, page Object, err error) ([]Object, error) {
 		// S3 answers so for a Multi-Region Access Point without a policy.
 		return nil, nil
 	}
-	found := []Object{page}
-	for _, name := range at.list.Items {
-		var inner []Object
-		for i := 0; err == nil && i < len(found); i++ {
-			inner, err = appendObjects(inner, found[i], name)
-		}
-		found = inner
-	}
+	found, err := itemsIn(page, at.list)
 	if err != nil {
 		return nil, fmt.Errorf("list with %s: %w", at.list.Operation, err)
 	}
@@ -204,6 +225,22 @@ func (r *runner) itemsOf(at place, page Object, err error) ([]Object, error) {
 		found = slices.DeleteFunc(found, func(item Object) bool { return isLike(item, where) })
 	}
 	return found, nil
+}
+
+// itemsIn returns the listed items of a page.
+func itemsIn(page Object, list *plan.List) (found []Object, err error) {
+	found = []Object{page}
+	for _, name := range list.Items {
+		var inner []Object
+		for i := 0; err == nil && i < len(found); i++ {
+			inner, err = appendObjects(inner, found[i], name)
+		}
+		found = inner
+	}
+	for i := 0; err == nil && i < len(list.MoreItems); i++ {
+		found, err = appendObjects(found, page, list.MoreItems[i])
+	}
+	return found, err
 }
 
 // coded is an error that carries the code of AWS, as those of the SDK do.
@@ -253,26 +290,57 @@ func (r *runner) pages(ctx context.Context, call *plan.Call, inputs Object) iter
 	}
 }
 
-// listInputs returns the inputs of each list call that the bindings ask for.
-func listInputs(bindings map[string]plan.Binding) ([]Object, error) {
-	sets := []Object{{}}
-	for _, name := range slices.Sorted(maps.Keys(bindings)) {
-		values := bindings[name].Values
-		if len(sets) < len(values) {
-			sets = make([]Object, len(values))
-		}
-		for i, text := range values {
-			if sets[i] == nil {
-				sets[i] = Object{}
-			}
-			var value Value
-			if err := json.Unmarshal(text, &value); err != nil {
-				return nil, fmt.Errorf("%w: a value of the input %s: %w", ErrPlan, name, err)
-			}
-			if value != nil {
-				sets[i][name] = value
-			}
+// listInputs returns the inputs of each list call that a plan asks for with values of its own.
+func listInputs(list *plan.List) ([]Object, error) {
+	count := 1
+	for _, binding := range list.Inputs {
+		if binding.From == plan.FromEachSet {
+			count = max(count, len(binding.Values))
 		}
 	}
+	sets := make([]Object, count)
+	for i := range sets {
+		set, err := listInputsAt(list, i)
+		if err != nil {
+			return nil, err
+		}
+		sets[i] = set
+	}
 	return sets, nil
+}
+
+// listInputsAt returns the inputs of one of those calls.
+func listInputsAt(list *plan.List, call int) (Object, error) {
+	set := Object{}
+	if list.PageSize != nil {
+		set[list.PageSize.Input] = list.PageSize.Size
+	}
+	for name, binding := range list.Inputs {
+		var value Value
+		var err error
+		switch binding.From { //nolint:exhaustive // the other sources are no values of the plan
+		case plan.FromValue:
+			value, err = planned(name, binding, 0)
+		case plan.FromEachSet:
+			value, err = planned(name, binding, call)
+		}
+		if err != nil {
+			return nil, err
+		}
+		if value != nil {
+			set[name] = value
+		}
+	}
+	return set, nil
+}
+
+// planned returns one of the values that the plan itself gives an input.
+func planned(name string, binding plan.Binding, at int) (value Value, err error) {
+	if at >= len(binding.Values) {
+		return nil, fmt.Errorf("%w: the input %s has %d values, and value %d is asked for", ErrPlan, name, len(binding.Values), at+1)
+	}
+	if err = json.Unmarshal(binding.Values[at], &value); err != nil {
+		return nil, fmt.Errorf("%w: a value of the input %s: %w", ErrPlan, name, err)
+	}
+	return value, nil
 }

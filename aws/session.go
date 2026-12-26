@@ -41,6 +41,9 @@ type session struct {
 	// plans are the plans by the ID of their collector.
 	plans map[string]*plan.Plan
 
+	// accounts are the known AWS accounts by their ID.
+	accounts map[string]plan.Account
+
 	// family is what the units listed for the units of their children.
 	family *family
 
@@ -65,8 +68,12 @@ func newSession(ctx context.Context, config sdk.Config) (*session, error) {
 	if err != nil {
 		return nil, err
 	}
+	accounts := map[string]plan.Account{}
+	if err := json.Unmarshal(services.Accounts(), &accounts); err != nil {
+		return nil, fmt.Errorf("read the known AWS accounts: %w", err)
+	}
 	return &session{
-		config: config, partition: who.Partition, plans: plans, family: newFamily(plans), stubs: map[string]map[string]map[string]engine.Call{},
+		accounts: accounts, config: config, partition: who.Partition, plans: plans, family: newFamily(plans), stubs: map[string]map[string]map[string]engine.Call{},
 		identity: plugin.Identity{PrincipalId: principalOf(who), SubAccountId: *caller.Account},
 	}, nil
 }
@@ -161,14 +168,16 @@ func (s *session) Collect(ctx context.Context, unit plugin.Unit) iter.Seq2[plugi
 		Unit: unit, Classify: classify,
 		Calls:   func(service, operation string) engine.Call { return stubs[service][operation] },
 		Parents: func(resourceType string) ([]engine.Listed, bool) { return s.family.parents(unit, resourceType) },
+		Named:   func(byId *plan.ById) ([]string, bool) { return s.family.named(unit, byId) },
+		OwnerOf: s.ownerOf,
 	}
-	needed, isParent := s.family.needs[one.Type]
-	if !isParent {
+	needed, isNeeded := s.family.needs[one.Type]
+	if !isNeeded {
 		return engine.Run(ctx, one, env)
 	}
 	return func(yield func(plugin.Record, error) bool) {
 		var found listing
-		env.Keep = func(resource engine.Listed) { found.resources = append(found.resources, needed.part(resource)) }
+		env.Keep = func(resource engine.Listed) { needed.take(&found, resource) }
 		// What was listed is of use to the children also where the unit ends early.
 		defer func() { s.family.put(unit, one.Type, found) }()
 		for record, err := range engine.Run(ctx, one, env) {
@@ -178,6 +187,12 @@ func (s *session) Collect(ctx context.Context, unit plugin.Unit) iter.Seq2[plugi
 			}
 		}
 	}
+}
+
+// ownerOf returns what the list of known accounts says of one.
+func (s *session) ownerOf(accountId string) (name string, isProvider bool) {
+	known := s.accounts[accountId]
+	return known.Name, known.IsProvider
 }
 
 // stubsIn returns the stubs that call the endpoints of a Region.

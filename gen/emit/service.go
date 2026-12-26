@@ -201,19 +201,42 @@ func (s *service) stub(operation *smithy.Operation, token pages, used map[string
 // input returns the expression that reads one input of a call.
 func (s *service) input(operation *smithy.Operation, name string) string {
 	member, has := operation.Input.Member(name)
-	switch {
-	case !has:
+	if !has {
 		s.fail("%s has no input %s", operation.Name, name)
+		return ""
+	}
+	if member.Shape.Kind == smithy.List {
+		return s.listInput(operation, member)
+	}
+	switch {
 	case len(member.Shape.Enum) > 0:
 		return fmt.Sprintf("engine.EnumInput[types.%s](in, %q)", exported(member.Shape.Name), name)
 	case member.Shape.Kind == smithy.String:
 		return fmt.Sprintf("in.Text(%q)", name)
 	case member.Shape.Kind == smithy.Long && !member.Default:
 		return fmt.Sprintf("in.Whole(%q)", name)
+	case member.Shape.Kind == smithy.Integer && member.Default:
+		return fmt.Sprintf("in.Int32OrZero(%q)", name)
+	case member.Shape.Kind == smithy.Integer:
+		return fmt.Sprintf("in.Int32(%q)", name)
 	case member.Shape.Kind == smithy.Boolean && member.Default:
 		return fmt.Sprintf("in.Bool(%q)", name)
 	default:
 		s.fail("a plan fills the input %s of %s, which is of the kind %s", name, operation.Name, member.Shape.Kind)
 	}
 	return ""
+}
+
+// listInput returns the expression that reads an input that is a list.
+func (s *service) listInput(operation *smithy.Operation, member smithy.Member) string {
+	element := member.Shape.Element
+	switch {
+	case element.Kind == smithy.String && len(element.Enum) == 0:
+		return fmt.Sprintf("in.Texts(%q)", member.Name)
+	case element.Kind == smithy.Structure:
+		return fmt.Sprintf("engine.Structures[types.%s](in, %q)", exported(element.Name), member.Name)
+	default:
+		s.fail("a plan fills the input %s of %s, which is a list of the kind %s", member.Name, operation.Name, element.Kind)
+		return ""
+	}
 }

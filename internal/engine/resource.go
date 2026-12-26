@@ -25,11 +25,15 @@ func (r *runner) resource(ctx context.Context, at place, item Object) (plugin.Re
 	}
 	one := &reading{runner: r, place: at, id: id, parentId: parentId, item: item, read: Object{}}
 	for i := range r.plan.Reads {
-		if err := one.ask(ctx, &r.plan.Reads[i]); err != nil {
+		if err = one.ask(ctx, &r.plan.Reads[i]); err != nil {
 			return plugin.Resource{}, err
 		}
 	}
-	return one.record()
+	record, err := one.record()
+	if err == nil {
+		r.keep(Listed{Id: id, Item: item, Inputs: at.inputs, Read: one.read})
+	}
+	return record, err
 }
 
 // record builds the record of a resource whose reads are made.
@@ -64,7 +68,9 @@ func (r *reading) record() (plugin.Resource, error) {
 	if r.plan.Name.Tag != "" {
 		record.ResourceName = record.Tags[r.plan.Name.Tag]
 	}
-	r.own(&record)
+	if err = r.own(&record); err != nil {
+		return plugin.Resource{}, err
+	}
 	if record.Properties, err = json.Marshal(properties, json.Deterministic(true)); err != nil {
 		return plugin.Resource{}, fmt.Errorf("encode the properties: %w", err)
 	}
@@ -73,19 +79,27 @@ func (r *reading) record() (plugin.Resource, error) {
 
 // own fills what a record says of its owner. An item of another owner is kept only if a
 // resource refers to it, unless the list call asked for some items alone.
-func (r *reading) own(record *plugin.Resource) {
-	if !r.plan.OwnerInArn {
-		return
+func (r *reading) own(record *plugin.Resource) error {
+	owner, err := textAt(r.item, r.plan.Owner)
+	if r.plan.OwnerInArn {
+		owner = accountOf(r.id)
 	}
-	switch owner := accountOf(r.id); {
-	case owner == "" || owner == r.env.Unit.SubAccountId:
-		return
-	case accountId.MatchString(owner):
-		record.ManagedBy, record.OwnerAccountId = "OtherAccount", owner
-	default:
-		record.ManagedBy = "ServiceProvider"
+	if err != nil || owner == "" || owner == r.env.Unit.SubAccountId {
+		return err
 	}
-	record.KeepIfReferenced = len(r.plan.List.Inputs) == 0
+	record.ManagedBy, record.KeepIfReferenced = "ServiceProvider", !r.plan.List.Narrowed()
+	if !accountId.MatchString(owner) {
+		return nil
+	}
+	record.OwnerAccountId = owner
+	isProvider := false
+	if r.env.OwnerOf != nil {
+		record.OwnerAccountName, isProvider = r.env.OwnerOf(owner)
+	}
+	if !isProvider {
+		record.ManagedBy = "OtherAccount"
+	}
+	return nil
 }
 
 // accountOf returns the account part of an ARN.
@@ -106,15 +120,12 @@ func Check(p *plan.Plan) error {
 		}
 	}
 	add(!slices.Contains([]plan.Rule{plan.Member, plan.Format, plan.Derived}, p.ResourceId.Rule), "a ResourceId with no rule")
-	add(len(p.List.MoreItems) > 0, "several lists of items")
-	add(p.List.ById != nil, "items that are read by ID")
-	add(p.Owner != "", "a member that names the owner")
 	for name, binding := range p.List.Inputs {
-		add(!slices.Contains([]plan.Source{plan.FromEachSet, plan.FromParent, plan.FromParents, plan.FromScanUnit, plan.FromCall}, binding.From), "a value from "+string(binding.From)+" for "+name+" of the list call")
+		add(!slices.Contains([]plan.Source{plan.FromValue, plan.FromEachSet, plan.FromParent, plan.FromParents, plan.FromScanUnit, plan.FromCall}, binding.From), "a value from "+string(binding.From)+" for "+name+" of the list call")
 	}
 	for _, read := range p.Reads {
 		for name, binding := range read.Inputs {
-			known := slices.Contains([]plan.Source{plan.FromResourceId, plan.FromParent, plan.FromScanUnit, plan.FromRead}, binding.From) || binding.From == plan.FromItem && binding.Path != "" ||
+			known := slices.Contains([]plan.Source{plan.FromResourceId, plan.FromParent, plan.FromScanUnit, plan.FromRead, plan.FromEachValue}, binding.From) || binding.From == plan.FromItem && binding.Path != "" ||
 				binding.From == plan.FromCall && inputLike(p, binding) != ""
 			add(!known, "a value from "+string(binding.From)+" for "+name+" of "+read.Operation)
 		}

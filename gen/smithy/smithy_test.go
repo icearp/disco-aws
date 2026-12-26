@@ -13,17 +13,18 @@ import (
 // The service says where a page's token and items are, and ListCages says otherwise for its
 // items.
 const zoo = `{"smithy": "2.0", "shapes": {
-	"zoo#Zoo": {"type": "service", "traits": {"smithy.api#title": "The Zoo", "aws.auth#sigv4": {"name": "zoo"}, "smithy.api#paginated": {"inputToken": "Next", "outputToken": "Next", "items": "Answer"}}},
+	"zoo#Zoo": {"type": "service", "traits": {"smithy.api#title": "The Zoo", "aws.auth#sigv4": {"name": "zoo"}, "smithy.api#paginated": {"inputToken": "Next", "outputToken": "Next", "items": "Answer", "pageSize": "Most"}}},
 	"zoo#ListNotes": {"type": "operation", "input": {"target": "zoo#ListCagesInput"}, "output": {"target": "zoo#ListCagesOutput"}, "traits": {"smithy.api#paginated": {}}},
 	"zoo#ListCages": {"type": "operation", "input": {"target": "zoo#ListCagesInput"}, "output": {"target": "zoo#ListCagesOutput"}, "traits": {"smithy.api#paginated": {"items": "Answer.Cages", "outputToken": "Rest"}}},
 	"zoo#FeedAll": {"type": "operation", "input": {"target": "smithy.api#Unit"}, "output": {"target": "smithy.api#Unit"}, "traits": {"smithy.api#deprecated": {}}},
 	"zoo#ListCagesInput": {"type": "structure", "members": {
-		"Size": {"target": "zoo#Size", "traits": {"smithy.api#required": {}}}, "Name": {"target": "zoo#Name"}, "Next": {"target": "smithy.api#String"}}},
+		"Size": {"target": "zoo#Size", "traits": {"smithy.api#required": {}}}, "Name": {"target": "zoo#Name"}, "Next": {"target": "smithy.api#String"}, "Most": {"target": "zoo#Most"}}},
+	"zoo#Most": {"type": "integer", "traits": {"smithy.api#range": {"min": 1, "max": 50}}},
 	"zoo#ListCagesOutput": {"type": "structure", "members": {"Answer": {"target": "zoo#Answer"}}},
 	"zoo#Answer": {"type": "structure", "members": {"Cages": {"target": "zoo#Cages"}, "Notes": {"target": "zoo#Notes"}}},
 	"zoo#Cages": {"type": "list", "member": {"target": "zoo#Cage"}},
 	"zoo#Cage": {"type": "structure", "members": {"Inner": {"target": "zoo#Cages"}, "Code": {"target": "zoo#Code"}, "Built": {"target": "smithy.api#Timestamp"},
-		"Open": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": false}}, "Clean": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": null}},
+		"Open": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": false}}, "Clean": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": null}}, "Wide": {"target": "smithy.api#Integer", "traits": {"smithy.api#default": 50}}, "Holes": {"target": "smithy.api#Integer", "traits": {"smithy.api#default": 0}},
 		"Dry": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": false, "smithy.api#clientOptional": {}}}, "Food": {"target": "zoo#Food"}, "Doors": {"target": "zoo#Doors"}}},
 	"zoo#Doors": {"type": "intEnum", "members": {"ONE": {"target": "smithy.api#Unit", "traits": {"smithy.api#enumValue": 1}}}},
 	"zoo#Food": {"type": "union", "members": {"Meat": {"target": "smithy.api#String"}, "Fish": {"target": "smithy.api#String"}}},
@@ -61,6 +62,10 @@ func TestRead(t *testing.T) {
 		t.Errorf("Read gave the title %q and the tokens %q, %q and %q, want The Zoo, none, Next and Rest", model.Title, feed.TokenOutput, list.TokenInput, list.TokenOutput)
 	}
 
+	if most, _ := list.Input.Member("Most"); list.SizeInput != "Most" || most.Shape.Max != 50 {
+		t.Errorf("Read gave %q for the size of a page, of %+v, want Most, of 50 at most", list.SizeInput, most.Shape)
+	}
+
 	size, name := list.Input.Members[0], list.Input.Members[1]
 	if size.Name != "Size" || !size.Required || size.Shape.Kind != smithy.String || !slices.Equal(size.Shape.Enum, []string{"big", "small"}) {
 		t.Errorf("the first input is %+v of %+v, want the required Size, text of two values", size, size.Shape)
@@ -76,7 +81,7 @@ func TestRead(t *testing.T) {
 	if inner.Shape.Element != cage || !code.Shape.Sensitive || built.Shape.Kind != smithy.Timestamp {
 		t.Errorf("a cage is %+v, want one that holds cages, a sensitive code and a time", cage)
 	}
-	for name, want := range map[string]bool{"Open": true, "Clean": false, "Dry": false, "Code": false} {
+	for name, want := range map[string]bool{"Open": true, "Clean": false, "Dry": false, "Code": false, "Wide": false, "Holes": true} {
 		if member, _ := cage.Member(name); member.Default != want {
 			t.Errorf("the member %s has a default: %t, want %t", name, member.Default, want)
 		}

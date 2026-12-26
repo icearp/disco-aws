@@ -448,6 +448,13 @@
   },
   {
     "kind": "unique_id_field",
+    "target": "AWS::EC2::SecurityGroup",
+    "value": "GroupId",
+    "why": "The rule looks for a member named after the type, and this one is named Group alone.",
+    "source": "The API model of ec2, in gen/inputs.lock, calls it \"The ID of the security group\". Looked up on December 26, 2026."
+  },
+  {
+    "kind": "unique_id_field",
     "target": "AWS::RDS::DBInstance",
     "value": "DbiResourceId",
     "why": "The rule looks for a member named after the type, and this one is not.",

@@ -7,7 +7,11 @@
       "Action": "iam:ListGroups",
       "Items": [
         "Groups"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -89,7 +93,11 @@
       ],
       "Items": [
         "InstanceProfiles"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -144,7 +152,11 @@
       },
       "Items": [
         "Policies"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -243,7 +255,11 @@
       ],
       "Items": [
         "Roles"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -362,7 +378,11 @@
       "Action": "iam:ListServerCertificates",
       "Items": [
         "ServerCertificateMetadataList"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -397,7 +417,11 @@
       "Action": "iam:ListUsers",
       "Items": [
         "Users"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -493,7 +517,11 @@
       ],
       "Items": [
         "VirtualMFADevices"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {

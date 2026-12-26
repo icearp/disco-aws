@@ -14,7 +14,8 @@ func callDescribeBlueGreenDeployments(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.DescribeBlueGreenDeploymentsInput{
-			Marker: engine.Token(token),
+			MaxRecords: in.Int32("MaxRecords"),
+			Marker:     engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -196,7 +197,8 @@ func callDescribeDBProxies(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.DescribeDBProxiesInput{
-			Marker: engine.Token(token),
+			MaxRecords: in.Int32("MaxRecords"),
+			Marker:     engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -214,7 +216,8 @@ func callDescribeDBProxyEndpoints(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.DescribeDBProxyEndpointsInput{
-			Marker: engine.Token(token),
+			MaxRecords: in.Int32("MaxRecords"),
+			Marker:     engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -233,6 +236,7 @@ func callDescribeDBProxyTargetGroups(client *sdk.Client) engine.Call {
 		in := engine.ReadInputs(given)
 		request := &sdk.DescribeDBProxyTargetGroupsInput{
 			DBProxyName: in.Text("DBProxyName"),
+			MaxRecords:  in.Int32("MaxRecords"),
 			Marker:      engine.Token(token),
 		}
 		if err := in.Err(); err != nil {

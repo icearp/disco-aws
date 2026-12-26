@@ -34,10 +34,14 @@ func (r *runner) idOf(at place, item Object) (id, parentId string, err error) {
 	return id, parentId, err
 }
 
-// arnOf returns the ARN of a listed item that does not have it, from the plan's ARN format.
+// arnOf returns the ARN of a listed item that does not have it, from the plan's ARN format. An
+// item of another account has that account in its ARN, and one of AWS has aws.
 func (r *runner) arnOf(item Object) (string, error) {
 	values := map[string]string{"Partition": r.env.Unit.PartitionId, "Region": r.env.Unit.RegionId, "Account": r.env.Unit.SubAccountId}
-	var err error
+	owner, err := textAt(item, r.plan.Owner)
+	if owner != "" {
+		values["Account"] = strings.ToLower(owner)
+	}
 	for part, path := range r.plan.ResourceId.Parts {
 		text, problem := textAt(item, path)
 		values[part], err = text, errors.Join(err, problem)

@@ -1,6 +1,7 @@
 package planner_test
 
 import (
+	"reflect"
 	"testing"
 
 	"github.com/icearp/disco-aws/gen/hints"
@@ -88,6 +89,21 @@ func TestFacts(t *testing.T) {
 			got.List = plan.List{Secret: got.List.Secret}
 			same(t, "the facts", got, one.want)
 		})
+	}
+}
+
+// TestTheUniqueIdOfAResourceWithNoArn covers "Unique ID and creation time" under "Resource
+// identity" in the design: an ID that is a part of the ResourceId is a unique ID too. Another
+// resource names the resource by it.
+func TestTheUniqueIdOfAResourceWithNoArn(t *testing.T) {
+	t.Parallel()
+
+	list := operation("ListCages", nil, members(listOf("Cages", text("CageId"), text("KeeperId"))))
+	in := zoo([]published.Schema{schema("Cage", "ListCages", "")}, list)
+	in.References[0].Formats["cage"] = []string{"arn:${Partition}:zoo:${Region}:${Account}:cage/${CageId}"}
+	plans, _ := run(t, in)
+	if got := plans["Cage"]; got.ResourceId.Rule != plan.Format || got.UniqueId != "CageId" {
+		t.Errorf("the plan has the ResourceId %+v and the unique ID %q, want a format and CageId", got.ResourceId, got.UniqueId)
 	}
 }
 
@@ -355,5 +371,33 @@ func TestTagsThatTheListLeavesOut(t *testing.T) {
 				t.Errorf("the read needs the action %q, want %q", got.Reads[0].Action, want)
 			}
 		})
+	}
+}
+
+// TestPageSize covers the row "List" of the table of what a plan holds, under "Provider plugin
+// code structure" in the design.
+func TestPageSize(t *testing.T) {
+	t.Parallel()
+
+	number := func(name string, highest int64) smithy.Member {
+		return smithy.Member{Name: name, Shape: &smithy.Shape{Kind: smithy.Integer, Max: highest}}
+	}
+	for name, one := range map[string]struct {
+		named string
+		input smithy.Member
+		want  *plan.PageSize
+	}{
+		"the model names it":        {"Most", number("Most", 50), &plan.PageSize{Input: "Most", Size: 50}},
+		"the model names none":      {"", number("MaxResults", 1000), &plan.PageSize{Input: "MaxResults", Size: 100}},
+		"the model has no limit":    {"Most", number("Most", 0), nil},
+		"another number":            {"", number("Floor", 3), nil},
+		"no such member is in here": {"Most", number("MaxResults", 9), nil},
+	} {
+		list := operation("ListCages", members(one.input), members(listOf("Cages", arn())))
+		list.SizeInput = one.named
+		plans, _ := run(t, zoo([]published.Schema{schema("Cage", "ListCages", "")}, list))
+		if got := plans["Cage"].List.PageSize; !reflect.DeepEqual(got, one.want) {
+			t.Errorf("%s: the plan has the page size %+v, want %+v", name, got, one.want)
+		}
 	}
 }

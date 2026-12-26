@@ -14,7 +14,11 @@
       },
       "Items": [
         "Aliases"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -67,7 +71,11 @@
       "Action": "lambda:ListCapacityProviders",
       "Items": [
         "CapacityProviders"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 50
+      }
     },
     "Reads": [
       {
@@ -108,7 +116,11 @@
       "Action": "lambda:ListCodeSigningConfigs",
       "Items": [
         "CodeSigningConfigs"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -193,7 +205,11 @@
       "Action": "lambda:ListEventSourceMappings",
       "Items": [
         "EventSourceMappings"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -241,7 +257,11 @@
       ],
       "Items": [
         "Functions"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -352,7 +372,11 @@
       },
       "Items": [
         "LayerVersions"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 50
+      }
     },
     "Reads": [
       {
@@ -539,6 +563,10 @@
       ],
       "ParentWhere": {
         "Version": "$LATEST"
+      },
+      "PageSize": {
+        "Input": "MaxItems",
+        "Size": 100
       }
     },
     "Reads": [

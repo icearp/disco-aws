@@ -1,6 +1,8 @@
 package engine_test
 
 import (
+	"context"
+	"encoding/json/jsontext"
 	"errors"
 	"maps"
 	"reflect"
@@ -105,28 +107,51 @@ func TestTags(t *testing.T) {
 func TestOwner(t *testing.T) {
 	t.Parallel()
 
-	for _, test := range []struct {
-		arn                string
-		narrowed           bool
-		managedBy, ownerId string
-		keepIfReferenced   bool
+	const vendor, ofAWS, other = "111122223333", "444455556666", "000000000000"
+	narrow := map[string]plan.Binding{"Scope": {From: plan.FromEachSet, Values: []jsontext.Value{jsontext.Value(`"mine"`)}}}
+	for name, test := range map[string]struct {
+		owner     string
+		inputs    map[string]plan.Binding
+		managedBy string
+		ownerId   string
+		ownerName string
+		isKept    bool // whether it stays also where nothing refers to it
 	}{
-		{arn: leoArn},
-		{arn: "arn:aws:zoo:::cage/leo"},
-		{arn: "leo"},
-		{arn: "arn:aws:zoo::aws:cage/leo", managedBy: "ServiceProvider", keepIfReferenced: true},
-		{arn: "arn:aws:zoo::aws:cage/leo", narrowed: true, managedBy: "ServiceProvider"},
-		{arn: "arn:aws:zoo::111122223333:cage/leo", managedBy: "OtherAccount", ownerId: "111122223333", keepIfReferenced: true},
+		"its own account":            {owner: account, isKept: true},
+		"none":                       {isKept: true},
+		"the provider":               {owner: "aws", managedBy: "ServiceProvider"},
+		"the provider, by a filter":  {owner: "aws", inputs: narrow, managedBy: "ServiceProvider", isKept: true},
+		"the provider, by one value": {owner: "aws", inputs: map[string]plan.Binding{"Of": {From: plan.FromValue, Values: []jsontext.Value{jsontext.Value(`"me"`)}}}, managedBy: "ServiceProvider", isKept: true},
+		"the provider, by a place":   {owner: "aws", inputs: map[string]plan.Binding{"Region": {From: plan.FromScanUnit, Path: "Region"}}, managedBy: "ServiceProvider"},
+		"another account":            {owner: other, managedBy: "OtherAccount", ownerId: other},
+		"a vendor's account":         {owner: vendor, managedBy: "OtherAccount", ownerId: vendor, ownerName: "Pets Inc"},
+		"an account of the provider": {owner: ofAWS, managedBy: "ServiceProvider", ownerId: ofAWS, ownerName: "Zoo"},
 	} {
-		p := cages()
-		p.OwnerInArn = true
-		if test.narrowed {
-			p.List.Inputs = map[string]plan.Binding{"Scope": {From: plan.FromEachSet}}
-		}
-		got, err := one(t, p, engine.Object{"Arn": test.arn}, nil)
-		if err != nil || got.ManagedBy != test.managedBy || got.OwnerAccountId != test.ownerId || got.KeepIfReferenced != test.keepIfReferenced {
-			t.Errorf("%s, narrowed %t: Run gave ManagedBy %q, OwnerAccountId %q, KeepIfReferenced %t and the error %v, want %q, %q and %t",
-				test.arn, test.narrowed, got.ManagedBy, got.OwnerAccountId, got.KeepIfReferenced, err, test.managedBy, test.ownerId, test.keepIfReferenced)
+		inArn, inMember := cages(), cages()
+		inArn.OwnerInArn, inMember.Owner = true, "Of.Id"
+		inArn.List.Inputs, inMember.List.Inputs = test.inputs, test.inputs
+		items := map[*plan.Plan]engine.Object{inArn: {"Arn": "arn:aws:zoo::" + test.owner + ":cage/leo"}, inMember: {"Arn": leoArn, "Of": engine.Object{"Id": test.owner}}}
+		for p, item := range items {
+			env := engine.Env{
+				Unit: plugin.Unit{SubAccountId: account, RegionId: "us-east-1"}, Classify: classify,
+				Calls: func(string, string) engine.Call {
+					return func(context.Context, engine.Object, string) (engine.Object, string, error) {
+						return listed(item), "", nil
+					}
+				},
+				OwnerOf: func(id string) (string, bool) {
+					return map[string]string{vendor: "Pets Inc", ofAWS: "Zoo"}[id], id == ofAWS
+				},
+			}
+			found, _, err := scanEnv(t, p, env)
+			if err != nil || len(found) != 1 {
+				t.Fatalf("%s: Run gave %+v and the error %v, want one cage", name, found, err)
+			}
+			got := found[0]
+			if got.ManagedBy != test.managedBy || got.OwnerAccountId != test.ownerId || got.OwnerAccountName != test.ownerName || got.KeepIfReferenced == test.isKept {
+				t.Errorf("%s, in the ARN %t: Run gave ManagedBy %q, OwnerAccountId %q, OwnerAccountName %q and KeepIfReferenced %t, want %q, %q, %q and %t",
+					name, p == inArn, got.ManagedBy, got.OwnerAccountId, got.OwnerAccountName, got.KeepIfReferenced, test.managedBy, test.ownerId, test.ownerName, !test.isKept)
+			}
 		}
 	}
 	if got, err := one(t, cages(), engine.Object{"Arn": "arn:aws:zoo::aws:cage/leo"}, nil); err != nil || got.ManagedBy != "" {
@@ -146,12 +171,15 @@ func TestBuiltId(t *testing.T) {
 	}{
 		"every part":         {format: "arn:${Partition}:zoo:${Region}:${Account}:cage/${CageId}", item: engine.Object{"Id": "C1"}, want: "arn:aws-cn:zoo:us-east-1:" + account + ":cage/C1"},
 		"no account":         {format: "arn:${Partition}:zoo:${Region}::cage/${CageId}", item: engine.Object{"Id": "C1"}, want: "arn:aws-cn:zoo:us-east-1::cage/C1"},
+		"another account's":  {format: "arn:${Partition}:zoo:${Region}:${Account}:cage/${CageId}", item: engine.Object{"Id": "C1", "OwnerId": "111122223333"}, want: "arn:aws-cn:zoo:us-east-1:111122223333:cage/C1"},
+		"one of AWS":         {format: "arn:${Partition}:zoo:${Region}:${Account}:cage/${CageId}", item: engine.Object{"Id": "C1", "OwnerId": "AWS"}, want: "arn:aws-cn:zoo:us-east-1:aws:cage/C1"},
 		"an item without it": {format: "arn:${Partition}:zoo:::cage/${CageId}", item: engine.Object{"Name": "leo"}},
 		"a part of no text":  {format: "arn:${Partition}:zoo:::cage/${CageId}", item: engine.Object{"Id": int64(1)}},
 		"a part not planned": {format: "arn:${Partition}:zoo:::cage/${CageId}/${Lock}", item: engine.Object{"Id": "C1"}},
 	} {
 		p := cages()
 		p.ResourceId = plan.ResourceId{Rule: plan.Format, Format: one.format, Parts: map[string]string{"CageId": "Id"}}
+		p.Owner = "OwnerId"
 		unit := plugin.Unit{PartitionId: "aws-cn", SubAccountId: account, RegionId: "us-east-1"}
 		found, _, err := scanUnit(t, p, unit, &service{pages: map[string][]page{"ListCages": answer(listed(one.item))}})
 		if one.want == "" {
@@ -245,18 +273,12 @@ func TestCheck(t *testing.T) {
 		t.Errorf("Check gave the error %v for a plan that the engine carries out", err)
 	}
 	for name, change := range map[string]func(*plan.Plan){
-		"no rule for the ID":    func(p *plan.Plan) { p.ResourceId.Rule = "" },
-		"an owner":              func(p *plan.Plan) { p.Owner = "Owner" },
-		"more items":            func(p *plan.Plan) { p.List.MoreItems = []string{"Dens"} },
-		"items by ID":           func(p *plan.Plan) { p.List.ById = &plan.ById{} },
-		"an input of one value": func(p *plan.Plan) { p.List.Inputs["House"] = plan.Binding{From: plan.FromValue} },
+		"no rule for the ID":     func(p *plan.Plan) { p.ResourceId.Rule = "" },
+		"an input of each value": func(p *plan.Plan) { p.List.Inputs["House"] = plan.Binding{From: plan.FromEachValue} },
 		"a read with a value of a call that the list call does not make": func(p *plan.Plan) {
 			call := &plan.List{Operation: "ListKinds"}
 			p.List.Inputs["Kind"] = plan.Binding{From: plan.FromCall, Path: "Kind", Call: call}
 			p.Reads = []plan.Call{read("GetCage", map[string]plan.Binding{"A": {From: plan.FromCall, Path: "Size", Call: call}})}
-		},
-		"a read for each value": func(p *plan.Plan) {
-			p.Reads = []plan.Call{read("GetCage", map[string]plan.Binding{"A": {From: plan.FromEachValue}})}
 		},
 		"a read of the whole item": func(p *plan.Plan) {
 			p.Reads = []plan.Call{read("GetCage", map[string]plan.Binding{"A": {From: plan.FromItem}})}

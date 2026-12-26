@@ -211,8 +211,9 @@ func callListAccessGrants(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListAccessGrantsInput{
-			AccountId: in.Text("AccountId"),
-			NextToken: engine.Token(token),
+			AccountId:  in.Text("AccountId"),
+			MaxResults: in.Int32OrZero("MaxResults"),
+			NextToken:  engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -230,8 +231,9 @@ func callListAccessGrantsInstances(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListAccessGrantsInstancesInput{
-			AccountId: in.Text("AccountId"),
-			NextToken: engine.Token(token),
+			AccountId:  in.Text("AccountId"),
+			MaxResults: in.Int32OrZero("MaxResults"),
+			NextToken:  engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -249,8 +251,9 @@ func callListAccessGrantsLocations(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListAccessGrantsLocationsInput{
-			AccountId: in.Text("AccountId"),
-			NextToken: engine.Token(token),
+			AccountId:  in.Text("AccountId"),
+			MaxResults: in.Int32OrZero("MaxResults"),
+			NextToken:  engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -268,8 +271,9 @@ func callListAccessPoints(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListAccessPointsInput{
-			AccountId: in.Text("AccountId"),
-			NextToken: engine.Token(token),
+			AccountId:  in.Text("AccountId"),
+			MaxResults: in.Int32OrZero("MaxResults"),
+			NextToken:  engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -287,8 +291,9 @@ func callListMultiRegionAccessPoints(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListMultiRegionAccessPointsInput{
-			AccountId: in.Text("AccountId"),
-			NextToken: engine.Token(token),
+			AccountId:  in.Text("AccountId"),
+			MaxResults: in.Int32OrZero("MaxResults"),
+			NextToken:  engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err

@@ -71,7 +71,14 @@ type Plan struct {
 // Calls returns every call that the plan can make, each with all inputs that it is given: the
 // list call, those that its inputs need, and the reads.
 func (p *Plan) Calls() []Call {
-	calls := []Call{p.List.Call}
+	list := p.List.Call
+	if p.List.ById != nil {
+		list = list.with(p.List.ById.Input, Binding{From: FromValue})
+	}
+	if p.List.PageSize != nil {
+		list = list.with(p.List.PageSize.Input, Binding{From: FromValue})
+	}
+	calls := []Call{list}
 	for _, name := range slices.Sorted(maps.Keys(p.List.Inputs)) {
 		binding := p.List.Inputs[name]
 		if binding.Call != nil {
@@ -79,17 +86,19 @@ func (p *Plan) Calls() []Call {
 		}
 		for _, parent := range binding.Parents {
 			if parent.Call != nil {
-				call := parent.Call.Call
-				call.Inputs = maps.Clone(call.Inputs)
-				if call.Inputs == nil {
-					call.Inputs = map[string]Binding{}
-				}
-				call.Inputs[parent.Input] = Binding{From: FromParents, Parents: []Parent{parent}}
-				calls = append(calls, call)
+				calls = append(calls, parent.Call.with(parent.Input, Binding{From: FromParents, Parents: []Parent{parent}}))
 			}
 		}
 	}
 	return append(calls, p.Reads...)
+}
+
+// with returns a copy of the call with one more input.
+func (c Call) with(name string, binding Binding) Call {
+	inputs := map[string]Binding{name: binding}
+	maps.Copy(inputs, c.Inputs)
+	c.Inputs = inputs
+	return c
 }
 
 // Call is one API operation, and where its inputs come from.
@@ -156,6 +165,26 @@ type List struct {
 
 	// ById reads an item that the list call leaves out and another resource names.
 	ById *ById `json:"ById,omitempty"`
+
+	// PageSize asks for pages of a size, where the API model has a limit for it.
+	PageSize *PageSize `json:"PageSize,omitempty"`
+}
+
+// PageSize is an input of a list call and the number of items that it asks for.
+type PageSize struct {
+	Input string `json:"Input"`
+	Size  int64  `json:"Size"`
+}
+
+// Narrowed reports whether the call asks for some items alone, by values that the plan has. An
+// item of another owner that such a call returns is one that the account uses.
+func (l *List) Narrowed() bool {
+	for _, binding := range l.Inputs {
+		if binding.From == FromValue || binding.From == FromEachSet {
+			return true
+		}
+	}
+	return false
 }
 
 // ById is how to read items by their ID with the operation that lists the type.

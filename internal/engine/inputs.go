@@ -1,6 +1,7 @@
 package engine
 
 import (
+	json "encoding/json/v2"
 	"errors"
 	"fmt"
 	"slices"
@@ -26,6 +27,52 @@ func (in *Inputs) Text(name string) *string { return input[string](in, name) }
 
 // Whole returns an input that is a whole number, or nil where the call has none of that name.
 func (in *Inputs) Whole(name string) *int64 { return input[int64](in, name) }
+
+// Int32 returns an input that is a whole number, for a request that takes a short one, or nil
+// where the call has none of that name.
+func (in *Inputs) Int32(name string) *int32 {
+	value := input[int64](in, name)
+	if value == nil {
+		return nil
+	}
+	if *value != int64(int32(*value)) { //nolint:gosec // the comparison finds a number that is too large
+		in.errs = append(in.errs, fmt.Errorf("%w %s: %d is too large for it", ErrInput, name, *value))
+		return nil
+	}
+	short := int32(*value) //nolint:gosec // checked above
+	return &short
+}
+
+// Int32OrZero is [Inputs.Int32] for a request that leaves zero out, so zero and no value are the
+// same call.
+func (in *Inputs) Int32OrZero(name string) int32 {
+	value := in.Int32(name)
+	if value == nil {
+		return 0
+	}
+	return *value
+}
+
+// Texts returns an input that is a list of texts, or nil where the call has none of that name.
+func (in *Inputs) Texts(name string) []string { return Structures[string](in, name) }
+
+// Structures returns an input that is a list whose elements are of one kind of the SDK, or nil
+// where the call has none of that name. The SDK's members have the names of the plan's.
+func Structures[T any](in *Inputs, name string) []T {
+	given := input[[]Value](in, name)
+	if given == nil {
+		return nil
+	}
+	text, err := json.Marshal(*given)
+	var values []T
+	if err == nil {
+		err = json.Unmarshal(text, &values, json.RejectUnknownMembers(true))
+	}
+	if err != nil {
+		in.errs = append(in.errs, fmt.Errorf("%w %s: %w", ErrInput, name, err))
+	}
+	return values
+}
 
 // Bool returns an input that is a truth value, or false where the call has none of that name.
 // The SDK's requests leave false out, so false and no value are the same call.

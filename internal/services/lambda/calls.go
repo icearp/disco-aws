@@ -294,6 +294,7 @@ func callListAliases(client *sdk.Client) engine.Call {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListAliasesInput{
 			FunctionName: in.Text("FunctionName"),
+			MaxItems:     in.Int32("MaxItems"),
 			Marker:       engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
@@ -312,7 +313,8 @@ func callListCapacityProviders(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListCapacityProvidersInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -330,7 +332,8 @@ func callListCodeSigningConfigs(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListCodeSigningConfigsInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -348,7 +351,8 @@ func callListEventSourceMappings(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListEventSourceMappingsInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -404,7 +408,8 @@ func callListFunctions(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListFunctionsInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -423,6 +428,7 @@ func callListLayerVersions(client *sdk.Client) engine.Call {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListLayerVersionsInput{
 			LayerName: in.Text("LayerName"),
+			MaxItems:  in.Int32("MaxItems"),
 			Marker:    engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
@@ -477,6 +483,7 @@ func callListVersionsByFunction(client *sdk.Client) engine.Call {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListVersionsByFunctionInput{
 			FunctionName: in.Text("FunctionName"),
+			MaxItems:     in.Int32("MaxItems"),
 			Marker:       engine.Token(token),
 		}
 		if err := in.Err(); err != nil {

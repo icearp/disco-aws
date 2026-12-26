@@ -65,6 +65,7 @@ func callListAliases(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListAliasesInput{
+			Limit:  in.Int32("Limit"),
 			Marker: engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
@@ -83,6 +84,7 @@ func callListKeys(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListKeysInput{
+			Limit:  in.Int32("Limit"),
 			Marker: engine.Token(token),
 		}
 		if err := in.Err(); err != nil {

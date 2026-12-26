@@ -24,6 +24,8 @@ import (
 
 	"github.com/icearp/disco-aws/aws"
 	"github.com/icearp/disco-aws/internal/engine"
+	"github.com/icearp/disco-aws/internal/plan"
+	"github.com/icearp/disco-aws/internal/services"
 )
 
 // The tests of this file run the provider against made-up answers. The client that sends the
@@ -40,6 +42,8 @@ type answer struct {
 
 // cloud answers requests by the operation, and notes where they went.
 type cloud struct {
+	// answers are by the operation. One for the requests that have an input is by the operation,
+	// a space and that input as the request has it.
 	answers map[string]answer
 
 	// refusal is what asking for credentials gives, once the operation refuseAfter was asked for
@@ -70,6 +74,12 @@ func (c *cloud) Do(request *http.Request) (*http.Response, error) {
 	c.sent = append(c.sent, string(body))
 	c.mutex.Unlock()
 	given, has := c.answers[name]
+	for asked, other := range c.answers {
+		operation, input, isNarrow := strings.Cut(asked, " ")
+		if isNarrow && operation == name && strings.Contains(string(body), input) {
+			given, has = other, true
+		}
+	}
 	if !has {
 		return nil, errors.New("the made-up network has no way to " + name)
 	}
@@ -126,8 +136,8 @@ func TestDescriptor(t *testing.T) {
 	if len(got.Options) != 1 || got.Options[0].Name != "profile" || !got.Options[0].Identity || got.Options[0].Help == "" {
 		t.Errorf("the options are %+v, want profile, which selects the identity", got.Options)
 	}
-	if len(got.Collectors) == 0 || len(got.Policies) != 1 {
-		t.Errorf("there are %d collectors and %d policies, want some and one", len(got.Collectors), len(got.Policies))
+	if len(got.Collectors) == 0 || len(got.Policies) == 0 {
+		t.Errorf("there are %d collectors and %d policies, want some of each", len(got.Collectors), len(got.Policies))
 	}
 }
 
@@ -162,14 +172,17 @@ func TestPolicies(t *testing.T) {
 	t.Parallel()
 
 	descriptor := aws.New().Descriptor()
-	actions := allowed(t, descriptor.Policies[0])
+	var actions []string
+	for _, document := range descriptor.Policies {
+		actions = append(actions, allowed(t, document)...)
+	}
 	want := []string{"account:GetAccountInformation", "account:ListRegions"}
 	for _, collector := range descriptor.Collectors {
 		want = append(want, collector.Permissions...)
 	}
 	slices.Sort(want)
 	if want = slices.Compact(want); !slices.Equal(actions, want) {
-		t.Errorf("the policy allows %q, want %q", actions, want)
+		t.Errorf("the policies allow %q, want %q", actions, want)
 	}
 
 	var many []string
@@ -419,6 +432,50 @@ func TestCollectChildren(t *testing.T) {
 	child("after a second run that was refused", "us-east-1", nil, false)
 }
 
+// TestCollectWhatAnotherNames covers "Reading by ID what another record names" in the design:
+// the unit of the snapshots asks for the one that a volume names, and the record has the name
+// that the list of known accounts gives its owner.
+func TestCollectWhatAnotherNames(t *testing.T) {
+	t.Parallel()
+
+	known := map[string]plan.Account{}
+	if err := json.Unmarshal(services.Accounts(), &known); err != nil {
+		t.Fatal(err)
+	}
+	var vendor string
+	for id, one := range known {
+		if !one.IsProvider {
+			vendor = id
+		}
+	}
+	c := &cloud{answers: map[string]answer{
+		"GetCallerIdentity": caller(user), "DescribeVolumeAttribute": refusal(http.StatusForbidden, "AccessDenied"),
+		"DescribeVolumes": {http.StatusOK, `<DescribeVolumesResponse><volumeSet><item><volumeId>vol-1</volumeId><snapshotId>snap-1</snapshotId>` +
+			`<volumeArn>arn:aws:ec2:us-east-1:` + accountId + `:volume/vol-1</volumeArn></item></volumeSet></DescribeVolumesResponse>`},
+		"DescribeSnapshots Owner.1=self": {http.StatusOK, `<DescribeSnapshotsResponse><snapshotSet></snapshotSet></DescribeSnapshotsResponse>`},
+		"DescribeSnapshots SnapshotId.1=snap-1": {http.StatusOK, `<DescribeSnapshotsResponse><snapshotSet><item><snapshotId>snap-1</snapshotId><ownerId>` + vendor +
+			`</ownerId></item></snapshotSet></DescribeSnapshotsResponse>`},
+	}}
+	session, err := open(t, c, nil)
+	if err != nil {
+		t.Fatalf("Open gave the error %v", err)
+	}
+	var snapshots []plugin.Resource
+	for _, collector := range []string{"aws.ec2.volume", "aws.ec2.snapshot"} {
+		for record, err := range session.Collect(t.Context(), plugin.Unit{CollectorId: collector, PartitionId: "aws", SubAccountId: accountId, RegionId: "us-east-1"}) {
+			if err != nil {
+				t.Fatalf("%s gave the error %v", collector, err)
+			}
+			if one, is := record.(plugin.Resource); is && one.ResourceType == "AWS::EC2::Snapshot" {
+				snapshots = append(snapshots, one)
+			}
+		}
+	}
+	if len(snapshots) != 1 || snapshots[0].OwnerAccountName != known[vendor].Name {
+		t.Errorf("the snapshots are %+v, want the one that the volume names, whose owner has the name %q", snapshots, known[vendor].Name)
+	}
+}
+
 // TestCallRegion covers a global type that the endpoint of one Region answers for: neither the
 // scan unit nor the identity names that Region.
 func TestCallRegion(t *testing.T) {
@@ -470,6 +527,11 @@ func TestClassify(t *testing.T) {
 	coded := func(code string) error {
 		return fmt.Errorf("call AWS: %w", &smithy.GenericAPIError{Code: code, Message: "made up"})
 	}
+	answered := func(status int, code string) error {
+		return &awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
+			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: status}}, Err: coded(code),
+		}}
+	}
 	for _, one := range []struct {
 		err     error
 		outcome engine.Outcome
@@ -480,19 +542,17 @@ func TestClassify(t *testing.T) {
 		{coded("NoSuchEntity"), engine.Gone, "Internal"},
 		{coded("NotFoundException"), engine.Gone, "Internal"},
 		{coded("InvalidVolume.NotFound"), engine.Gone, "Internal"},
-		{coded("UnsupportedOperationException"), engine.NotConfigured, "Internal"},
-		{coded("UnsupportedOperation"), engine.NotConfigured, "Internal"},
+		{coded("UnsupportedOperationException"), engine.NotConfigured, "Unsupported"},
+		{coded("UnsupportedOperation"), engine.NotConfigured, "Unsupported"},
+		{coded("InvalidAction"), engine.NotConfigured, "Unsupported"},
 		{coded("NoSuchBucket"), engine.Gone, "Internal"},
-		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
-			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusMethodNotAllowed}}, Err: coded("V1APIsNotAllowed"),
-		}}, engine.NotConfigured, "Internal"},
-		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
-			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusMethodNotAllowed}}, Err: coded("MethodNotAllowed"),
-		}}, engine.Fatal, "Internal"},
+		{answered(http.StatusMethodNotAllowed, "V1APIsNotAllowed"), engine.NotConfigured, "Internal"},
+		{answered(http.StatusMethodNotAllowed, "MethodNotAllowed"), engine.Fatal, "Internal"},
+		{answered(http.StatusForbidden, "UnknownError"), engine.Denied, "AccessDenied"},
+		{answered(http.StatusForbidden, "SignatureDoesNotMatch"), engine.Fatal, "Internal"},
+		{answered(http.StatusBadRequest, "UnknownError"), engine.Fatal, "Internal"},
 		{coded("UnsupportedMediaTypeException"), engine.Fatal, "Internal"},
-		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
-			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusServiceUnavailable}}, Err: coded("NotFoundException"),
-		}}, engine.Fatal, "Unavailable"},
+		{answered(http.StatusServiceUnavailable, "NotFoundException"), engine.Fatal, "Unavailable"},
 		{coded("ExpiredToken"), engine.Fatal, "CredentialsExpired"},
 		{coded("ExpiredTokenException"), engine.Fatal, "CredentialsExpired"},
 		{coded("Throttling"), engine.Fatal, "Throttled"},
