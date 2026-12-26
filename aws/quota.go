@@ -35,7 +35,7 @@ const (
 
 var (
 	errNoValue = errors.New("AWS lists a quota without its value")
-	errNoQuota = errors.New("AWS lists no quota of any service in this Region")
+	errNoQuota = errors.New("AWS lists no quota of any service for this Region, or for the account where the unit has no Region")
 
 	// errPartition is the error of the account's quotas outside the partition aws.
 	errPartition = errors.New("disco-aws does not know which Region lists the quotas of the whole account in this partition")
@@ -90,9 +90,10 @@ func (r quotaReader) collect(ctx context.Context, unit plugin.Unit) iter.Seq2[pl
 				yield(nil, err)
 				return
 			}
-			listed += len(quotas)
 			ofOtherScope := func(one types.ServiceQuota) bool { return one.GlobalQuota != (unit.RegionId == "") }
-			for _, one := range slices.DeleteFunc(quotas, ofOtherScope) {
+			quotas = slices.DeleteFunc(quotas, ofOtherScope)
+			listed += len(quotas)
+			for _, one := range quotas {
 				quota, err := r.record(ctx, one, unit)
 				if !yield(quota, err) || err != nil {
 					return
@@ -100,7 +101,8 @@ func (r quotaReader) collect(ctx context.Context, unit plugin.Unit) iter.Seq2[pl
 			}
 		}
 		if listed == 0 {
-			// Each Region has some of the services, so this answer is wrong.
+			// Each Region has some of the services, and each account has quotas of its own, so
+			// this answer is wrong.
 			yield(nil, errNoQuota)
 			return
 		}
@@ -114,9 +116,9 @@ func (r quotaReader) collect(ctx context.Context, unit plugin.Unit) iter.Seq2[pl
 func (r quotaReader) ofService(ctx context.Context, service string) ([]types.ServiceQuota, error) {
 	var quotas []types.ServiceQuota
 	pages := servicequotas.NewListServiceQuotasPaginator(r.list, &servicequotas.ListServiceQuotasInput{ServiceCode: &service, MaxResults: sdk.Int32(100)})
-	for pages.HasMorePages() {
+	for first := true; pages.HasMorePages(); first = false {
 		page, err := pages.NextPage(ctx)
-		if _, isAbsent := errors.AsType[*types.NoSuchResourceException](err); isAbsent && len(quotas) == 0 {
+		if _, isAbsent := errors.AsType[*types.NoSuchResourceException](err); isAbsent && first {
 			return nil, nil
 		}
 		if err != nil {

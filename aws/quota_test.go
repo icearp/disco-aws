@@ -129,7 +129,8 @@ func TestQuotasThatFail(t *testing.T) {
 		"NoValueDenied":     {noValue(types.ErrorCodeDependencyAccessDeniedError), plugin.ErrAccessDenied, "made up"},
 		"NoValueOfAService": {noValue(types.ErrorCodeDependencyServiceError), plugin.ErrUnavailable, "made up"},
 		"NoValueOfAWS":      {noValue(types.ErrorCodeServiceQuotaNotAvailableError), plugin.ErrUnavailable, "made up"},
-		"AbsentOnPageTwo":   {quotas{"ec2": {{counted("L-1", "Maximum")}, nil}}, nil, "list the quotas of ec2"},
+		"AbsentOnPageTwo":   {quotas{"ec2": {{}, nil}}, nil, "list the quotas of ec2"},
+		"OnlyOfTheAccount":  {quotas{"iam": {{{QuotaCode: sdk.String("L-1"), Value: sdk.Float64(1), GlobalQuota: true}}}}, nil, "no quota of any service"},
 		"NoServiceAtAll":    {quotas{}, nil, "no quota of any service"},
 		"NoValueNoReason":   {quotas{"ec2": {{{QuotaCode: sdk.String("L-1")}}}}, nil, "L-1"},
 	} {
