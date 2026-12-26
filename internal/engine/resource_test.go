@@ -1,0 +1,209 @@
+package engine_test
+
+import (
+	"errors"
+	"maps"
+	"reflect"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/icearp/disco/plugin"
+
+	"github.com/icearp/disco-aws/internal/engine"
+	"github.com/icearp/disco-aws/internal/plan"
+)
+
+// one scans a plan whose list call returns one item, and whose read GetCage one answer.
+func one(t *testing.T, p *plan.Plan, item, answered engine.Object) (plugin.Resource, error) {
+	t.Helper()
+
+	found, _, err := scan(t, p, &service{pages: map[string][]page{"ListCages": answer(listed(item)), "GetCage Name=leo": answer(answered)}})
+	if err != nil {
+		return plugin.Resource{}, err
+	}
+	return found[0], nil
+}
+
+// TestColumns covers "The paths of the tags, the unique ID, the creation time and the owner" in
+// the table of "Provider plugin code structure" in the design, and "ResourceName" in part 3.
+func TestColumns(t *testing.T) {
+	t.Parallel()
+
+	item := leo()
+	maps.Copy(item, engine.Object{"CageId": "C1", "Tags": []engine.Value{engine.Object{"Key": "Name", "Value": "Leo's"}, engine.Object{"Key": "wing", "Value": ""}}})
+	p := cages(read("GetCage", nil))
+	p.Name.Path, p.UniqueId, p.CreatedTime, p.Tags = "Name", "CageId", "GetCage.Cage.Built", "Tags"
+	got, err := one(t, p, item, engine.Object{"Cage": engine.Object{"Built": "2026-12-03T00:00:00Z"}})
+	want := plugin.Resource{
+		ResourceId: leoArn, ResourceName: "leo", ResourceType: "AWS::Zoo::Cage", SubAccountId: account, RegionId: "us-east-1",
+		UniqueId: "C1", CreatedTime: "2026-12-03T00:00:00Z", Tags: map[string]string{"Name": "Leo's", "wing": ""}, Properties: got.Properties,
+	}
+	if err != nil || !reflect.DeepEqual(got, want) {
+		t.Errorf("Run gave %+v and the error %v, want %+v", got, err, want)
+	}
+
+	p.Name = plan.Name{Tag: "Name"}
+	if got, err = one(t, p, item, engine.Object{}); err != nil || got.ResourceName != "Leo's" || got.CreatedTime != "" {
+		t.Errorf("Run gave the name %q, the time %q and the error %v, want that of the tag and none", got.ResourceName, got.CreatedTime, err)
+	}
+	if got, err = one(t, p, leo(), engine.Object{}); err != nil || got.ResourceName != "" || len(got.Tags) != 0 {
+		t.Errorf("Run gave the name %q, the tags %v and the error %v, want none", got.ResourceName, got.Tags, err)
+	}
+	for name, wrong := range map[string]engine.Object{
+		"tags that are text":      {"Tags": "wing"},
+		"tags without a key":      {"Tags": []engine.Value{engine.Object{"Value": "a"}}},
+		"tags without a value":    {"Tags": []engine.Value{engine.Object{"Key": "a"}}},
+		"an ID that is a number":  {"CageId": int64(1)},
+		"a member named GetCage":  {"GetCage": "x"},
+		"text that is no Unicode": {"Note": "\xff"},
+	} {
+		bad := leo()
+		maps.Copy(bad, wrong)
+		if _, err := one(t, p, bad, engine.Object{}); err == nil {
+			t.Errorf("an item with %s gave no error", name)
+		}
+	}
+}
+
+// TestOwner covers "ManagedBy" among the decisions of the design, for a type whose ARN names the
+// owner.
+func TestOwner(t *testing.T) {
+	t.Parallel()
+
+	for _, test := range []struct {
+		arn                string
+		narrowed           bool
+		managedBy, ownerId string
+		keepIfReferenced   bool
+	}{
+		{arn: leoArn},
+		{arn: "arn:aws:zoo:::cage/leo"},
+		{arn: "leo"},
+		{arn: "arn:aws:zoo::aws:cage/leo", managedBy: "ServiceProvider", keepIfReferenced: true},
+		{arn: "arn:aws:zoo::aws:cage/leo", narrowed: true, managedBy: "ServiceProvider"},
+		{arn: "arn:aws:zoo::111122223333:cage/leo", managedBy: "OtherAccount", ownerId: "111122223333", keepIfReferenced: true},
+	} {
+		p := cages()
+		p.OwnerInArn = true
+		if test.narrowed {
+			p.List.Inputs = map[string]plan.Binding{"Scope": {From: plan.FromEachSet}}
+		}
+		got, err := one(t, p, engine.Object{"Arn": test.arn}, nil)
+		if err != nil || got.ManagedBy != test.managedBy || got.OwnerAccountId != test.ownerId || got.KeepIfReferenced != test.keepIfReferenced {
+			t.Errorf("%s, narrowed %t: Run gave ManagedBy %q, OwnerAccountId %q, KeepIfReferenced %t and the error %v, want %q, %q and %t",
+				test.arn, test.narrowed, got.ManagedBy, got.OwnerAccountId, got.KeepIfReferenced, err, test.managedBy, test.ownerId, test.keepIfReferenced)
+		}
+	}
+	if got, err := one(t, cages(), engine.Object{"Arn": "arn:aws:zoo::aws:cage/leo"}, nil); err != nil || got.ManagedBy != "" {
+		t.Errorf("a type whose ARN names no owner gave ManagedBy %q and the error %v, want none", got.ManagedBy, err)
+	}
+}
+
+// TestDocuments covers "Embedded documents are decoded" in the design.
+func TestDocuments(t *testing.T) {
+	t.Parallel()
+
+	const encoded = "%7B%22Statement%22%3A%5B%7B%22Action%22%3A%22zoo%3AFeed%22%2C%22Max%22%3A12345678901234567890.10%7D%5D%7D"
+	get := read("GetCage", nil)
+	get.Documents = []string{"Policy", "Cage.Policy", "Locks[*].Policy", "Absent.Policy"}
+	answered := engine.Object{
+		"Policy": encoded, "Cage": engine.Object{"Policy": `{"Id": "100%"}`},
+		"Locks": []engine.Value{engine.Object{"Policy": "<xml/>"}, engine.Object{"Policy": `["a"]`}, engine.Object{"Policy": "50%"}, engine.Object{}},
+	}
+	got, err := one(t, cages(get), leo(), answered)
+	const want = `{"Arn":"` + leoArn + `","GetCage":{"Cage":{"Policy":{"Id":"100%"}},"Locks":[{"Policy":"<xml/>"},{"Policy":"[\"a\"]"},{"Policy":"50%"},{}],` +
+		`"Policy":{"Statement":[{"Action":"zoo:Feed","Max":12345678901234567890.10}]}},"Name":"leo"}`
+	if err != nil || string(got.Properties) != want {
+		t.Errorf("Run gave the properties\n%s\nand the error %v, want\n%s", got.Properties, err, want)
+	}
+
+	const role = "arn:aws:iam::" + account + ":role/keeper"
+	got, err = one(t, cages(get), leo(), engine.Object{"Policy": `{"Max": 12345678901234567890, "Statement": [{"Principal": {"AWS": "` + role + `"}}]}`})
+	edges := []plugin.Relationship{{RelationshipType: "References", PropertyPath: "GetCage.Policy.Statement[*].Principal.AWS", TargetResourceId: role}}
+	if err != nil || !slices.Equal(got.Relationships, edges) || !strings.Contains(string(got.Properties), `"Max":12345678901234567890,`) {
+		t.Errorf("Run gave the edges %+v, the properties %s and the error %v, want %+v and the number with all its digits", got.Relationships, got.Properties, err, edges)
+	}
+	for _, wrong := range []engine.Object{{"Policy": int64(1)}, {"Cage": "x"}, {"Locks": []engine.Value{"x"}}} {
+		if _, err := one(t, cages(get), leo(), wrong); !errors.Is(err, engine.ErrPlan) {
+			t.Errorf("the answer %v gave the error %v, want engine.ErrPlan", wrong, err)
+		}
+	}
+}
+
+// TestReferences covers "Relationships" in part 3 of the same part of the design: an edge for
+// each text that is the ARN of another resource, with a path that the core can read.
+func TestReferences(t *testing.T) {
+	t.Parallel()
+
+	const role = "arn:aws:iam::" + account + ":role/keeper"
+	item := engine.Object{
+		"Arn": leoArn, "Role": role, "Keepers": []engine.Value{role, role, mayaArn},
+		"Locks": []engine.Value{engine.Object{"By": role}},
+		"Notes": engine.Object{"aws:SourceArn": role, "2nd": role, "": role, "Größe": role, "of_3": role},
+		"No": []engine.Value{
+			"leo", "arn:aws:s3:::food/*", "arn:aws:iam::" + account + ":user/${aws:username}", "arn:aws:zoo::1:cage/?", "see " + role, role + " and more",
+			"arn:aws:zoo:x", "arn:aws:zoo:::", "arn::zoo:::x", "arn:aws::::x", "urn:aws:zoo:::x", role + "\n",
+		},
+	}
+	got, err := one(t, cages(), item, nil)
+	var edges []string
+	for _, edge := range got.Relationships {
+		if edge.RelationshipType != "References" {
+			t.Errorf("an edge has the type %q, want References", edge.RelationshipType)
+		}
+		edges = append(edges, edge.PropertyPath+" "+edge.TargetResourceId)
+	}
+	want := []string{
+		"Keepers[*] " + role, "Keepers[*] " + mayaArn, "Locks[*].By " + role, `Notes."" ` + role, `Notes."2nd" ` + role, `Notes."Größe" ` + role,
+		`Notes."aws:SourceArn" ` + role, "Notes.of_3 " + role, "Role " + role,
+	}
+	slices.Sort(edges)
+	slices.Sort(want)
+	if err != nil || !slices.Equal(edges, want) {
+		t.Errorf("Run gave the edges %q and the error %v, want %q", edges, err, want)
+	}
+}
+
+// TestCheck covers the plans that the engine refuses, because they ask for more than it does.
+func TestCheck(t *testing.T) {
+	t.Parallel()
+
+	get := read("GetCage", map[string]plan.Binding{"Arn": {From: plan.FromResourceId}, "Lock": {From: plan.FromRead, Operation: "ListLocks", Items: "Locks"}})
+	fine := func() *plan.Plan {
+		p := cages(get)
+		p.List.Inputs = map[string]plan.Binding{"Scope": {From: plan.FromEachSet}}
+		return p
+	}
+	if err := engine.Check(fine()); err != nil {
+		t.Errorf("Check gave the error %v for a plan that the engine carries out", err)
+	}
+	for name, change := range map[string]func(*plan.Plan){
+		"an ID that is built":       func(p *plan.Plan) { p.ResourceId.Rule = plan.Format },
+		"no items":                  func(p *plan.Plan) { p.List.Items = nil },
+		"more items":                func(p *plan.Plan) { p.List.MoreItems = []string{"Dens"} },
+		"items with a member":       func(p *plan.Plan) { p.List.OnlyWith = "Name" },
+		"items that are the parent": func(p *plan.Plan) { p.List.ParentWhere = map[string]string{"Name": "x"} },
+		"items by ID":               func(p *plan.Plan) { p.List.ById = &plan.ById{} },
+		"an owner":                  func(p *plan.Plan) { p.Owner = "Owner" },
+		"zones":                     func(p *plan.Plan) { p.Zones = []string{"Zone"} },
+		"a Region for the calls":    func(p *plan.Plan) { p.CallRegion = "us-west-2" },
+		"an input from a parent":    func(p *plan.Plan) { p.List.Inputs["House"] = plan.Binding{From: plan.FromParent} },
+		"what is not saved":         func(p *plan.Plan) { p.Reads = []plan.Call{{NotSaved: []string{"Code"}}} },
+		"a read for each value": func(p *plan.Plan) {
+			p.Reads = []plan.Call{read("GetCage", map[string]plan.Binding{"A": {From: plan.FromEachValue}})}
+		},
+		"a read of the whole item": func(p *plan.Plan) {
+			p.Reads = []plan.Call{read("GetCage", map[string]plan.Binding{"A": {From: plan.FromItem}})}
+		},
+		"a read of structures": func(p *plan.Plan) {
+			p.Reads = []plan.Call{read("GetCage", map[string]plan.Binding{"A": {From: plan.FromRead, Path: "Id"}})}
+		},
+	} {
+		p := fine()
+		change(p)
+		if err := engine.Check(p); !errors.Is(err, engine.ErrPlan) {
+			t.Errorf("Check of a plan with %s gave the error %v, want engine.ErrPlan", name, err)
+		}
+	}
+}
