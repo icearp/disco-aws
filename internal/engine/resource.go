@@ -3,11 +3,10 @@ package engine
 import (
 	"context"
 	json "encoding/json/v2"
-	"errors"
 	"fmt"
 	"maps"
-	"os"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/icearp/disco/plugin"
@@ -19,48 +18,18 @@ import (
 var accountId = regexp.MustCompile(`^[0-9]{12}$`)
 
 // resource reads a listed item and returns its record.
-func (r runner) resource(ctx context.Context, item Object) (plugin.Resource, error) {
-	id, err := r.idOf(item)
+func (r *runner) resource(ctx context.Context, at place, item Object) (plugin.Resource, error) {
+	id, parentId, err := r.idOf(at, item)
 	if err != nil {
 		return plugin.Resource{}, err
 	}
-	one := &reading{runner: r, id: id, item: item, read: Object{}}
+	one := &reading{runner: r, place: at, id: id, parentId: parentId, item: item, read: Object{}}
 	for i := range r.plan.Reads {
 		if err := one.ask(ctx, &r.plan.Reads[i]); err != nil {
 			return plugin.Resource{}, err
 		}
 	}
 	return one.record()
-}
-
-// idOf returns the ResourceId of a listed item, by the plan's rule.
-func (r runner) idOf(item Object) (string, error) {
-	rule := r.plan.ResourceId
-	if rule.Rule == plan.Format {
-		return r.arnOf(item)
-	}
-	id, err := textAt(item, rule.Path)
-	if err == nil && id == "" {
-		err = fmt.Errorf("%w: a listed item has no %s, which is its ResourceId", ErrPlan, rule.Path)
-	}
-	return id, err
-}
-
-// arnOf returns the ARN of a listed item that does not have it, from the plan's ARN format.
-func (r runner) arnOf(item Object) (string, error) {
-	values := map[string]string{"Partition": r.env.Unit.PartitionId, "Region": r.env.Unit.RegionId, "Account": r.env.Unit.SubAccountId}
-	var err error
-	for part, path := range r.plan.ResourceId.Parts {
-		text, problem := textAt(item, path)
-		values[part], err = text, errors.Join(err, problem)
-	}
-	arn := os.Expand(r.plan.ResourceId.Format, func(part string) string {
-		if values[part] == "" {
-			err = errors.Join(err, fmt.Errorf("%w: nothing gives a listed item the part %s of its ARN", ErrPlan, part))
-		}
-		return values[part]
-	})
-	return arn, err
 }
 
 // record builds the record of a resource whose reads are made.
@@ -74,6 +43,7 @@ func (r *reading) record() (plugin.Resource, error) {
 	}
 	record := plugin.Resource{
 		ResourceId: r.id, ResourceType: r.plan.Type, SubAccountId: r.env.Unit.SubAccountId, RegionId: r.env.Unit.RegionId,
+		ParentResourceId: r.parentId, AvailabilityZone: zoneOf(r.item, r.plan.Zones),
 		Relationships: references(properties, r.id), Unread: r.unread,
 	}
 	var err error
@@ -132,21 +102,20 @@ func Check(p *plan.Plan) error {
 			cannot = append(cannot, what)
 		}
 	}
-	add(p.ResourceId.Rule != plan.Member && p.ResourceId.Rule != plan.Format, "a ResourceId under a parent")
+	add(!slices.Contains([]plan.Rule{plan.Member, plan.Format, plan.Derived}, p.ResourceId.Rule), "a ResourceId with no rule")
 	add(len(p.List.Items) == 0, "an answer that is one item")
 	add(len(p.List.MoreItems) > 0, "several lists of items")
 	add(len(p.List.ParentWhere) > 0, "items that are the parent")
 	add(p.List.ById != nil, "items that are read by ID")
 	add(p.Owner != "", "a member that names the owner")
-	add(len(p.Zones) > 0, "an availability zone")
 	add(p.CallRegion != "", "a Region of its own for the calls")
 	for name, binding := range p.List.Inputs {
-		add(binding.From != plan.FromEachSet, "a value from "+string(binding.From)+" for "+name+" of the list call")
+		add(binding.From != plan.FromEachSet && binding.From != plan.FromParent, "a value from "+string(binding.From)+" for "+name+" of the list call")
 	}
 	for _, read := range p.Reads {
 		add(len(read.NotSaved) > 0, "a value of "+read.Operation+" that is not saved")
 		for name, binding := range read.Inputs {
-			known := binding.From == plan.FromResourceId || binding.From == plan.FromItem && binding.Path != "" || binding.From == plan.FromRead && binding.Path == ""
+			known := binding.From == plan.FromResourceId || binding.From == plan.FromParent || binding.From == plan.FromItem && binding.Path != "" || binding.From == plan.FromRead && binding.Path == ""
 			add(!known, "a value from "+string(binding.From)+" for "+name+" of "+read.Operation)
 		}
 	}

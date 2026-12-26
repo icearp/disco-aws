@@ -10,6 +10,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/account v1.43.0
 	github.com/aws/aws-sdk-go-v2/service/iam v1.71.0
 	github.com/aws/aws-sdk-go-v2/service/kms v1.64.0
+	github.com/aws/aws-sdk-go-v2/service/rds v1.137.0
 	github.com/aws/aws-sdk-go-v2/service/sts v1.56.0
 	github.com/aws/smithy-go v1.29.0
 	github.com/icearp/disco/plugin v0.1.1

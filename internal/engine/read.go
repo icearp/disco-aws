@@ -15,12 +15,14 @@ import (
 
 // reading is one resource while its reads are made.
 type reading struct {
-	runner
+	*runner
+	place
 
-	id     string
-	item   Object
-	read   Object // the answer of each read, by its operation
-	unread []plugin.Unread
+	id       string
+	parentId string
+	item     Object
+	read     Object // the answer of each read, by its operation
+	unread   []plugin.Unread
 }
 
 // ask makes one read and keeps its answer. The answers of a read that is made once for each of
@@ -152,7 +154,10 @@ func (r *reading) valuesOf(binding plan.Binding) (values []Value, known bool, er
 		}
 		listed, err := listAt(object, binding.Items)
 		return listed, err == nil, err
-	case plan.FromParent, plan.FromParents, plan.FromScanUnit, plan.FromValue, plan.FromEachValue, plan.FromEachSet, plan.FromCall:
+	case plan.FromParent:
+		value, has := r.fromParent(binding)
+		return []Value{value}, has, nil
+	case plan.FromParents, plan.FromScanUnit, plan.FromValue, plan.FromEachValue, plan.FromEachSet, plan.FromCall:
 	}
 	return nil, false, fmt.Errorf("%w: a read takes a value from %s", ErrPlan, binding.From)
 }

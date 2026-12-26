@@ -90,7 +90,8 @@
       "Action": "rds:DescribeDBClusterEndpoints",
       "Items": [
         "DBClusterEndpoints"
-      ]
+      ],
+      "OnlyWith": "DBClusterEndpointArn"
     },
     "Reads": [
       {
