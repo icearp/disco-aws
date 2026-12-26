@@ -59,6 +59,18 @@ func TestFacts(t *testing.T) {
 		{name: "TheOwner", item: members(text("OwnerId")), want: plan.Plan{Owner: "OwnerId"}},
 		{name: "TheOwnerInTheArn", kind: hints.OwnerInArn, value: true, want: plan.Plan{OwnerInArn: true}},
 		{name: "VolatilePaths", item: members(text("Weather")), kind: hints.Volatile, value: []string{"Weather"}, want: plan.Plan{Volatile: []string{"Weather"}}},
+		{
+			name: "VolatilePathsOfEveryAnswer", item: members(text("Weather")), get: members(text("Weather"), of("Cage", structure(text("Weather"), of("Room", structure(text("Weather")))))),
+			kind: hints.Volatile, value: []string{"Weather"}, want: plan.Plan{Volatile: []string{"GetCage.Cage.Weather", "GetCage.Weather", "Weather"}},
+		},
+		{
+			name: "WhenItWasLastUsed", item: members(of("LastUsedDate", structure(text("Region"))), text("UsedBy"), listOf("Doors", text("DoorLastUsed"))), get: members(of("Cage", structure(text("CageLastUsed")))),
+			want: plan.Plan{Volatile: []string{"Doors[*].DoorLastUsed", "GetCage.Cage.CageLastUsed", "LastUsedDate"}},
+		},
+		{
+			name: "OrderedLists", item: members(texts("Steps"), texts("Colours")), get: members(texts("Steps")),
+			kind: hints.Ordered, value: []string{"Steps"}, want: plan.Plan{Ordered: []string{"GetCage.Steps", "Steps"}},
+		},
 		{name: "AGlobalService", global: true, want: plan.Plan{Global: true}},
 		{name: "ACallRegion", kind: hints.CallRegion, value: "us-west-2", want: plan.Plan{Global: true, CallRegion: "us-west-2"}},
 		{
@@ -118,7 +130,7 @@ func TestFactsThatAreRefused(t *testing.T) {
 	refused(t, zoo([]published.Schema{taggable}, list), planner.ErrMiss)
 
 	hinted := map[hints.Kind]any{
-		hints.OwnerInArn: true, hints.UniqueIdField: "Serial", hints.Volatile: []string{"Weather"}, hints.OnlyItemsWith: "Kind",
+		hints.OwnerInArn: true, hints.UniqueIdField: "Serial", hints.Volatile: []string{"Weather"}, hints.Ordered: []string{"Steps"}, hints.OnlyItemsWith: "Kind",
 		hints.ItemsPath: []string{"Houses"}, hints.ItemIsParent: map[string]string{"Kind": "zoo"}, hints.SameResourceAs: "AWS::Zoo::House", hints.BelongsTo: "AWS::Zoo::House", hints.CallRegion: "us-wset-2", hints.IamResource: "house", hints.ChildKey: []string{"Number"},
 	}
 	for kind, value := range hinted {
@@ -286,20 +298,21 @@ func TestMissingInputs(t *testing.T) {
 }
 
 // TestPathsOfTheReport covers "What a reviewer must not miss" in part 4 of "Provider plugin
-// code structure" in the design: the report has the volatile and the secret paths of each
-// type with any, and no entry for another.
+// code structure" in the design: the report has the volatile, the ordered and the secret paths
+// of each type with any, and no entry for another.
 func TestPathsOfTheReport(t *testing.T) {
 	t.Parallel()
 
 	in := zoo(
 		[]published.Schema{schema("Cage", "ListCages", ""), schema("Pond", "ListPonds", ""), schema("Tree", "ListTrees", "")},
 		operation("ListCages", nil, members(listOf("Cages", arn(), of("Code", &smithy.Shape{Kind: smithy.String, Sensitive: true})))),
-		operation("ListPonds", nil, members(listOf("Ponds", arn(), text("Depth")))), operation("ListTrees", nil, members(listOf("Trees", arn()))),
+		operation("ListPonds", nil, members(listOf("Ponds", arn(), text("Depth")))), operation("ListTrees", nil, members(listOf("Trees", arn(), texts("Rings")))),
 	)
 	addHint(t, &in, hints.Volatile, "AWS::Zoo::Pond", []string{"Depth"})
+	addHint(t, &in, hints.Ordered, "AWS::Zoo::Tree", []string{"Rings"})
 	_, report := run(t, in)
 	same(t, "the paths", report.Paths, map[string]planner.Paths{
-		"AWS::Zoo::Cage": {Secret: map[string][]string{"ListCages": {"Cages[*].Code"}}}, "AWS::Zoo::Pond": {Volatile: []string{"Depth"}},
+		"AWS::Zoo::Cage": {Secret: map[string][]string{"ListCages": {"Cages[*].Code"}}}, "AWS::Zoo::Pond": {Volatile: []string{"Depth"}}, "AWS::Zoo::Tree": {Ordered: []string{"Rings"}},
 	})
 }
 

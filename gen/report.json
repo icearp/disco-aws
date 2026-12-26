@@ -263,12 +263,33 @@
     "s3:ListTagsForResource"
   ],
   "Paths": {
+    "AWS::EC2::CapacityReservation": {
+      "Volatile": [
+        "AvailableInstanceCount"
+      ]
+    },
+    "AWS::EC2::Host": {
+      "Volatile": [
+        "AvailableCapacity"
+      ]
+    },
+    "AWS::EC2::IPv4Pool": {
+      "Volatile": [
+        "PoolAddressRanges[*].AvailableAddressCount",
+        "TotalAvailableAddressCount"
+      ]
+    },
     "AWS::EC2::SpotFleet": {
       "Secret": {
         "DescribeSpotFleetRequests": [
           "SpotFleetRequestConfigs[*].SpotFleetRequestConfig.LaunchSpecifications[*].UserData"
         ]
       }
+    },
+    "AWS::EC2::Subnet": {
+      "Volatile": [
+        "AvailableIpAddressCount"
+      ]
     },
     "AWS::EC2::VPNConnection": {
       "Secret": {
@@ -285,7 +306,33 @@
         ]
       }
     },
+    "AWS::IAM::Group": {
+      "Volatile": [
+        "GetGroup.Users[*].PasswordLastUsed"
+      ]
+    },
+    "AWS::IAM::InstanceProfile": {
+      "Volatile": [
+        "GetInstanceProfile.InstanceProfile.Roles[*].RoleLastUsed",
+        "Roles[*].RoleLastUsed"
+      ]
+    },
+    "AWS::IAM::Role": {
+      "Volatile": [
+        "GetRole.Role.RoleLastUsed",
+        "RoleLastUsed"
+      ]
+    },
+    "AWS::IAM::User": {
+      "Volatile": [
+        "GetUser.User.PasswordLastUsed",
+        "PasswordLastUsed"
+      ]
+    },
     "AWS::IAM::VirtualMFADevice": {
+      "Volatile": [
+        "User.PasswordLastUsed"
+      ],
       "Secret": {
         "ListVirtualMFADevices": [
           "VirtualMFADevices[*].Base32StringSeed",
@@ -294,6 +341,14 @@
       }
     },
     "AWS::Lambda::Function": {
+      "Ordered": [
+        "GetFunction.Configuration.ImageConfigResponse.ImageConfig.Command",
+        "GetFunction.Configuration.ImageConfigResponse.ImageConfig.EntryPoint",
+        "GetFunction.Configuration.Layers",
+        "ImageConfigResponse.ImageConfig.Command",
+        "ImageConfigResponse.ImageConfig.EntryPoint",
+        "Layers"
+      ],
       "Secret": {
         "GetFunction": [
           "Configuration.Environment.Variables",
@@ -340,6 +395,10 @@
       }
     },
     "AWS::RDS::DBCluster": {
+      "Volatile": [
+        "EarliestRestorableTime",
+        "LatestRestorableTime"
+      ],
       "Secret": {
         "DescribeDBClusters": [
           "DBClusters[*].PendingModifiedValues.MasterUserPassword"
@@ -347,6 +406,9 @@
       }
     },
     "AWS::RDS::DBInstance": {
+      "Volatile": [
+        "LatestRestorableTime"
+      ],
       "Secret": {
         "DescribeDBInstances": [
           "DBInstances[*].PendingModifiedValues.MasterUserPassword"
@@ -368,6 +430,10 @@
       }
     },
     "AWS::S3::Bucket": {
+      "Ordered": [
+        "GetBucketCors.CORSRules",
+        "GetBucketWebsite.RoutingRules"
+      ],
       "Secret": {
         "GetBucketEncryption": [
           "ServerSideEncryptionConfiguration.Rules[*].ApplyServerSideEncryptionByDefault.KMSMasterKeyID"
@@ -1565,6 +1631,8 @@
     "only_items_with AWS::KMS::Alias",
     "only_items_with AWS::RDS::CustomDBEngineVersion",
     "only_items_with AWS::RDS::DBClusterEndpoint",
+    "ordered AWS::Lambda::Function",
+    "ordered AWS::S3::Bucket",
     "owner_in_arn AWS::IAM::ManagedPolicy",
     "parent_field AWS::EC2::SecurityGroupVpcAssociation",
     "resource_id_field AWS::IAM::VirtualMFADevice",
@@ -1573,7 +1641,13 @@
     "unique_id_field AWS::EC2::SecurityGroup",
     "unique_id_field AWS::RDS::DBInstance",
     "unstable_creation_time AWS::S3::Bucket",
-    "volatile AWS::Lambda::ResourcePolicy"
+    "volatile AWS::EC2::CapacityReservation",
+    "volatile AWS::EC2::Host",
+    "volatile AWS::EC2::IPv4Pool",
+    "volatile AWS::EC2::Subnet",
+    "volatile AWS::Lambda::ResourcePolicy",
+    "volatile AWS::RDS::DBCluster",
+    "volatile AWS::RDS::DBInstance"
   ],
   "Denied": {},
   "DeniedIdle": [],

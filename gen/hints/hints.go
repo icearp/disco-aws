@@ -77,8 +77,12 @@ const (
 	// OwnerInArn says that the account part of a type's ARN names its owner.
 	OwnerInArn Kind = "owner_in_arn"
 
-	// Volatile gives the paths that change while the resource stays the same.
+	// Volatile gives the paths that change while the resource stays the same. A path starts at
+	// the resource, wherever an answer has it.
 	Volatile Kind = "volatile"
+
+	// Ordered gives the lists whose order is content. A path starts as one of [Volatile] does.
+	Ordered Kind = "ordered"
 
 	// NotSaved gives the paths of an answer that are never stored. Its target is an IAM
 	// action.
@@ -190,7 +194,7 @@ func (k Kind) value() any {
 	switch k {
 	case FieldFor, BelongsTo, SameResourceAs, IamResource, ResourceIdField, ParentField, UniqueIdField, OnlyItemsWith, AskedOnlyWith, EmptyWhen, CallRegion:
 		return new(string)
-	case ItemsPath, ChildKey, MoreParents, Volatile, NotSaved:
+	case ItemsPath, ChildKey, MoreParents, Volatile, Ordered, NotSaved:
 		return new([]string)
 	case AcceptsArn, UnstableCreationTime, OwnerInArn:
 		return new(bool)

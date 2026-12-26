@@ -82,6 +82,9 @@
     ],
     "UniqueId": "CapacityReservationId",
     "CreatedTime": "CreateDate",
+    "Volatile": [
+      "AvailableInstanceCount"
+    ],
     "Owner": "OwnerId"
   },
   {
@@ -534,6 +537,9 @@
       "AvailabilityZone"
     ],
     "UniqueId": "HostId",
+    "Volatile": [
+      "AvailableCapacity"
+    ],
     "Owner": "OwnerId"
   },
   {
@@ -795,7 +801,11 @@
     "Tags": "Tags",
     "Name": {
       "Tag": "Name"
-    }
+    },
+    "Volatile": [
+      "PoolAddressRanges[*].AvailableAddressCount",
+      "TotalAvailableAddressCount"
+    ]
   },
   {
     "Type": "AWS::EC2::Instance",
@@ -1872,6 +1882,9 @@
       "AvailabilityZone"
     ],
     "UniqueId": "SubnetId",
+    "Volatile": [
+      "AvailableIpAddressCount"
+    ],
     "Owner": "OwnerId"
   },
   {

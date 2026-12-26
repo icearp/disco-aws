@@ -80,6 +80,9 @@
     },
     "UniqueId": "GroupId",
     "CreatedTime": "CreateDate",
+    "Volatile": [
+      "GetGroup.Users[*].PasswordLastUsed"
+    ],
     "Global": true
   },
   {
@@ -126,6 +129,10 @@
     },
     "UniqueId": "InstanceProfileId",
     "CreatedTime": "CreateDate",
+    "Volatile": [
+      "GetInstanceProfile.InstanceProfile.Roles[*].RoleLastUsed",
+      "Roles[*].RoleLastUsed"
+    ],
     "Global": true
   },
   {
@@ -332,6 +339,10 @@
     },
     "UniqueId": "RoleId",
     "CreatedTime": "CreateDate",
+    "Volatile": [
+      "GetRole.Role.RoleLastUsed",
+      "RoleLastUsed"
+    ],
     "Global": true
   },
   {
@@ -503,6 +514,10 @@
     },
     "UniqueId": "UserId",
     "CreatedTime": "CreateDate",
+    "Volatile": [
+      "GetUser.User.PasswordLastUsed",
+      "PasswordLastUsed"
+    ],
     "Global": true
   },
   {
@@ -545,6 +560,9 @@
     "Name": {
       "Tag": "Name"
     },
+    "Volatile": [
+      "User.PasswordLastUsed"
+    ],
     "Global": true
   }
 ]

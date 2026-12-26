@@ -51,6 +51,9 @@ type Plan struct {
 	// Volatile are the paths that change while the resource stays the same.
 	Volatile []string `json:"Volatile,omitempty"`
 
+	// Ordered are the lists whose order is content.
+	Ordered []string `json:"Ordered,omitempty"`
+
 	// Owner is the path of the account that owns the resource, or empty.
 	Owner string `json:"Owner,omitempty"`
 

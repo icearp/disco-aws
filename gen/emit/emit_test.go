@@ -241,7 +241,7 @@ func TestCatalog(t *testing.T) {
 	cage := planOf("Cage")
 	cage.Global, cage.UniqueId, cage.CreatedTime = true, "Serial", "Made"
 	cage.MoreActions = []string{"zoo:Decrypt"}
-	cage.Volatile = []string{"GetLock.Count", "Room.Size"}
+	cage.Volatile, cage.Ordered = []string{"GetLock.Count", "Room.Size"}, []string{"GetLock.Code", "Room.Doors"}
 	cage.List.Secret = []string{"Cages[*].Room.Food.*", "Owner"}
 	cage.Reads = []plan.Call{{
 		Service: "zoo", Operation: "GetLock", Action: "zoo:GetLock", Secret: []string{"Code", "Link.Size"}, NotSaved: []string{"Link"},
@@ -281,6 +281,7 @@ func TestCatalog(t *testing.T) {
 		{"the cage's permissions", gotCage.Permissions, []string{"zoo:Decrypt", "zoo:GetLock", "zoo:ListCages"}},
 		{"the cage's fields", gotCage.Fields, []string{"Arn", "GetLock[*].Code", "GetLock[*].Count", "Room.Doors[*]", "Room.Food", "Room.Rooms[*]", "Room.Size"}},
 		{"the cage's volatile paths", gotCage.Volatile, []string{"GetLock[*].Count", "Room.Size"}},
+		{"the cage's ordered lists", gotCage.Ordered, []string{"GetLock[*].Code", "Room.Doors"}},
 		{"the cage's secret paths", gotCage.SecretPaths, []string{"GetLock[*].Code", "Room.Food"}},
 		{"the cage's parents", gotCage.Parents, nil},
 		{"the door's parents", gotDoor.Parents, []string{"aws.zoo.cage"}},

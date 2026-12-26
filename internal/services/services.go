@@ -191,7 +191,10 @@ func Catalog() []plugin.Collector {
 				"UnusedReservationBillingOwnerId",
 				"ZeroSizePreference",
 			},
-			SchemaHash: "783da006a17dd1db54307645e4fd13d8c379169caebb26281bd4bf13b89910ab",
+			Volatile: []string{
+				"AvailableInstanceCount",
+			},
+			SchemaHash: "cb38659a0b193167c6adf8df856b65df9e3a355f88f679810662fcfe33ade14c",
 		},
 		{
 			CollectorId:   "aws.ec2.capacityreservationfleet",
@@ -961,7 +964,10 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Key",
 				"Tags[*].Value",
 			},
-			SchemaHash: "f79d7d01d658bfed97ceaf5a8f698e34e1e921cebfb21761a90b4d66bf80864d",
+			Volatile: []string{
+				"AvailableCapacity",
+			},
+			SchemaHash: "3015c41bea8bf34d8717e983f592f63dd30067a6d098db069ad6d41a38aa0f68",
 		},
 		{
 			CollectorId:   "aws.ec2.instance",
@@ -1601,7 +1607,11 @@ func Catalog() []plugin.Collector {
 				"TotalAddressCount",
 				"TotalAvailableAddressCount",
 			},
-			SchemaHash: "0f16ea78713833977efbaa563a0e178c913603e8e54e7a650383a29d743d1616",
+			Volatile: []string{
+				"PoolAddressRanges[*].AvailableAddressCount",
+				"TotalAvailableAddressCount",
+			},
+			SchemaHash: "f3de58dccb74e7a188f4cbd328824f0772662872b8e678da09ded6539fafe42d",
 		},
 		{
 			CollectorId:   "aws.ec2.keypair",
@@ -3633,7 +3643,10 @@ func Catalog() []plugin.Collector {
 				"Type",
 				"VpcId",
 			},
-			SchemaHash: "e70326c3b3343f692dea493ee4d9a408ccdbaa10429ecbe222d27dcb4aa44a54",
+			Volatile: []string{
+				"AvailableIpAddressCount",
+			},
+			SchemaHash: "b02e5ac98f10656c755cffb57b57acdec1437cbed1dc6d34d1eee8a614c2a3ce",
 		},
 		{
 			CollectorId:   "aws.ec2.subnetcidrreservation",
@@ -5036,7 +5049,10 @@ func Catalog() []plugin.Collector {
 				"ListGroupPolicies.PolicyNames[*]",
 				"Path",
 			},
-			SchemaHash: "ce74915f5deaad7d8df3c4c99eb85d36989526e591ebfc5e5d5aa810fb80f24f",
+			Volatile: []string{
+				"GetGroup.Users[*].PasswordLastUsed",
+			},
+			SchemaHash: "1d5d1e3aff68262fb25eafd823e8c6bd238a15df2bb2d8cc18cef30987fcdb3f",
 		},
 		{
 			CollectorId:   "aws.iam.instanceprofile",
@@ -5099,7 +5115,11 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Key",
 				"Tags[*].Value",
 			},
-			SchemaHash: "9003a747469609b7f0f14c7b2e6206ea31aca92990f2b25a34634798dc0ef14b",
+			Volatile: []string{
+				"GetInstanceProfile.InstanceProfile.Roles[*].RoleLastUsed",
+				"Roles[*].RoleLastUsed",
+			},
+			SchemaHash: "e946a1aeab60b21f6128ce2974f87a370e8caec7b39f1c1c8187b72d358bf375",
 		},
 		{
 			CollectorId:   "aws.iam.managedpolicy",
@@ -5240,7 +5260,11 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Key",
 				"Tags[*].Value",
 			},
-			SchemaHash: "8d8b024b5eeb31cca868d24a7d5471e5b5591f9a3f89066d62d2eefb67e9b9a6",
+			Volatile: []string{
+				"GetRole.Role.RoleLastUsed",
+				"RoleLastUsed",
+			},
+			SchemaHash: "651a5b2741fc6fd60ee99af46d384c4a8f1a07e10e6e5d589d078558b11f8f4b",
 		},
 		{
 			CollectorId:   "aws.iam.samlprovider",
@@ -5358,7 +5382,11 @@ func Catalog() []plugin.Collector {
 				"UserId",
 				"UserName",
 			},
-			SchemaHash: "27bb6d6d073162825c67e0d9dc73904adc50b23bbca2f0b55e15a74f40ed84b7",
+			Volatile: []string{
+				"GetUser.User.PasswordLastUsed",
+				"PasswordLastUsed",
+			},
+			SchemaHash: "4196bb796cfdbff5768f4e96eec3ff134362a3f6c9ec564aa86f737ad598e1fe",
 		},
 		{
 			CollectorId:   "aws.iam.virtualmfadevice",
@@ -5391,11 +5419,14 @@ func Catalog() []plugin.Collector {
 				"User.UserId",
 				"User.UserName",
 			},
+			Volatile: []string{
+				"User.PasswordLastUsed",
+			},
 			SecretPaths: []string{
 				"Base32StringSeed",
 				"QRCodePNG",
 			},
-			SchemaHash: "8d12ff6c006783f44baa36506a75fa338a42249027cd289820bb73878b5d055a",
+			SchemaHash: "712f12e750533d0bef1e99f19cd3cf847fea6e04991ae07433ad5579a0518f6e",
 		},
 		{
 			CollectorId:   "aws.kms.alias",
@@ -5936,7 +5967,15 @@ func Catalog() []plugin.Collector {
 				"ImageConfigResponse.Error.Message",
 				"RuntimeVersionConfig.Error.Message",
 			},
-			SchemaHash: "62d068fc560c09308ef5f65ec19df6c0d570dc54dd1e4e361e1041f0b8a77c3e",
+			Ordered: []string{
+				"GetFunction.Configuration.ImageConfigResponse.ImageConfig.Command",
+				"GetFunction.Configuration.ImageConfigResponse.ImageConfig.EntryPoint",
+				"GetFunction.Configuration.Layers",
+				"ImageConfigResponse.ImageConfig.Command",
+				"ImageConfigResponse.ImageConfig.EntryPoint",
+				"Layers",
+			},
+			SchemaHash: "06f2f9b188290f2106cd070188776519ff867b67574e14de40cb19f6b204eac5",
 		},
 		{
 			CollectorId:   "aws.lambda.layerversion",
@@ -6887,10 +6926,14 @@ func Catalog() []plugin.Collector {
 				"VpcSecurityGroups[*].Status",
 				"VpcSecurityGroups[*].VpcSecurityGroupId",
 			},
+			Volatile: []string{
+				"EarliestRestorableTime",
+				"LatestRestorableTime",
+			},
 			SecretPaths: []string{
 				"PendingModifiedValues.MasterUserPassword",
 			},
-			SchemaHash: "744979d38efec88679d6427ef269562428bdf41e6e15c3a5b753ad10c68b9ba3",
+			SchemaHash: "ed66f4adf546cb3da36d3141c88f6d26ea45a555e4683675e10e127cf14d7a9c",
 		},
 		{
 			CollectorId:   "aws.rds.dbclusterendpoint",
@@ -7132,10 +7175,13 @@ func Catalog() []plugin.Collector {
 				"VpcSecurityGroups[*].Status",
 				"VpcSecurityGroups[*].VpcSecurityGroupId",
 			},
+			Volatile: []string{
+				"LatestRestorableTime",
+			},
 			SecretPaths: []string{
 				"PendingModifiedValues.MasterUserPassword",
 			},
-			SchemaHash: "2abd8f02b0fb6e9ce310a133683272010ab447cba701a383317253a373107152",
+			SchemaHash: "90b4b2d60009b3e7ac1f7b0c64d55b5b16cccc8d49be99be3773c9f3689135fa",
 		},
 		{
 			CollectorId:   "aws.rds.dbparametergroup",
@@ -7883,7 +7929,11 @@ func Catalog() []plugin.Collector {
 				"GetBucketInventoryConfiguration[*].InventoryConfiguration.Destination.S3BucketDestination.Encryption.SSEKMS.KeyId",
 				"ListBucketInventoryConfigurations.InventoryConfigurationList[*].Destination.S3BucketDestination.Encryption.SSEKMS.KeyId",
 			},
-			SchemaHash: "d04452048042dc5665de16be0b1749de193872c0e61b069d1ef1f397c7f7e5c4",
+			Ordered: []string{
+				"GetBucketCors.CORSRules",
+				"GetBucketWebsite.RoutingRules",
+			},
+			SchemaHash: "f818b3c4b3ed4b5db97bd70d1edcceadb2dcbc110f6ef85f8b52fade4dfdcb18",
 		},
 		{
 			CollectorId:   "aws.s3.bucketpolicy",

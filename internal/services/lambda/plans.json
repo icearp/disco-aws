@@ -348,7 +348,15 @@
     "Tags": "GetFunction.Tags",
     "Name": {
       "Path": "FunctionName"
-    }
+    },
+    "Ordered": [
+      "GetFunction.Configuration.ImageConfigResponse.ImageConfig.Command",
+      "GetFunction.Configuration.ImageConfigResponse.ImageConfig.EntryPoint",
+      "GetFunction.Configuration.Layers",
+      "ImageConfigResponse.ImageConfig.Command",
+      "ImageConfigResponse.ImageConfig.EntryPoint",
+      "Layers"
+    ]
   },
   {
     "Type": "AWS::Lambda::LayerVersion",

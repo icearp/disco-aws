@@ -350,7 +350,11 @@
     "Tags": "GetBucketTagging.TagSet",
     "Name": {
       "Path": "Name"
-    }
+    },
+    "Ordered": [
+      "GetBucketCors.CORSRules",
+      "GetBucketWebsite.RoutingRules"
+    ]
   },
   {
     "Type": "AWS::S3::BucketPolicy",
