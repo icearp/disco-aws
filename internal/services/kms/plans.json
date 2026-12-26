@@ -1,0 +1,88 @@
+[
+  {
+    "Type": "AWS::KMS::Alias",
+    "List": {
+      "Service": "kms",
+      "Operation": "ListAliases",
+      "Action": "kms:ListAliases",
+      "Items": [
+        "Aliases"
+      ]
+    },
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "AliasArn"
+    },
+    "Name": {
+      "Path": "AliasName"
+    },
+    "CreatedTime": "CreationDate"
+  },
+  {
+    "Type": "AWS::KMS::Key",
+    "List": {
+      "Service": "kms",
+      "Operation": "ListKeys",
+      "Action": "kms:ListKeys",
+      "Items": [
+        "Keys"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "kms",
+        "Operation": "DescribeKey",
+        "Action": "kms:DescribeKey",
+        "Inputs": {
+          "KeyId": {
+            "From": "Item",
+            "Path": "KeyId"
+          }
+        }
+      },
+      {
+        "Service": "kms",
+        "Operation": "GetKeyPolicy",
+        "Action": "kms:GetKeyPolicy",
+        "Inputs": {
+          "KeyId": {
+            "From": "Item",
+            "Path": "KeyId"
+          }
+        }
+      },
+      {
+        "Service": "kms",
+        "Operation": "GetKeyRotationStatus",
+        "Action": "kms:GetKeyRotationStatus",
+        "Inputs": {
+          "KeyId": {
+            "From": "Item",
+            "Path": "KeyId"
+          }
+        }
+      },
+      {
+        "Service": "kms",
+        "Operation": "ListResourceTags",
+        "Action": "kms:ListResourceTags",
+        "Inputs": {
+          "KeyId": {
+            "From": "Item",
+            "Path": "KeyId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "KeyArn"
+    },
+    "Tags": "ListResourceTags.Tags",
+    "Name": {
+      "Tag": "Name"
+    },
+    "UniqueId": "KeyId",
+    "CreatedTime": "DescribeKey.KeyMetadata.CreationDate"
+  }
+]

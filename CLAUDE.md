@@ -123,7 +123,8 @@ is changed in both.
 - Before every commit, in this order:
   1. `make check` passes. The `Makefile` says what it runs, and pins each tool. The complexity limit is 15 per
      function, and nothing outside test files and generated files is exempt: never
-     silence `gocyclo`, `gocognit` or `funlen` with `nolint`.
+     silence `gocyclo`, `gocognit` or `funlen` with `nolint`. After a change below `gen/`,
+     `make generated` passes too.
   2. An adversarial review, described below, has run on the diff. If the review leads
      to a change, run step 1 again before you commit.
 

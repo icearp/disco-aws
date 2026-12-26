@@ -1,0 +1,420 @@
+package planner
+
+import (
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/icearp/disco-aws/gen/hints"
+	"github.com/icearp/disco-aws/gen/smithy"
+	"github.com/icearp/disco-aws/internal/plan"
+)
+
+// planReads plans the calls that read one resource. For a child, only names the operations
+// that are its own, and no other is planned. A read can need what an earlier one lists, so
+// the rules go round until no further read is bound.
+func (g *generator) planReads(d *draft, only []string) {
+	var waiting []*smithy.Operation
+	for _, operation := range g.readOperations(d, "read") {
+		if operation.Name == d.lister.Name || (only != nil && !slices.Contains(only, operation.Name)) {
+			continue
+		}
+		operation = g.atHome(d, operation)
+		if len(required(operation)) == 0 {
+			d.leaveOut(d.prefix+":"+operation.Name, "takes no identifier")
+			continue
+		}
+		waiting = append(waiting, operation)
+	}
+	for bound := true; bound; {
+		bound = false
+		waiting = slices.DeleteFunc(waiting, func(operation *smithy.Operation) bool {
+			done := g.planRead(d, operation)
+			bound = bound || done
+			return done
+		})
+	}
+	for _, operation := range waiting {
+		var unbound []string
+		for _, name := range required(operation) {
+			if g.bindRead(d, operation, name) == nil {
+				unbound = append(unbound, name)
+			}
+		}
+		d.miss("read input " + operation.Name + "." + strings.Join(unbound, ", ") + ": no member of that name")
+	}
+}
+
+// planRead adds a read to the plan, and reports whether each of its required inputs could
+// be bound.
+func (g *generator) planRead(d *draft, operation *smithy.Operation) bool {
+	inputs := map[string]plan.Binding{}
+	for _, name := range required(operation) {
+		binding := g.bindRead(d, operation, name)
+		if binding == nil {
+			return false
+		}
+		inputs[name] = *binding
+	}
+	g.nameTheItem(d, operation, inputs)
+	g.notePatterns(d, operation, inputs)
+	call := g.call(operation)
+	call.Inputs = inputs
+	d.Reads = append(d.Reads, call)
+	return true
+}
+
+// atHome returns the operation of the same name in the API model that has the type's list
+// call, where it has one. API models that share an IAM prefix can share an operation name,
+// and each then refuses the other's resources.
+func (g *generator) atHome(d *draft, operation *smithy.Operation) *smithy.Operation {
+	home := g.catalog.in(d.lister.Service, operation.Name)
+	if home == nil {
+		return operation
+	}
+	g.allow(home, g.actionOf[operation])
+	return home
+}
+
+// callsOfNoOther returns the operations of a type under several parents that no other plan
+// makes. It leaves out those of a type that is the same resource: they return what the list
+// call returns.
+func (g *generator) callsOfNoOther(d *draft) []string {
+	made, repeats := g.madeByOthers(d), g.repeatsOf(d)
+	own := []string{}
+	for _, name := range g.callsOfPart(d) {
+		if !repeats[name] && !made[name] {
+			own = append(own, name)
+		}
+		if repeats[name] && name != d.lister.Name {
+			action := g.actionOf[g.catalog.byPrefix[d.prefix][strings.ToLower(name)]]
+			d.leaveOut(action, "returns the same resource as the list call")
+			// The type's read handler names the action, and AWS can require it for the call
+			// that is made. Measured on December 4, 2026: Lambda's GetResourcePolicy on a
+			// function is refused without lambda:GetPolicy.
+			d.MoreActions = append(d.MoreActions, action)
+		}
+	}
+	return own
+}
+
+// madeByOthers returns the operations of the service that the plans of other types call.
+func (g *generator) madeByOthers(d *draft) map[string]bool {
+	made := map[string]bool{}
+	for other := range g.ordered() {
+		if other == d || !other.listed() || other.gap != "" || other.prefix != d.prefix {
+			continue
+		}
+		for _, name := range other.operations() {
+			made[name] = true
+		}
+	}
+	return made
+}
+
+// repeatsOf returns the operations of the types that are the same resource as a type.
+func (g *generator) repeatsOf(d *draft) map[string]bool {
+	repeats := map[string]bool{}
+	for other := range g.ordered() {
+		if !other.sameResource || other.partOf != d.Type {
+			continue
+		}
+		for _, name := range other.partCalls {
+			repeats[name] = true
+		}
+	}
+	return repeats
+}
+
+// place is a member of what a plan's calls return.
+type place struct {
+	path  string
+	shape *smithy.Shape
+}
+
+// places returns the members that a rule for a fact looks at: those of the listed item, and
+// those of each read's answer and of the structures in it.
+func (g *generator) places(d *draft) []place {
+	var found []place
+	for _, member := range d.item.Members {
+		found = append(found, place{member.Name, member.Shape})
+	}
+	for _, read := range d.Reads {
+		for _, member := range g.catalog.in(read.Service, read.Operation).Output.Members {
+			at := join(read.Operation, member.Name)
+			found = append(found, place{at, member.Shape})
+			for _, inner := range member.Shape.Members {
+				found = append(found, place{join(at, inner.Name), inner.Shape})
+			}
+		}
+	}
+	return found
+}
+
+// planFacts finds where a record's facts are: its tags, name, zone, time of creation, unique
+// ID and owner, and its scope.
+func (g *generator) planFacts(d *draft) {
+	places := g.places(d)
+	g.planTags(d, places)
+	d.Name = nameOf(d)
+	d.Zones = slices.Sorted(slices.Values(zonePaths(d.item, "", nil)))
+	for _, at := range places {
+		if at.shape.Kind == smithy.Timestamp && createdName.MatchString(lastName(at.path)) {
+			d.CreatedTime = at.path
+			break
+		}
+	}
+	if unstable, _ := hints.Lookup[bool](g.hints, hints.UnstableCreationTime, d.Type); unstable {
+		d.CreatedTime = ""
+	}
+	d.UniqueId = g.uniqueId(d)
+	d.Volatile = g.volatile(d)
+	d.Owner = like(memberNames(d.item), "OwnerId")
+	g.planOwnerInArn(d)
+	d.Global = slices.Contains(g.global, d.prefix)
+	if region, has := hints.Lookup[string](g.hints, hints.CallRegion, d.Type); has {
+		if !slices.Contains(g.regions, region) {
+			g.fail(fmt.Errorf("%w: the hint %s for %s names the Region %s, which the SDK's endpoints do not have", ErrHint, hints.CallRegion, d.Type, region))
+		}
+		d.CallRegion, d.Global = region, true
+	}
+}
+
+// planTags finds the resource's own tags. The shape alone is not enough: environment
+// variables are a map of text too. A read's answer comes before the listed item, because
+// IAM's list calls have a member for tags and leave it empty.
+func (g *generator) planTags(d *draft, places []place) {
+	var inItem, inRead string
+	for _, at := range places {
+		if !isTags(at.shape) || !strings.HasPrefix(strings.ToLower(lastName(at.path)), "tag") {
+			continue
+		}
+		if !strings.Contains(at.path, ".") && inItem == "" {
+			inItem = at.path
+		}
+		if strings.Contains(at.path, ".") && inRead == "" {
+			inRead = at.path
+		}
+	}
+	d.Tags = inRead
+	if inRead == "" {
+		d.Tags = inItem
+	}
+	if d.Tags == "" && d.schema.Taggable {
+		d.miss("Tags: the schema says that the type has tags, and nothing that is read has them")
+	}
+}
+
+// isTags reports whether a shape is like that of tags: a list of structures that each hold a
+// key and a value, or a map of text.
+func isTags(shape *smithy.Shape) bool {
+	if shape.Kind == smithy.Map {
+		return shape.Key.Kind == smithy.String && shape.Value.Kind == smithy.String
+	}
+	if shape.Kind != smithy.List || len(shape.Element.Members) != 2 {
+		return false
+	}
+	endsIn := func(ending string) bool {
+		return slices.ContainsFunc(memberNames(shape.Element), func(name string) bool { return strings.HasSuffix(strings.ToLower(name), ending) })
+	}
+	return endsIn("key") && endsIn("value")
+}
+
+// nameOf returns where a resource's name comes from: the item's text member Name, else the
+// one named after the type with Name after it, else the one named so after what the list
+// call lists, else the tag Name.
+func nameOf(d *draft) plan.Name {
+	for _, wanted := range []string{"Name", squash(ownName(d.Type)) + "name", listedNoun(d.lister) + "name"} {
+		for _, member := range d.item.Members {
+			if member.Shape.Kind == smithy.String && (member.Name == wanted || squash(member.Name) == wanted) {
+				return plan.Name{Path: member.Name}
+			}
+		}
+	}
+	if d.Tags != "" {
+		return plan.Name{Tag: "Name"}
+	}
+	return plan.Name{}
+}
+
+// zonePaths returns the paths of the members that can name an item's availability zone: text,
+// or a list of text, outside every list of items.
+func zonePaths(shape *smithy.Shape, below string, within []*smithy.Shape) []string {
+	var paths []string
+	for _, member := range shape.Members {
+		at, inner := join(below, member.Name), member.Shape
+		switch {
+		case zoneName.MatchString(member.Name):
+			if inner.Kind == smithy.String || (inner.Kind == smithy.List && inner.Element.Kind == smithy.String) {
+				paths = append(paths, at)
+			}
+		case inner.Kind == smithy.Structure && !slices.Contains(within, inner):
+			paths = append(paths, zonePaths(inner, at, append(slices.Clone(within), inner))...)
+		}
+	}
+	return paths
+}
+
+// uniqueId returns the member that holds the ID which AWS gives to one resource only. The
+// rule holds beside an ARN that the API returns: a member named after the type, or after what
+// the list call lists, with Id or ResourceId after it.
+func (g *generator) uniqueId(d *draft) string {
+	if hinted, has := hints.Lookup[string](g.hints, hints.UniqueIdField, d.Type); has {
+		g.checkMembers(d, hints.UniqueIdField, memberNames(d.item), []string{hinted})
+		return hinted
+	}
+	if d.ResourceId.Rule != plan.Member {
+		return ""
+	}
+	var found []string
+	for _, name := range memberNames(d.item) {
+		for _, ending := range []string{"ResourceId", "Id"} {
+			subject, has := strings.CutSuffix(name, ending)
+			isOwn := squash(subject) == squash(ownName(d.Type)) || squash(subject) == listedNoun(d.lister)
+			if has && isOwn && !slices.Contains(found, name) {
+				found = append(found, name)
+			}
+		}
+	}
+	if len(found) != 1 {
+		return ""
+	}
+	return found[0]
+}
+
+// volatile returns the hinted paths that change while the resource stays the same. The list
+// call of a parent's own API model can spell the same member another way, as revisionId for
+// RevisionId, and that spelling is added.
+func (g *generator) volatile(d *draft) []string {
+	paths, _ := hints.Lookup[[]string](g.hints, hints.Volatile, d.Type)
+	for _, path := range paths {
+		start, rest, _ := strings.Cut(path, ".")
+		at := slices.IndexFunc(d.Reads, func(read plan.Call) bool { return read.Operation == start })
+		inRead := at >= 0 && hasPath(g.catalog.in(d.Reads[at].Service, start).Output, rest)
+		if !inRead && !hasPath(d.item, path) {
+			g.fail(fmt.Errorf("%w: the hint %s for %s names %s, which nothing that is read has", ErrHint, hints.Volatile, d.Type, path))
+		}
+	}
+	respelled := map[string]bool{}
+	for _, name := range g.membersUnderParents(d) {
+		if spelled := like(paths, name); spelled != "" && spelled != name {
+			respelled[name] = true
+		}
+	}
+	return append(paths, sortedKeys(respelled)...)
+}
+
+// membersUnderParents returns the names of the members of the items that the parents' own
+// list calls give.
+func (g *generator) membersUnderParents(d *draft) []string {
+	var names []string
+	for _, input := range d.List.Inputs {
+		for _, parent := range input.Parents {
+			if parent.Call == nil {
+				continue
+			}
+			answer := g.catalog.in(parent.Call.Service, parent.Call.Operation).Output
+			names = append(names, memberNames(smithy.ItemShape(answer, parent.Call.Items))...)
+		}
+	}
+	return names
+}
+
+// planOwnerInArn notes a type whose ARN names the owner, which a hint says.
+func (g *generator) planOwnerInArn(d *draft) {
+	says, _ := hints.Lookup[bool](g.hints, hints.OwnerInArn, d.Type)
+	if says && (d.Owner != "" || d.ResourceId.Rule != plan.Member) {
+		g.fail(fmt.Errorf("%w: the hint %s for %s: the listed item has a member for the owner, or its ARN is no member of it", ErrHint, hints.OwnerInArn, d.Type))
+	}
+	d.OwnerInArn = says
+}
+
+// planById says how to read an item that another record names and that the list call leaves
+// out. It holds where hints keep the list call to the account's own items with fixed values,
+// the ResourceId is built from one member of the item, and the list call takes a list of text
+// named after that member with an s after it.
+func planById(d *draft) {
+	for _, binding := range d.List.Inputs {
+		if binding.From != plan.FromValue {
+			return
+		}
+	}
+	members := map[string]bool{}
+	for _, member := range d.ResourceId.Parts {
+		members[member] = true
+	}
+	if len(d.List.Inputs) == 0 || len(members) != 1 {
+		return
+	}
+	member := sortedKeys(members)[0]
+	input, has := d.lister.Input.Member(member + "s")
+	if has && input.Shape.Kind == smithy.List && input.Shape.Element.Kind == smithy.String {
+		d.List.ById = &plan.ById{Input: input.Name, Member: member}
+	}
+}
+
+// planNamedBy lists, for each read by ID, the types whose resources can name an item: those
+// with a text member of the ID's name anywhere in the listed item or in the answer of a read.
+func (g *generator) planNamedBy() {
+	for d := range g.ordered() {
+		if !d.listed() || d.List.ById == nil {
+			continue
+		}
+		for other := range g.ordered() {
+			if other != d && other.listed() && g.canName(other, d.List.ById.Member) {
+				d.List.ById.NamedBy = append(d.List.ById.NamedBy, other.Type)
+			}
+		}
+	}
+}
+
+// canName reports whether a type's resources can hold a text member of a name.
+func (g *generator) canName(d *draft, name string) bool {
+	if holdsText(d.item, name, map[*smithy.Shape]bool{}) {
+		return true
+	}
+	return slices.ContainsFunc(d.Reads, func(read plan.Call) bool {
+		return holdsText(g.catalog.in(read.Service, read.Operation).Output, name, map[*smithy.Shape]bool{})
+	})
+}
+
+// holdsText reports whether a shape holds a text member of a name at any depth. It leaves
+// out the shapes it has seen, because a shape can hold itself.
+func holdsText(shape *smithy.Shape, name string, seen map[*smithy.Shape]bool) bool {
+	if shape == nil || seen[shape] {
+		return false
+	}
+	seen[shape] = true
+	for _, member := range shape.Members {
+		if member.Name == name && member.Shape.Kind == smithy.String {
+			return true
+		}
+		if holdsText(member.Shape, name, seen) {
+			return true
+		}
+	}
+	return holdsText(shape.Element, name, seen) || holdsText(shape.Value, name, seen)
+}
+
+// secretPaths returns the paths in an answer whose shape the API model marks sensitive. It
+// goes into no shape that it is inside of, because a shape can hold itself.
+func secretPaths(shape *smithy.Shape, at string, within []*smithy.Shape) []string {
+	if shape.Sensitive {
+		return []string{at}
+	}
+	if slices.Contains(within, shape) {
+		return nil
+	}
+	within = append(slices.Clone(within), shape)
+	var paths []string
+	for _, member := range shape.Members {
+		paths = append(paths, secretPaths(member.Shape, join(at, member.Name), within)...)
+	}
+	if shape.Element != nil {
+		paths = append(paths, secretPaths(shape.Element, at+"[*]", within)...)
+	}
+	if shape.Value != nil {
+		paths = append(paths, secretPaths(shape.Value, at+".*", within)...)
+	}
+	return paths
+}

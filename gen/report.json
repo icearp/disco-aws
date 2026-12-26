@@ -1,0 +1,1780 @@
+{
+  "Actions": [
+    "ec2:DescribeAddresses",
+    "ec2:DescribeApplicationStatusChecks",
+    "ec2:DescribeAwsNetworkPerformanceMetricSubscriptions",
+    "ec2:DescribeCapacityManagerDataExports",
+    "ec2:DescribeCapacityReservationFleets",
+    "ec2:DescribeCapacityReservations",
+    "ec2:DescribeCarrierGateways",
+    "ec2:DescribeClientVpnAuthorizationRules",
+    "ec2:DescribeClientVpnEndpoints",
+    "ec2:DescribeClientVpnRoutes",
+    "ec2:DescribeClientVpnTargetNetworks",
+    "ec2:DescribeCustomerGateways",
+    "ec2:DescribeDhcpOptions",
+    "ec2:DescribeEgressOnlyInternetGateways",
+    "ec2:DescribeFleets",
+    "ec2:DescribeFlowLogs",
+    "ec2:DescribeFpgaImages",
+    "ec2:DescribeHosts",
+    "ec2:DescribeInstanceAttribute",
+    "ec2:DescribeInstanceConnectEndpoints",
+    "ec2:DescribeInstanceEventWindows",
+    "ec2:DescribeInstanceSqlHaStates",
+    "ec2:DescribeInstances",
+    "ec2:DescribeInternetGateways",
+    "ec2:DescribeIpamExternalResourceVerificationTokens",
+    "ec2:DescribeIpamInternetRegistryAssociations",
+    "ec2:DescribeIpamPools",
+    "ec2:DescribeIpamPrefixListResolverTargets",
+    "ec2:DescribeIpamPrefixListResolvers",
+    "ec2:DescribeIpamResourceDiscoveries",
+    "ec2:DescribeIpamResourceDiscoveryAssociations",
+    "ec2:DescribeIpamScopes",
+    "ec2:DescribeIpams",
+    "ec2:DescribeKeyPairs",
+    "ec2:DescribeLaunchTemplates",
+    "ec2:DescribeLocalGatewayRouteTableVirtualInterfaceGroupAssociations",
+    "ec2:DescribeLocalGatewayRouteTableVpcAssociations",
+    "ec2:DescribeLocalGatewayRouteTables",
+    "ec2:DescribeLocalGatewayVirtualInterfaceGroups",
+    "ec2:DescribeLocalGatewayVirtualInterfaces",
+    "ec2:DescribeManagedPrefixLists",
+    "ec2:DescribeNatGateways",
+    "ec2:DescribeNetworkAcls",
+    "ec2:DescribeNetworkInsightsAccessScopeAnalyses",
+    "ec2:DescribeNetworkInsightsAccessScopes",
+    "ec2:DescribeNetworkInsightsAnalyses",
+    "ec2:DescribeNetworkInsightsPaths",
+    "ec2:DescribeNetworkInterfaces",
+    "ec2:DescribeNetworkingFlexCostAllocationPolicies",
+    "ec2:DescribeNetworkingFlexCostAllocationPolicyAssociations",
+    "ec2:DescribePlacementGroups",
+    "ec2:DescribePublicIpv4Pools",
+    "ec2:DescribeRouteServerEndpoints",
+    "ec2:DescribeRouteServerPeers",
+    "ec2:DescribeRouteServers",
+    "ec2:DescribeRouteTables",
+    "ec2:DescribeSecondaryNetworks",
+    "ec2:DescribeSecurityGroupRules",
+    "ec2:DescribeSecurityGroupVpcAssociations",
+    "ec2:DescribeSecurityGroups",
+    "ec2:DescribeSnapshots",
+    "ec2:DescribeSpotFleetRequests",
+    "ec2:DescribeSubnets",
+    "ec2:DescribeTrafficMirrorFilterRules",
+    "ec2:DescribeTrafficMirrorFilters",
+    "ec2:DescribeTrafficMirrorSessions",
+    "ec2:DescribeTrafficMirrorTargets",
+    "ec2:DescribeTransitGatewayConnectPeers",
+    "ec2:DescribeTransitGatewayConnects",
+    "ec2:DescribeTransitGatewayMeteringPolicies",
+    "ec2:DescribeTransitGatewayMulticastDomains",
+    "ec2:DescribeTransitGatewayNetworkFunctionAttachments",
+    "ec2:DescribeTransitGatewayPeeringAttachments",
+    "ec2:DescribeTransitGatewayPolicyTables",
+    "ec2:DescribeTransitGatewayRouteTables",
+    "ec2:DescribeTransitGatewayVpcAttachments",
+    "ec2:DescribeTransitGateways",
+    "ec2:DescribeVerifiedAccessEndpoints",
+    "ec2:DescribeVerifiedAccessGroups",
+    "ec2:DescribeVerifiedAccessInstances",
+    "ec2:DescribeVerifiedAccessTrustProviders",
+    "ec2:DescribeVolumeAttribute",
+    "ec2:DescribeVolumes",
+    "ec2:DescribeVpcAttribute",
+    "ec2:DescribeVpcBlockPublicAccessExclusions",
+    "ec2:DescribeVpcBlockPublicAccessOptions",
+    "ec2:DescribeVpcEncryptionControls",
+    "ec2:DescribeVpcEndpointConnectionNotifications",
+    "ec2:DescribeVpcEndpointServiceConfigurations",
+    "ec2:DescribeVpcEndpointServicePermissions",
+    "ec2:DescribeVpcEndpoints",
+    "ec2:DescribeVpcPeeringConnections",
+    "ec2:DescribeVpcs",
+    "ec2:DescribeVpnConcentrators",
+    "ec2:DescribeVpnConnections",
+    "ec2:DescribeVpnGateways",
+    "ec2:GetClientVpnEndpointAuthorizationPolicy",
+    "ec2:GetIpamPoolAllocations",
+    "ec2:GetIpamPoolCidrs",
+    "ec2:GetIpamPrefixListResolverRules",
+    "ec2:GetManagedPrefixListEntries",
+    "ec2:GetNetworkInsightsAccessScopeContent",
+    "ec2:GetRouteServerAssociations",
+    "ec2:GetRouteServerPropagations",
+    "ec2:GetSnapshotBlockPublicAccessState",
+    "ec2:GetSubnetCidrReservations",
+    "ec2:GetTransitGatewayAttachmentNatConfiguration",
+    "ec2:GetTransitGatewayMeteringPolicyEntries",
+    "ec2:GetTransitGatewayMulticastDomainAssociations",
+    "ec2:GetTransitGatewayPolicyTableAssociations",
+    "ec2:GetTransitGatewayPolicyTableEntries",
+    "ec2:GetTransitGatewayRouteTableAssociations",
+    "ec2:GetTransitGatewayRouteTablePropagations",
+    "ec2:GetVerifiedAccessEndpointPolicy",
+    "ec2:GetVerifiedAccessGroupPolicy",
+    "ec2:SearchLocalGatewayRoutes",
+    "ec2:SearchTransitGatewayMulticastGroups",
+    "ec2:SearchTransitGatewayRoutes",
+    "iam:GetGroup",
+    "iam:GetGroupPolicy",
+    "iam:GetInstanceProfile",
+    "iam:GetOpenIDConnectProvider",
+    "iam:GetPolicy",
+    "iam:GetPolicyVersion",
+    "iam:GetRole",
+    "iam:GetRolePolicy",
+    "iam:GetSAMLProvider",
+    "iam:GetServerCertificate",
+    "iam:GetUserPolicy",
+    "iam:ListAttachedGroupPolicies",
+    "iam:ListAttachedRolePolicies",
+    "iam:ListAttachedUserPolicies",
+    "iam:ListEntitiesForPolicy",
+    "iam:ListGroupPolicies",
+    "iam:ListGroups",
+    "iam:ListGroupsForUser",
+    "iam:ListInstanceProfiles",
+    "iam:ListOpenIDConnectProviders",
+    "iam:ListPolicies",
+    "iam:ListRolePolicies",
+    "iam:ListRoles",
+    "iam:ListSAMLProviders",
+    "iam:ListServerCertificates",
+    "iam:ListUserPolicies",
+    "iam:ListUsers",
+    "iam:ListVirtualMFADevices",
+    "kms:DescribeKey",
+    "kms:GetKeyPolicy",
+    "kms:GetKeyRotationStatus",
+    "kms:ListAliases",
+    "kms:ListKeys",
+    "kms:ListResourceTags",
+    "lambda:GetAlias",
+    "lambda:GetCapacityProvider",
+    "lambda:GetCodeSigningConfig",
+    "lambda:GetEventSourceMapping",
+    "lambda:GetFunction",
+    "lambda:GetFunctionCodeSigningConfig",
+    "lambda:GetFunctionConfiguration",
+    "lambda:GetFunctionEventInvokeConfig",
+    "lambda:GetFunctionRecursionConfig",
+    "lambda:GetFunctionScalingConfig",
+    "lambda:GetFunctionUrlConfig",
+    "lambda:GetLayerVersion",
+    "lambda:GetLayerVersionPolicy",
+    "lambda:GetMicrovmImage",
+    "lambda:GetNetworkConnector",
+    "lambda:GetPolicy",
+    "lambda:GetProvisionedConcurrencyConfig",
+    "lambda:GetResourcePolicy",
+    "lambda:GetRuntime",
+    "lambda:GetRuntimeAlias",
+    "lambda:GetRuntimeManagementConfig",
+    "lambda:GetRuntimeVersion",
+    "lambda:GetWebFunction",
+    "lambda:GetWebFunctionEndpoint",
+    "lambda:GetWebFunctionRevision",
+    "lambda:ListAliases",
+    "lambda:ListCapacityProviders",
+    "lambda:ListCodeSigningConfigs",
+    "lambda:ListEventSourceMappings",
+    "lambda:ListFunctionEventInvokeConfigs",
+    "lambda:ListFunctionUrlConfigs",
+    "lambda:ListFunctions",
+    "lambda:ListLayerVersions",
+    "lambda:ListLayers",
+    "lambda:ListMicrovmImages",
+    "lambda:ListNetworkConnectors",
+    "lambda:ListRuntimeAliases",
+    "lambda:ListRuntimeVersions",
+    "lambda:ListRuntimes",
+    "lambda:ListTags",
+    "lambda:ListVersionsByFunction",
+    "lambda:ListWebFunctionEndpoints",
+    "lambda:ListWebFunctionRevisions",
+    "lambda:ListWebFunctions",
+    "rds:DescribeBlueGreenDeployments",
+    "rds:DescribeDBClusterEndpoints",
+    "rds:DescribeDBClusterParameterGroups",
+    "rds:DescribeDBClusterParameters",
+    "rds:DescribeDBClusterSnapshots",
+    "rds:DescribeDBClusters",
+    "rds:DescribeDBEngineVersions",
+    "rds:DescribeDBInstances",
+    "rds:DescribeDBParameterGroups",
+    "rds:DescribeDBParameters",
+    "rds:DescribeDBProxies",
+    "rds:DescribeDBProxyEndpoints",
+    "rds:DescribeDBProxyTargetGroups",
+    "rds:DescribeDBProxyTargets",
+    "rds:DescribeDBShardGroups",
+    "rds:DescribeDBSnapshots",
+    "rds:DescribeDBSubnetGroups",
+    "rds:DescribeEventSubscriptions",
+    "rds:DescribeGlobalClusters",
+    "rds:DescribeIntegrations",
+    "rds:DescribeOptionGroups",
+    "rds:ListTagsForResource",
+    "s3:GetAccelerateConfiguration",
+    "s3:GetAccessGrant",
+    "s3:GetAccessGrantsInstance",
+    "s3:GetAccessGrantsLocation",
+    "s3:GetAccessPoint",
+    "s3:GetAccessPointPolicy",
+    "s3:GetAnalyticsConfiguration",
+    "s3:GetBucketAbac",
+    "s3:GetBucketCORS",
+    "s3:GetBucketDefaultStorageClass",
+    "s3:GetBucketLogging",
+    "s3:GetBucketMetadataTableConfiguration",
+    "s3:GetBucketNotification",
+    "s3:GetBucketObjectLockConfiguration",
+    "s3:GetBucketOwnershipControls",
+    "s3:GetBucketPolicy",
+    "s3:GetBucketPublicAccessBlock",
+    "s3:GetBucketTagging",
+    "s3:GetBucketVersioning",
+    "s3:GetBucketWebsite",
+    "s3:GetEncryptionConfiguration",
+    "s3:GetIntelligentTieringConfiguration",
+    "s3:GetInventoryConfiguration",
+    "s3:GetLifecycleConfiguration",
+    "s3:GetMetricsConfiguration",
+    "s3:GetMultiRegionAccessPoint",
+    "s3:GetMultiRegionAccessPointPolicy",
+    "s3:GetMultiRegionAccessPointPolicyStatus",
+    "s3:GetReplicationConfiguration",
+    "s3:GetStorageLensConfiguration",
+    "s3:GetStorageLensConfigurationTagging",
+    "s3:GetStorageLensGroup",
+    "s3:ListAccessGrants",
+    "s3:ListAccessGrantsInstances",
+    "s3:ListAccessGrantsLocations",
+    "s3:ListAccessPoints",
+    "s3:ListAllMyBuckets",
+    "s3:ListMultiRegionAccessPoints",
+    "s3:ListStorageLensConfigurations",
+    "s3:ListStorageLensGroups",
+    "s3:ListTagsForResource"
+  ],
+  "Paths": {
+    "AWS::EC2::SpotFleet": {
+      "Secret": {
+        "DescribeSpotFleetRequests": [
+          "SpotFleetRequestConfigs[*].SpotFleetRequestConfig.LaunchSpecifications[*].UserData"
+        ]
+      }
+    },
+    "AWS::EC2::VPNConnection": {
+      "Secret": {
+        "DescribeVpnConnections": [
+          "VpnConnections[*].Options.TunnelOptions[*].PreSharedKey",
+          "VpnConnections[*].CustomerGatewayConfiguration"
+        ]
+      }
+    },
+    "AWS::EC2::VerifiedAccessTrustProvider": {
+      "Secret": {
+        "DescribeVerifiedAccessTrustProviders": [
+          "VerifiedAccessTrustProviders[*].OidcOptions.ClientSecret"
+        ]
+      }
+    },
+    "AWS::IAM::VirtualMFADevice": {
+      "Secret": {
+        "ListVirtualMFADevices": [
+          "VirtualMFADevices[*].Base32StringSeed",
+          "VirtualMFADevices[*].QRCodePNG"
+        ]
+      }
+    },
+    "AWS::Lambda::Function": {
+      "Secret": {
+        "GetFunction": [
+          "Configuration.Environment.Variables",
+          "Configuration.Environment.Error.Message",
+          "Configuration.ImageConfigResponse.Error.Message",
+          "Configuration.RuntimeVersionConfig.Error.Message",
+          "Code.Error.Message"
+        ],
+        "ListFunctions": [
+          "Functions[*].Environment.Variables",
+          "Functions[*].Environment.Error.Message",
+          "Functions[*].ImageConfigResponse.Error.Message",
+          "Functions[*].RuntimeVersionConfig.Error.Message"
+        ]
+      }
+    },
+    "AWS::Lambda::ResourcePolicy": {
+      "Volatile": [
+        "RevisionId",
+        "revisionId"
+      ]
+    },
+    "AWS::Lambda::Version": {
+      "Secret": {
+        "GetFunctionConfiguration": [
+          "Environment.Variables",
+          "Environment.Error.Message",
+          "ImageConfigResponse.Error.Message",
+          "RuntimeVersionConfig.Error.Message"
+        ],
+        "ListVersionsByFunction": [
+          "Versions[*].Environment.Variables",
+          "Versions[*].Environment.Error.Message",
+          "Versions[*].ImageConfigResponse.Error.Message",
+          "Versions[*].RuntimeVersionConfig.Error.Message"
+        ]
+      }
+    },
+    "AWS::Lambda::WebFunctionRevision": {
+      "Secret": {
+        "GetWebFunctionRevision": [
+          "serviceConfig.environmentVariables"
+        ]
+      }
+    },
+    "AWS::RDS::DBCluster": {
+      "Secret": {
+        "DescribeDBClusters": [
+          "DBClusters[*].PendingModifiedValues.MasterUserPassword"
+        ]
+      }
+    },
+    "AWS::RDS::DBInstance": {
+      "Secret": {
+        "DescribeDBInstances": [
+          "DBInstances[*].PendingModifiedValues.MasterUserPassword"
+        ]
+      }
+    },
+    "AWS::RDS::DBProxyTargetGroup": {
+      "Secret": {
+        "DescribeDBProxyTargetGroups": [
+          "TargetGroups[*].ConnectionPoolConfig.InitQuery"
+        ]
+      }
+    },
+    "AWS::RDS::OptionGroup": {
+      "Secret": {
+        "DescribeOptionGroups": [
+          "OptionGroupsList[*].Options[*].OptionSettings[*].Value"
+        ]
+      }
+    },
+    "AWS::S3::Bucket": {
+      "Secret": {
+        "GetBucketEncryption": [
+          "ServerSideEncryptionConfiguration.Rules[*].ApplyServerSideEncryptionByDefault.KMSMasterKeyID"
+        ],
+        "GetBucketInventoryConfiguration": [
+          "InventoryConfiguration.Destination.S3BucketDestination.Encryption.SSEKMS.KeyId"
+        ],
+        "ListBucketInventoryConfigurations": [
+          "InventoryConfigurationList[*].Destination.S3BucketDestination.Encryption.SSEKMS.KeyId"
+        ]
+      }
+    }
+  },
+  "ResourceIds": {
+    "AWS::EC2::ApplicationStatusCheck": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:application-status-check/${ApplicationStatusCheckId}",
+      "Parts": {
+        "ApplicationStatusCheckId": "ApplicationStatusCheckId"
+      }
+    },
+    "AWS::EC2::CapacityManagerDataExport": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:capacity-manager-data-export/${CapacityManagerDataExportId}",
+      "Parts": {
+        "CapacityManagerDataExportId": "CapacityManagerDataExportId"
+      }
+    },
+    "AWS::EC2::CapacityReservation": {
+      "Rule": "Member",
+      "Path": "CapacityReservationArn"
+    },
+    "AWS::EC2::CapacityReservationFleet": {
+      "Rule": "Member",
+      "Path": "CapacityReservationFleetArn"
+    },
+    "AWS::EC2::CarrierGateway": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:carrier-gateway/${CarrierGatewayId}",
+      "Parts": {
+        "CarrierGatewayId": "CarrierGatewayId"
+      }
+    },
+    "AWS::EC2::ClientVpnAuthorizationRule": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::ClientVpnEndpoint"
+      ],
+      "Key": [
+        "DestinationCidr",
+        "GroupId"
+      ]
+    },
+    "AWS::EC2::ClientVpnEndpoint": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:client-vpn-endpoint/${ClientVpnEndpointId}",
+      "Parts": {
+        "ClientVpnEndpointId": "ClientVpnEndpointId"
+      }
+    },
+    "AWS::EC2::ClientVpnRoute": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::ClientVpnEndpoint"
+      ],
+      "Key": [
+        "DestinationCidr",
+        "TargetSubnet"
+      ]
+    },
+    "AWS::EC2::ClientVpnTargetNetworkAssociation": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::ClientVpnEndpoint"
+      ],
+      "Key": [
+        "AssociationId"
+      ]
+    },
+    "AWS::EC2::CustomerGateway": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:customer-gateway/${CustomerGatewayId}",
+      "Parts": {
+        "CustomerGatewayId": "CustomerGatewayId"
+      }
+    },
+    "AWS::EC2::DHCPOptions": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:dhcp-options/${DhcpOptionsId}",
+      "Parts": {
+        "DhcpOptionsId": "DhcpOptionsId"
+      }
+    },
+    "AWS::EC2::EC2Fleet": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:fleet/${FleetId}",
+      "Parts": {
+        "FleetId": "FleetId"
+      }
+    },
+    "AWS::EC2::EIP": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:elastic-ip/${AllocationId}",
+      "Parts": {
+        "AllocationId": "AllocationId"
+      }
+    },
+    "AWS::EC2::EgressOnlyInternetGateway": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:egress-only-internet-gateway/${EgressOnlyInternetGatewayId}",
+      "Parts": {
+        "EgressOnlyInternetGatewayId": "EgressOnlyInternetGatewayId"
+      }
+    },
+    "AWS::EC2::FcaPolicy": {
+      "Rule": "Member",
+      "Path": "FcaPolicyArn"
+    },
+    "AWS::EC2::FcaPolicyAssociation": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::FcaPolicy"
+      ],
+      "ParentMember": "FcaPolicyId",
+      "Key": [
+        "FcaPolicyAssociationId"
+      ]
+    },
+    "AWS::EC2::FlowLog": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpc-flow-log/${VpcFlowLogId}",
+      "Parts": {
+        "VpcFlowLogId": "FlowLogId"
+      }
+    },
+    "AWS::EC2::FpgaImage": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:fpga-image/${FpgaImageId}",
+      "Parts": {
+        "FpgaImageId": "FpgaImageId"
+      }
+    },
+    "AWS::EC2::Host": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:dedicated-host/${DedicatedHostId}",
+      "Parts": {
+        "DedicatedHostId": "HostId"
+      }
+    },
+    "AWS::EC2::IPAM": {
+      "Rule": "Member",
+      "Path": "IpamArn"
+    },
+    "AWS::EC2::IPAMAllocation": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:ipam-pool-allocation/${IpamPoolAllocationId}",
+      "Parts": {
+        "IpamPoolAllocationId": "IpamPoolAllocationId"
+      }
+    },
+    "AWS::EC2::IPAMPool": {
+      "Rule": "Member",
+      "Path": "IpamPoolArn"
+    },
+    "AWS::EC2::IPAMPrefixListResolver": {
+      "Rule": "Member",
+      "Path": "IpamPrefixListResolverArn"
+    },
+    "AWS::EC2::IPAMPrefixListResolverTarget": {
+      "Rule": "Member",
+      "Path": "IpamPrefixListResolverTargetArn"
+    },
+    "AWS::EC2::IPAMResourceDiscovery": {
+      "Rule": "Member",
+      "Path": "IpamResourceDiscoveryArn"
+    },
+    "AWS::EC2::IPAMResourceDiscoveryAssociation": {
+      "Rule": "Member",
+      "Path": "IpamResourceDiscoveryAssociationArn"
+    },
+    "AWS::EC2::IPAMScope": {
+      "Rule": "Member",
+      "Path": "IpamScopeArn"
+    },
+    "AWS::EC2::IPv4Pool": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:ipv4pool-ec2/${Ipv4PoolEc2Id}",
+      "Parts": {
+        "Ipv4PoolEc2Id": "PoolId"
+      }
+    },
+    "AWS::EC2::Instance": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:instance/${InstanceId}",
+      "Parts": {
+        "InstanceId": "InstanceId"
+      }
+    },
+    "AWS::EC2::InstanceConnectEndpoint": {
+      "Rule": "Member",
+      "Path": "InstanceConnectEndpointArn"
+    },
+    "AWS::EC2::InstanceEventWindow": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:instance-event-window/${InstanceEventWindowId}",
+      "Parts": {
+        "InstanceEventWindowId": "InstanceEventWindowId"
+      }
+    },
+    "AWS::EC2::InternetGateway": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:internet-gateway/${InternetGatewayId}",
+      "Parts": {
+        "InternetGatewayId": "InternetGatewayId"
+      }
+    },
+    "AWS::EC2::IpamExternalResourceVerificationToken": {
+      "Rule": "Member",
+      "Path": "IpamExternalResourceVerificationTokenArn"
+    },
+    "AWS::EC2::IpamInternetRegistryAssociation": {
+      "Rule": "Member",
+      "Path": "IpamInternetRegistryAssociationArn"
+    },
+    "AWS::EC2::KeyPair": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:key-pair/${KeyPairName}",
+      "Parts": {
+        "KeyPairName": "KeyName"
+      }
+    },
+    "AWS::EC2::LaunchTemplate": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:launch-template/${LaunchTemplateId}",
+      "Parts": {
+        "LaunchTemplateId": "LaunchTemplateId"
+      }
+    },
+    "AWS::EC2::LocalGatewayRoute": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::LocalGatewayRouteTable"
+      ],
+      "Key": [
+        "DestinationCidrBlock",
+        "DestinationPrefixListId"
+      ],
+      "MayBeAbsent": [
+        "DestinationCidrBlock",
+        "DestinationPrefixListId"
+      ]
+    },
+    "AWS::EC2::LocalGatewayRouteTable": {
+      "Rule": "Member",
+      "Path": "LocalGatewayRouteTableArn"
+    },
+    "AWS::EC2::LocalGatewayRouteTableVPCAssociation": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:local-gateway-route-table-vpc-association/${LocalGatewayRouteTableVpcAssociationId}",
+      "Parts": {
+        "LocalGatewayRouteTableVpcAssociationId": "LocalGatewayRouteTableVpcAssociationId"
+      }
+    },
+    "AWS::EC2::LocalGatewayRouteTableVirtualInterfaceGroupAssociation": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:local-gateway-route-table-virtual-interface-group-association/${LocalGatewayRouteTableVirtualInterfaceGroupAssociationId}",
+      "Parts": {
+        "LocalGatewayRouteTableVirtualInterfaceGroupAssociationId": "LocalGatewayRouteTableVirtualInterfaceGroupAssociationId"
+      }
+    },
+    "AWS::EC2::LocalGatewayVirtualInterface": {
+      "Rule": "Member",
+      "Path": "LocalGatewayVirtualInterfaceArn"
+    },
+    "AWS::EC2::LocalGatewayVirtualInterfaceGroup": {
+      "Rule": "Member",
+      "Path": "LocalGatewayVirtualInterfaceGroupArn"
+    },
+    "AWS::EC2::NatGateway": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:natgateway/${NatGatewayId}",
+      "Parts": {
+        "NatGatewayId": "NatGatewayId"
+      }
+    },
+    "AWS::EC2::NetworkAcl": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:network-acl/${NaclId}",
+      "Parts": {
+        "NaclId": "NetworkAclId"
+      }
+    },
+    "AWS::EC2::NetworkInsightsAccessScope": {
+      "Rule": "Member",
+      "Path": "NetworkInsightsAccessScopeArn"
+    },
+    "AWS::EC2::NetworkInsightsAccessScopeAnalysis": {
+      "Rule": "Member",
+      "Path": "NetworkInsightsAccessScopeAnalysisArn"
+    },
+    "AWS::EC2::NetworkInsightsAnalysis": {
+      "Rule": "Member",
+      "Path": "NetworkInsightsAnalysisArn"
+    },
+    "AWS::EC2::NetworkInsightsPath": {
+      "Rule": "Member",
+      "Path": "NetworkInsightsPathArn"
+    },
+    "AWS::EC2::NetworkInterface": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:network-interface/${NetworkInterfaceId}",
+      "Parts": {
+        "NetworkInterfaceId": "NetworkInterfaceId"
+      }
+    },
+    "AWS::EC2::NetworkPerformanceMetricSubscription": {
+      "Rule": "Derived",
+      "Key": [
+        "Source",
+        "Destination",
+        "Metric",
+        "Statistic"
+      ]
+    },
+    "AWS::EC2::PlacementGroup": {
+      "Rule": "Member",
+      "Path": "GroupArn"
+    },
+    "AWS::EC2::PrefixList": {
+      "Rule": "Member",
+      "Path": "PrefixListArn"
+    },
+    "AWS::EC2::RouteServer": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:route-server/${RouteServerId}",
+      "Parts": {
+        "RouteServerId": "RouteServerId"
+      }
+    },
+    "AWS::EC2::RouteServerAssociation": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::RouteServer"
+      ],
+      "Key": [
+        "VpcId"
+      ]
+    },
+    "AWS::EC2::RouteServerEndpoint": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:route-server-endpoint/${RouteServerEndpointId}",
+      "Parts": {
+        "RouteServerEndpointId": "RouteServerEndpointId"
+      }
+    },
+    "AWS::EC2::RouteServerPeer": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:route-server-peer/${RouteServerPeerId}",
+      "Parts": {
+        "RouteServerPeerId": "RouteServerPeerId"
+      }
+    },
+    "AWS::EC2::RouteServerPropagation": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::RouteServer"
+      ],
+      "Key": [
+        "RouteTableId"
+      ]
+    },
+    "AWS::EC2::RouteTable": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:route-table/${RouteTableId}",
+      "Parts": {
+        "RouteTableId": "RouteTableId"
+      }
+    },
+    "AWS::EC2::SecondaryNetwork": {
+      "Rule": "Member",
+      "Path": "SecondaryNetworkArn"
+    },
+    "AWS::EC2::SecurityGroup": {
+      "Rule": "Member",
+      "Path": "SecurityGroupArn"
+    },
+    "AWS::EC2::SecurityGroupRule": {
+      "Rule": "Member",
+      "Path": "SecurityGroupRuleArn"
+    },
+    "AWS::EC2::SecurityGroupVpcAssociation": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::SecurityGroup"
+      ],
+      "ParentMember": "GroupId",
+      "Key": [
+        "VpcId"
+      ]
+    },
+    "AWS::EC2::Snapshot": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}::snapshot/${SnapshotId}",
+      "Parts": {
+        "SnapshotId": "SnapshotId"
+      }
+    },
+    "AWS::EC2::SnapshotBlockPublicAccess": {
+      "Rule": "Derived"
+    },
+    "AWS::EC2::SpotFleet": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:spot-fleet-request/${SpotFleetRequestId}",
+      "Parts": {
+        "SpotFleetRequestId": "SpotFleetRequestId"
+      }
+    },
+    "AWS::EC2::SqlHaStandbyDetectedInstance": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::Instance"
+      ],
+      "ParentMember": "InstanceId"
+    },
+    "AWS::EC2::Subnet": {
+      "Rule": "Member",
+      "Path": "SubnetArn"
+    },
+    "AWS::EC2::SubnetCidrReservation": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:subnet-cidr-reservation/${SubnetCidrReservationId}",
+      "Parts": {
+        "SubnetCidrReservationId": "SubnetCidrReservationId"
+      }
+    },
+    "AWS::EC2::TrafficMirrorFilter": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:traffic-mirror-filter/${TrafficMirrorFilterId}",
+      "Parts": {
+        "TrafficMirrorFilterId": "TrafficMirrorFilterId"
+      }
+    },
+    "AWS::EC2::TrafficMirrorFilterRule": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:traffic-mirror-filter-rule/${TrafficMirrorFilterRuleId}",
+      "Parts": {
+        "TrafficMirrorFilterRuleId": "TrafficMirrorFilterRuleId"
+      }
+    },
+    "AWS::EC2::TrafficMirrorSession": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:traffic-mirror-session/${TrafficMirrorSessionId}",
+      "Parts": {
+        "TrafficMirrorSessionId": "TrafficMirrorSessionId"
+      }
+    },
+    "AWS::EC2::TrafficMirrorTarget": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:traffic-mirror-target/${TrafficMirrorTargetId}",
+      "Parts": {
+        "TrafficMirrorTargetId": "TrafficMirrorTargetId"
+      }
+    },
+    "AWS::EC2::TransitGateway": {
+      "Rule": "Member",
+      "Path": "TransitGatewayArn"
+    },
+    "AWS::EC2::TransitGatewayAttachmentNatConfiguration": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::TransitGatewayConnect",
+        "AWS::EC2::TransitGatewayNetworkFunctionAttachment",
+        "AWS::EC2::TransitGatewayPeeringAttachment",
+        "AWS::EC2::TransitGatewayVpcAttachment"
+      ]
+    },
+    "AWS::EC2::TransitGatewayConnect": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-attachment/${TransitGatewayAttachmentId}",
+      "Parts": {
+        "TransitGatewayAttachmentId": "TransitGatewayAttachmentId"
+      }
+    },
+    "AWS::EC2::TransitGatewayConnectPeer": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-connect-peer/${TransitGatewayConnectPeerId}",
+      "Parts": {
+        "TransitGatewayConnectPeerId": "TransitGatewayConnectPeerId"
+      }
+    },
+    "AWS::EC2::TransitGatewayMeteringPolicy": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-metering-policy/${TransitGatewayMeteringPolicyId}",
+      "Parts": {
+        "TransitGatewayMeteringPolicyId": "TransitGatewayMeteringPolicyId"
+      }
+    },
+    "AWS::EC2::TransitGatewayMeteringPolicyEntry": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::TransitGatewayMeteringPolicy"
+      ],
+      "Key": [
+        "PolicyRuleNumber"
+      ]
+    },
+    "AWS::EC2::TransitGatewayMulticastDomain": {
+      "Rule": "Member",
+      "Path": "TransitGatewayMulticastDomainArn"
+    },
+    "AWS::EC2::TransitGatewayMulticastDomainAssociation": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::TransitGatewayMulticastDomain"
+      ],
+      "Key": [
+        "TransitGatewayAttachmentId",
+        "Subnet.SubnetId"
+      ]
+    },
+    "AWS::EC2::TransitGatewayMulticastGroup": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::TransitGatewayMulticastDomain"
+      ],
+      "Key": [
+        "GroupIpAddress",
+        "NetworkInterfaceId"
+      ]
+    },
+    "AWS::EC2::TransitGatewayNetworkFunctionAttachment": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-attachment/${TransitGatewayAttachmentId}",
+      "Parts": {
+        "TransitGatewayAttachmentId": "TransitGatewayAttachmentId"
+      }
+    },
+    "AWS::EC2::TransitGatewayPeeringAttachment": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-attachment/${TransitGatewayAttachmentId}",
+      "Parts": {
+        "TransitGatewayAttachmentId": "TransitGatewayAttachmentId"
+      }
+    },
+    "AWS::EC2::TransitGatewayPolicyTable": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-policy-table/${TransitGatewayPolicyTableId}",
+      "Parts": {
+        "TransitGatewayPolicyTableId": "TransitGatewayPolicyTableId"
+      }
+    },
+    "AWS::EC2::TransitGatewayPolicyTableAssociation": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::TransitGatewayPolicyTable"
+      ],
+      "Key": [
+        "TransitGatewayAttachmentId"
+      ]
+    },
+    "AWS::EC2::TransitGatewayPolicyTableEntry": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::TransitGatewayPolicyTable"
+      ],
+      "Key": [
+        "PolicyRuleNumber"
+      ]
+    },
+    "AWS::EC2::TransitGatewayRoute": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::TransitGatewayRouteTable"
+      ],
+      "Key": [
+        "DestinationCidrBlock"
+      ]
+    },
+    "AWS::EC2::TransitGatewayRouteTable": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-route-table/${TransitGatewayRouteTableId}",
+      "Parts": {
+        "TransitGatewayRouteTableId": "TransitGatewayRouteTableId"
+      }
+    },
+    "AWS::EC2::TransitGatewayRouteTableAssociation": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::TransitGatewayRouteTable"
+      ],
+      "Key": [
+        "TransitGatewayAttachmentId"
+      ]
+    },
+    "AWS::EC2::TransitGatewayRouteTablePropagation": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::EC2::TransitGatewayRouteTable"
+      ],
+      "Key": [
+        "TransitGatewayAttachmentId",
+        "TransitGatewayRouteTableAnnouncementId"
+      ],
+      "MayBeAbsent": [
+        "TransitGatewayAttachmentId",
+        "TransitGatewayRouteTableAnnouncementId"
+      ]
+    },
+    "AWS::EC2::TransitGatewayVpcAttachment": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:transit-gateway-attachment/${TransitGatewayAttachmentId}",
+      "Parts": {
+        "TransitGatewayAttachmentId": "TransitGatewayAttachmentId"
+      }
+    },
+    "AWS::EC2::VPC": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpc/${VpcId}",
+      "Parts": {
+        "VpcId": "VpcId"
+      }
+    },
+    "AWS::EC2::VPCBlockPublicAccessExclusion": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpc-block-public-access-exclusion/${VpcBlockPublicAccessExclusionId}",
+      "Parts": {
+        "VpcBlockPublicAccessExclusionId": "ExclusionId"
+      }
+    },
+    "AWS::EC2::VPCBlockPublicAccessOptions": {
+      "Rule": "Derived"
+    },
+    "AWS::EC2::VPCEncryptionControl": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpc-encryption-control/${VpcEncryptionControlId}",
+      "Parts": {
+        "VpcEncryptionControlId": "VpcEncryptionControlId"
+      }
+    },
+    "AWS::EC2::VPCEndpoint": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpc-endpoint/${VpcEndpointId}",
+      "Parts": {
+        "VpcEndpointId": "VpcEndpointId"
+      }
+    },
+    "AWS::EC2::VPCEndpointConnectionNotification": {
+      "Rule": "Member",
+      "Path": "ConnectionNotificationArn"
+    },
+    "AWS::EC2::VPCEndpointService": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpc-endpoint-service/${VpcEndpointServiceId}",
+      "Parts": {
+        "VpcEndpointServiceId": "ServiceId"
+      }
+    },
+    "AWS::EC2::VPCEndpointServicePermissions": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpc-endpoint-service-permission/${VpcEndpointServicePermissionId}",
+      "Parts": {
+        "VpcEndpointServicePermissionId": "ServicePermissionId"
+      }
+    },
+    "AWS::EC2::VPCPeeringConnection": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpc-peering-connection/${VpcPeeringConnectionId}",
+      "Parts": {
+        "VpcPeeringConnectionId": "VpcPeeringConnectionId"
+      }
+    },
+    "AWS::EC2::VPNConcentrator": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpn-concentrator/${VpnConcentratorId}",
+      "Parts": {
+        "VpnConcentratorId": "VpnConcentratorId"
+      }
+    },
+    "AWS::EC2::VPNConnection": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpn-connection/${VpnConnectionId}",
+      "Parts": {
+        "VpnConnectionId": "VpnConnectionId"
+      }
+    },
+    "AWS::EC2::VPNGateway": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:vpn-gateway/${VpnGatewayId}",
+      "Parts": {
+        "VpnGatewayId": "VpnGatewayId"
+      }
+    },
+    "AWS::EC2::VerifiedAccessEndpoint": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:verified-access-endpoint/${VerifiedAccessEndpointId}",
+      "Parts": {
+        "VerifiedAccessEndpointId": "VerifiedAccessEndpointId"
+      }
+    },
+    "AWS::EC2::VerifiedAccessGroup": {
+      "Rule": "Member",
+      "Path": "VerifiedAccessGroupArn"
+    },
+    "AWS::EC2::VerifiedAccessInstance": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:verified-access-instance/${VerifiedAccessInstanceId}",
+      "Parts": {
+        "VerifiedAccessInstanceId": "VerifiedAccessInstanceId"
+      }
+    },
+    "AWS::EC2::VerifiedAccessTrustProvider": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:ec2:${Region}:${Account}:verified-access-trust-provider/${VerifiedAccessTrustProviderId}",
+      "Parts": {
+        "VerifiedAccessTrustProviderId": "VerifiedAccessTrustProviderId"
+      }
+    },
+    "AWS::EC2::Volume": {
+      "Rule": "Member",
+      "Path": "VolumeArn"
+    },
+    "AWS::IAM::Group": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::IAM::InstanceProfile": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::IAM::ManagedPolicy": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::IAM::OIDCProvider": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::IAM::Role": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::IAM::SAMLProvider": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::IAM::ServerCertificate": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::IAM::User": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::IAM::VirtualMFADevice": {
+      "Rule": "Member",
+      "Path": "SerialNumber"
+    },
+    "AWS::KMS::Alias": {
+      "Rule": "Member",
+      "Path": "AliasArn"
+    },
+    "AWS::KMS::Key": {
+      "Rule": "Member",
+      "Path": "KeyArn"
+    },
+    "AWS::Lambda::Alias": {
+      "Rule": "Member",
+      "Path": "AliasArn"
+    },
+    "AWS::Lambda::CapacityProvider": {
+      "Rule": "Member",
+      "Path": "CapacityProviderArn"
+    },
+    "AWS::Lambda::CodeSigningConfig": {
+      "Rule": "Member",
+      "Path": "CodeSigningConfigArn"
+    },
+    "AWS::Lambda::EventInvokeConfig": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::Lambda::Function"
+      ],
+      "Key": [
+        "FunctionArn"
+      ]
+    },
+    "AWS::Lambda::EventSourceMapping": {
+      "Rule": "Member",
+      "Path": "EventSourceMappingArn"
+    },
+    "AWS::Lambda::Function": {
+      "Rule": "Member",
+      "Path": "FunctionArn"
+    },
+    "AWS::Lambda::LayerVersion": {
+      "Rule": "Member",
+      "Path": "LayerVersionArn"
+    },
+    "AWS::Lambda::LayerVersionPermission": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::Lambda::LayerVersion"
+      ]
+    },
+    "AWS::Lambda::MicrovmImage": {
+      "Rule": "Member",
+      "Path": "imageArn"
+    },
+    "AWS::Lambda::NetworkConnector": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::Lambda::ResourcePolicy": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::Lambda::Function",
+        "AWS::Lambda::Runtime",
+        "AWS::Lambda::WebFunction",
+        "AWS::Lambda::Version",
+        "AWS::Lambda::Alias"
+      ]
+    },
+    "AWS::Lambda::Runtime": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::Lambda::RuntimeAlias": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::Lambda::RuntimeVersion": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "AWS::Lambda::Url": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::Lambda::Function"
+      ],
+      "Key": [
+        "FunctionArn"
+      ]
+    },
+    "AWS::Lambda::Version": {
+      "Rule": "Member",
+      "Path": "FunctionArn"
+    },
+    "AWS::Lambda::WebFunction": {
+      "Rule": "Member",
+      "Path": "functionArn"
+    },
+    "AWS::Lambda::WebFunctionEndpoint": {
+      "Rule": "Member",
+      "Path": "endpointArn"
+    },
+    "AWS::Lambda::WebFunctionRevision": {
+      "Rule": "Member",
+      "Path": "revisionArn"
+    },
+    "AWS::RDS::ClusterSnapshot": {
+      "Rule": "Member",
+      "Path": "DBClusterSnapshotArn"
+    },
+    "AWS::RDS::CustomDBEngineVersion": {
+      "Rule": "Member",
+      "Path": "DBEngineVersionArn"
+    },
+    "AWS::RDS::DBCluster": {
+      "Rule": "Member",
+      "Path": "DBClusterArn"
+    },
+    "AWS::RDS::DBClusterEndpoint": {
+      "Rule": "Member",
+      "Path": "DBClusterEndpointArn"
+    },
+    "AWS::RDS::DBClusterParameterGroup": {
+      "Rule": "Member",
+      "Path": "DBClusterParameterGroupArn"
+    },
+    "AWS::RDS::DBInstance": {
+      "Rule": "Member",
+      "Path": "DBInstanceArn"
+    },
+    "AWS::RDS::DBParameterGroup": {
+      "Rule": "Member",
+      "Path": "DBParameterGroupArn"
+    },
+    "AWS::RDS::DBProxy": {
+      "Rule": "Member",
+      "Path": "DBProxyArn"
+    },
+    "AWS::RDS::DBProxyEndpoint": {
+      "Rule": "Member",
+      "Path": "DBProxyEndpointArn"
+    },
+    "AWS::RDS::DBProxyTargetGroup": {
+      "Rule": "Member",
+      "Path": "TargetGroupArn"
+    },
+    "AWS::RDS::DBShardGroup": {
+      "Rule": "Member",
+      "Path": "DBShardGroupArn"
+    },
+    "AWS::RDS::DBSnapshot": {
+      "Rule": "Member",
+      "Path": "DBSnapshotArn"
+    },
+    "AWS::RDS::DBSubnetGroup": {
+      "Rule": "Member",
+      "Path": "DBSubnetGroupArn"
+    },
+    "AWS::RDS::Deployment": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:rds:${Region}:${Account}:deployment:${BlueGreenDeploymentIdentifier}",
+      "Parts": {
+        "BlueGreenDeploymentIdentifier": "BlueGreenDeploymentIdentifier"
+      }
+    },
+    "AWS::RDS::EventSubscription": {
+      "Rule": "Member",
+      "Path": "EventSubscriptionArn"
+    },
+    "AWS::RDS::GlobalCluster": {
+      "Rule": "Member",
+      "Path": "GlobalClusterArn"
+    },
+    "AWS::RDS::Integration": {
+      "Rule": "Member",
+      "Path": "IntegrationArn"
+    },
+    "AWS::RDS::OptionGroup": {
+      "Rule": "Member",
+      "Path": "OptionGroupArn"
+    },
+    "AWS::S3::AccessGrant": {
+      "Rule": "Member",
+      "Path": "AccessGrantArn"
+    },
+    "AWS::S3::AccessGrantsInstance": {
+      "Rule": "Member",
+      "Path": "AccessGrantsInstanceArn"
+    },
+    "AWS::S3::AccessGrantsLocation": {
+      "Rule": "Member",
+      "Path": "AccessGrantsLocationArn"
+    },
+    "AWS::S3::AccessPoint": {
+      "Rule": "Member",
+      "Path": "AccessPointArn"
+    },
+    "AWS::S3::Bucket": {
+      "Rule": "Member",
+      "Path": "BucketArn"
+    },
+    "AWS::S3::BucketPolicy": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::S3::Bucket"
+      ]
+    },
+    "AWS::S3::MultiRegionAccessPoint": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:s3::${Account}:accesspoint/${AccessPointAlias}",
+      "Parts": {
+        "AccessPointAlias": "Alias"
+      }
+    },
+    "AWS::S3::MultiRegionAccessPointPolicy": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::S3::MultiRegionAccessPoint"
+      ]
+    },
+    "AWS::S3::StorageLens": {
+      "Rule": "Member",
+      "Path": "StorageLensArn"
+    },
+    "AWS::S3::StorageLensGroup": {
+      "Rule": "Member",
+      "Path": "StorageLensGroupArn"
+    }
+  },
+  "KeyChecks": {
+    "AWS::EC2::ClientVpnTargetNetworkAssociation": "DisassociateClientVpnTargetNetwork",
+    "AWS::EC2::FcaPolicyAssociation": "DisassociateNetworkingFlexCostAllocationPolicy",
+    "AWS::EC2::LocalGatewayRoute": "DeleteLocalGatewayRoute",
+    "AWS::EC2::NetworkPerformanceMetricSubscription": "DisableAwsNetworkPerformanceMetricSubscription",
+    "AWS::EC2::RouteServerAssociation": "DisassociateRouteServer",
+    "AWS::EC2::RouteServerPropagation": "DisableRouteServerPropagation",
+    "AWS::EC2::SecurityGroupVpcAssociation": "DisassociateSecurityGroupVpc",
+    "AWS::EC2::TransitGatewayMeteringPolicyEntry": "DeleteTransitGatewayMeteringPolicyEntry",
+    "AWS::EC2::TransitGatewayMulticastDomainAssociation": "DisassociateTransitGatewayMulticastDomain",
+    "AWS::EC2::TransitGatewayMulticastGroup": "DeregisterTransitGatewayMulticastGroupMembers",
+    "AWS::EC2::TransitGatewayPolicyTableAssociation": "DisassociateTransitGatewayPolicyTable",
+    "AWS::EC2::TransitGatewayPolicyTableEntry": "DeleteTransitGatewayPolicyTableEntry",
+    "AWS::EC2::TransitGatewayRoute": "DeleteTransitGatewayRoute",
+    "AWS::EC2::TransitGatewayRouteTableAssociation": "DisassociateTransitGatewayRouteTable",
+    "AWS::EC2::TransitGatewayRouteTablePropagation": "DisableTransitGatewayRouteTablePropagation"
+  },
+  "Gaps": {
+    "AWS::EC2::EnclaveCertificateIamRoleAssociation": "the list call GetAssociatedEnclaveCertificateIamRoles is about a resource of acm, a service that is not scanned",
+    "AWS::EC2::NetworkAclEntry": "its CloudFormation schema has no handler that lists or reads it",
+    "AWS::EC2::NetworkInterfacePermission": "its CloudFormation schema has no handler that lists or reads it",
+    "AWS::EC2::VPNGatewayRoutePropagation": "its CloudFormation schema has no handler that lists or reads it",
+    "AWS::IAM::AccessKey": "its CloudFormation schema has no handler that lists or reads it",
+    "AWS::IAM::Policy": "its CloudFormation schema has no handler that lists or reads it",
+    "AWS::IAM::UserToGroupAddition": "its CloudFormation schema has no handler that lists or reads it",
+    "AWS::RDS::DBSecurityGroup": "its CloudFormation schema has no handler that lists or reads it",
+    "AWS::RDS::DBSecurityGroupIngress": "its CloudFormation schema has no handler that lists or reads it"
+  },
+  "Parts": {
+    "AWS::EC2::EIPAssociation": {
+      "Of": "AWS::EC2::EIP",
+      "Why": "no ARN format matches the type",
+      "Calls": [
+        "DescribeAddresses"
+      ]
+    },
+    "AWS::EC2::GatewayRouteTableAssociation": {
+      "Of": "AWS::EC2::RouteTable",
+      "Calls": [
+        "DescribeRouteTables"
+      ]
+    },
+    "AWS::EC2::IPAMPoolCidr": {
+      "Of": "AWS::EC2::IPAMPool",
+      "Why": "no ARN format matches the type",
+      "Calls": [
+        "GetIpamPoolCidrs"
+      ]
+    },
+    "AWS::EC2::IpPoolRouteTableAssociation": {
+      "Of": "AWS::EC2::RouteTable",
+      "Calls": [
+        "DescribeRouteTables"
+      ]
+    },
+    "AWS::EC2::NetworkInterfaceAttachment": {
+      "Of": "AWS::EC2::NetworkInterface",
+      "Calls": [
+        "DescribeNetworkInterfaces"
+      ]
+    },
+    "AWS::EC2::Route": {
+      "Of": "AWS::EC2::RouteTable",
+      "Calls": [
+        "DescribeRouteTables"
+      ]
+    },
+    "AWS::EC2::SubnetCidrBlock": {
+      "Of": "AWS::EC2::Subnet",
+      "Calls": [
+        "DescribeSubnets"
+      ]
+    },
+    "AWS::EC2::SubnetNetworkAclAssociation": {
+      "Of": "AWS::EC2::NetworkAcl",
+      "Calls": [
+        "DescribeNetworkAcls"
+      ]
+    },
+    "AWS::EC2::SubnetRouteTableAssociation": {
+      "Of": "AWS::EC2::RouteTable",
+      "Calls": [
+        "DescribeRouteTables"
+      ]
+    },
+    "AWS::EC2::TransitGatewayAttachment": {
+      "Of": "AWS::EC2::TransitGatewayVpcAttachment",
+      "Calls": [
+        "DescribeTransitGatewayVpcAttachments"
+      ]
+    },
+    "AWS::EC2::VPCCidrBlock": {
+      "Of": "AWS::EC2::VPC",
+      "Calls": [
+        "DescribeVpcs"
+      ]
+    },
+    "AWS::EC2::VPCDHCPOptionsAssociation": {
+      "Of": "AWS::EC2::VPC",
+      "Calls": [
+        "DescribeVpcs"
+      ]
+    },
+    "AWS::EC2::VPCGatewayAttachment": {
+      "Of": "AWS::EC2::InternetGateway",
+      "Calls": [
+        "DescribeInternetGateways",
+        "DescribeVpnGateways"
+      ]
+    },
+    "AWS::EC2::VPNConnectionRoute": {
+      "Of": "AWS::EC2::VPNConnection",
+      "Calls": [
+        "DescribeVpnConnections"
+      ]
+    },
+    "AWS::EC2::VolumeAttachment": {
+      "Of": "AWS::EC2::Volume",
+      "Calls": [
+        "DescribeVolumes"
+      ]
+    },
+    "AWS::IAM::GroupPolicy": {
+      "Of": "AWS::IAM::Group",
+      "Calls": [
+        "GetGroupPolicy"
+      ]
+    },
+    "AWS::IAM::RolePolicy": {
+      "Of": "AWS::IAM::Role",
+      "Calls": [
+        "GetRolePolicy"
+      ]
+    },
+    "AWS::IAM::ServiceLinkedRole": {
+      "Of": "AWS::IAM::Role",
+      "Calls": [
+        "GetRole"
+      ]
+    },
+    "AWS::IAM::UserPolicy": {
+      "Of": "AWS::IAM::User",
+      "Calls": [
+        "GetUserPolicy"
+      ]
+    },
+    "AWS::KMS::ReplicaKey": {
+      "Of": "AWS::KMS::Key",
+      "Calls": [
+        "DescribeKey",
+        "GetKeyPolicy",
+        "ListKeys"
+      ]
+    },
+    "AWS::Lambda::Permission": {
+      "Of": "AWS::Lambda::ResourcePolicy",
+      "SameResource": true,
+      "Why": "the same resource as that type, which reads it through another call",
+      "Calls": [
+        "GetPolicy"
+      ]
+    }
+  },
+  "Hints": [
+    "accepts_arn lambdacore:GetNetworkConnector:Identifier",
+    "accepts_arn lambdamicrovms:GetMicrovmImage:imageIdentifier",
+    "belongs_to AWS::EC2::FcaPolicyAssociation",
+    "belongs_to AWS::EC2::SecurityGroupVpcAssociation",
+    "belongs_to AWS::EC2::SqlHaStandbyDetectedInstance",
+    "belongs_to AWS::EC2::VPCGatewayAttachment",
+    "call_region AWS::S3::MultiRegionAccessPoint",
+    "child_key AWS::EC2::ClientVpnAuthorizationRule",
+    "child_key AWS::EC2::ClientVpnRoute",
+    "child_key AWS::Lambda::EventInvokeConfig",
+    "child_key AWS::Lambda::Url",
+    "field_for AWS::Lambda::Alias:Qualifier",
+    "field_for ec2:DedicatedHostId",
+    "field_for ec2:Ipv4PoolEc2Id",
+    "field_for ec2:KeyPairName",
+    "field_for ec2:NaclId",
+    "field_for ec2:VpcBlockPublicAccessExclusionId",
+    "field_for ec2:VpcEndpointServiceId",
+    "field_for ec2:VpcEndpointServicePermissionId",
+    "field_for ec2:VpcFlowLogId",
+    "field_for iam:VersionId",
+    "field_for lambda:Qualifier",
+    "field_for lambda:VersionNumber",
+    "field_for s3:AccessPointAlias",
+    "field_for s3:Bucket",
+    "field_for s3:ConfigId",
+    "iam_resource AWS::EC2::EIP",
+    "iam_resource AWS::EC2::FlowLog",
+    "iam_resource AWS::EC2::Host",
+    "iam_resource AWS::EC2::IPv4Pool",
+    "iam_resource AWS::EC2::TransitGatewayConnect",
+    "iam_resource AWS::EC2::TransitGatewayNetworkFunctionAttachment",
+    "iam_resource AWS::EC2::TransitGatewayPeeringAttachment",
+    "iam_resource AWS::EC2::TransitGatewayVpcAttachment",
+    "item_is_parent AWS::Lambda::Version",
+    "items_path AWS::EC2::Instance",
+    "list_input_from_call AWS::Lambda::LayerVersion",
+    "list_input_from_scan_unit AWS::S3::Bucket",
+    "list_input_value AWS::EC2::FpgaImage",
+    "list_input_value AWS::EC2::Snapshot",
+    "list_input_value AWS::EC2::TransitGatewayRoute",
+    "list_input_value AWS::IAM::ManagedPolicy",
+    "more_parents AWS::Lambda::ResourcePolicy:ResourceArn",
+    "not_saved lambda:GetFunction",
+    "not_saved lambda:GetLayerVersion",
+    "only_items_with AWS::RDS::CustomDBEngineVersion",
+    "owner_in_arn AWS::IAM::ManagedPolicy",
+    "parent_field AWS::EC2::SecurityGroupVpcAssociation",
+    "resource_id_field AWS::IAM::VirtualMFADevice",
+    "resource_id_field AWS::Lambda::Version",
+    "same_resource_as AWS::Lambda::Permission",
+    "unique_id_field AWS::RDS::DBInstance",
+    "unstable_creation_time AWS::S3::Bucket",
+    "volatile AWS::Lambda::ResourcePolicy"
+  ],
+  "Denied": {},
+  "DeniedIdle": [],
+  "Idle": [
+    "AWS::EC2::FpgaImage"
+  ],
+  "SetAside": {
+    "AWS::EC2::ApplicationStatusCheck": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::CapacityManagerDataExport": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::CapacityReservationFleet": [
+      "ec2:DescribeCapacityReservations: takes no identifier",
+      "ec2:DescribeInstances: takes no identifier"
+    ],
+    "AWS::EC2::CarrierGateway": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::DHCPOptions": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::EgressOnlyInternetGateway": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::FpgaImage": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::IPAM": [
+      "ec2:DescribeIpamResourceDiscoveries: takes no identifier"
+    ],
+    "AWS::EC2::Instance": [
+      "ec2:DescribeInstanceAttribute: with Attribute blockDeviceMapping: no member of the answer has that name",
+      "ec2:DescribeInstanceAttribute: with Attribute ebsOptimized: the listed item has that member",
+      "ec2:DescribeInstanceAttribute: with Attribute enaSupport: the listed item has that member",
+      "ec2:DescribeInstanceAttribute: with Attribute enclaveOptions: the listed item has that member",
+      "ec2:DescribeInstanceAttribute: with Attribute groupSet: no member of the answer has that name",
+      "ec2:DescribeInstanceAttribute: with Attribute instanceType: the listed item has that member",
+      "ec2:DescribeInstanceAttribute: with Attribute kernel: no member of the answer has that name",
+      "ec2:DescribeInstanceAttribute: with Attribute productCodes: the listed item has that member",
+      "ec2:DescribeInstanceAttribute: with Attribute ramdisk: no member of the answer has that name",
+      "ec2:DescribeInstanceAttribute: with Attribute rootDeviceName: the listed item has that member",
+      "ec2:DescribeInstanceAttribute: with Attribute sourceDestCheck: the listed item has that member",
+      "ec2:DescribeInstanceAttribute: with Attribute sriovNetSupport: the listed item has that member",
+      "ec2:DescribeInstanceCreditSpecifications: takes no identifier",
+      "ec2:DescribeLaunchTemplates: takes no identifier",
+      "ec2:DescribeNetworkInterfaces: takes no identifier",
+      "ec2:DescribeVolumes: takes no identifier",
+      "ssm:DescribeAssociation: an action of another service",
+      "ssm:ListAssociations: an action of another service"
+    ],
+    "AWS::EC2::LocalGatewayRouteTable": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::LocalGatewayRouteTableVPCAssociation": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::LocalGatewayRouteTableVirtualInterfaceGroupAssociation": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::LocalGatewayVirtualInterface": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::LocalGatewayVirtualInterfaceGroup": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::NetworkAcl": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::RouteServer": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::RouteServerEndpoint": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::RouteServerPeer": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::SecondaryNetwork": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::SecurityGroupRule": [
+      "ec2:DescribeSecurityGroups: takes no identifier"
+    ],
+    "AWS::EC2::Subnet": [
+      "ec2:DescribeNetworkAcls: takes no identifier"
+    ],
+    "AWS::EC2::SubnetCidrReservation": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TrafficMirrorFilter": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TrafficMirrorSession": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TrafficMirrorTarget": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TransitGateway": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TransitGatewayConnect": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TransitGatewayConnectPeer": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TransitGatewayMeteringPolicy": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TransitGatewayMulticastDomain": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TransitGatewayNetworkFunctionAttachment": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TransitGatewayPeeringAttachment": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::TransitGatewayVpcAttachment": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::VPC": [
+      "ec2:DescribeNetworkAcls: takes no identifier",
+      "ec2:DescribeSecurityGroups: takes no identifier",
+      "ec2:DescribeVpcEncryptionControls: takes no identifier"
+    ],
+    "AWS::EC2::VPCEncryptionControl": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::EC2::VPCEndpoint": [
+      "ec2:DescribeSecurityGroups: takes no identifier",
+      "ec2:DescribeSubnets: takes no identifier",
+      "ec2:DescribeVpcs: takes no identifier",
+      "vpc-lattice:DescribeServiceNetworkVpcEndpointAssociation: an action of another service"
+    ],
+    "AWS::EC2::VPCEndpointService": [
+      "cloudwatch:ListManagedInsightRules: an action of another service"
+    ],
+    "AWS::EC2::VPCEndpointServicePermissions": [
+      "ec2:CreateVpcEndpointServicePermissions: no read operation found for it",
+      "ec2:DeleteVpcEndpointServicePermissions: no read operation found for it",
+      "ec2:ModifyVpcEndpointServicePermissions: not a read"
+    ],
+    "AWS::EC2::VPCPeeringConnection": [
+      "sts:AssumeRole: an action of another service"
+    ],
+    "AWS::EC2::VerifiedAccessEndpoint": [
+      "ec2:DescribeTags: takes no identifier",
+      "kms:Decrypt: an action of another service",
+      "kms:DescribeKey: an action of another service",
+      "kms:GenerateDataKey: an action of another service"
+    ],
+    "AWS::EC2::VerifiedAccessGroup": [
+      "ec2:DescribeTags: takes no identifier",
+      "kms:Decrypt: an action of another service",
+      "kms:DescribeKey: an action of another service"
+    ],
+    "AWS::EC2::VerifiedAccessInstance": [
+      "ec2:DescribeTags: takes no identifier",
+      "ec2:DescribeVerifiedAccessInstanceLoggingConfigurations: takes no identifier",
+      "logs:GetLogDelivery: an action of another service",
+      "logs:ListLogDeliveries: an action of another service"
+    ],
+    "AWS::EC2::VerifiedAccessTrustProvider": [
+      "ec2:DescribeTags: takes no identifier",
+      "kms:Decrypt: an action of another service",
+      "kms:DescribeKey: an action of another service"
+    ],
+    "AWS::EC2::Volume": [
+      "ec2:DescribeTags: takes no identifier"
+    ],
+    "AWS::IAM::User": [
+      "iam:GetLoginProfile: takes no identifier",
+      "iam:GetUser: takes no identifier"
+    ],
+    "AWS::Lambda::EventSourceMapping": [
+      "kms:Decrypt: an action of another service"
+    ],
+    "AWS::Lambda::Function": [
+      "kms:Decrypt: an action of another service"
+    ],
+    "AWS::Lambda::ResourcePolicy": [
+      "lambda:GetPolicy: returns the same resource as the list call"
+    ],
+    "AWS::Lambda::WebFunctionRevision": [
+      "kms:Decrypt: an action of another service"
+    ],
+    "AWS::RDS::DBInstance": [
+      "ec2:DescribeAccountAttributes: an action of another service",
+      "ec2:DescribeAvailabilityZones: an action of another service",
+      "ec2:DescribeInternetGateways: an action of another service",
+      "ec2:DescribeSecurityGroups: an action of another service",
+      "ec2:DescribeSubnets: an action of another service",
+      "ec2:DescribeVpcAttribute: an action of another service",
+      "ec2:DescribeVpcs: an action of another service"
+    ],
+    "AWS::S3::Bucket": [
+      "s3:ListBucket: reads the data in a resource"
+    ]
+  },
+  "Unreadable": {
+    "AWS::Lambda::Alias": [
+      "GetAlias.Name"
+    ],
+    "AWS::Lambda::Url": [
+      "GetFunctionUrlConfig.FunctionName"
+    ]
+  }
+}

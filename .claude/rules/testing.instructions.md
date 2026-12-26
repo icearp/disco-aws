@@ -52,9 +52,11 @@ included. A test written from the design is a second, independent statement of t
 - Replace only what the test cannot own: AWS, the network, the clock. The engine's tests
   run made-up plans through made-up calls, with no SDK. No test on a pull request calls
   AWS or needs credentials.
-- A rule test runs the plan stage on a small made-up API model in `gen/testdata/`, one
-  case per generation rule and per kind of hint. It uses no file of AWS's, so an update
-  of a model cannot change what it expects.
+- A rule test runs the plan stage on the types of a small made-up service, one case per
+  generation rule and per kind of hint. It uses no file of AWS's, so an update of a model
+  cannot change what it expects.
+- The tests that need AWS's real files are behind the build tag `inputs`. `make generated`
+  runs them, and `make check` does not.
 - What a live scan shows about AWS becomes a made-up test case, with a dated note of what
   was measured. The answer itself is never committed.
 

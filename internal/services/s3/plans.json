@@ -1,0 +1,361 @@
+[
+  {
+    "Type": "AWS::S3::Bucket",
+    "List": {
+      "Service": "s3",
+      "Operation": "ListBuckets",
+      "Action": "s3:ListAllMyBuckets",
+      "Inputs": {
+        "BucketRegion": {
+          "From": "ScanUnit",
+          "Path": "Region"
+        }
+      },
+      "Items": [
+        "Buckets"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "s3",
+        "Operation": "GetBucketAccelerateConfiguration",
+        "Action": "s3:GetAccelerateConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketLifecycleConfiguration",
+        "Action": "s3:GetLifecycleConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetPublicAccessBlock",
+        "Action": "s3:GetBucketPublicAccessBlock",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "ListBucketAnalyticsConfigurations",
+        "Action": "s3:GetAnalyticsConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketCors",
+        "Action": "s3:GetBucketCORS",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketEncryption",
+        "Action": "s3:GetEncryptionConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        },
+        "Secret": [
+          "ServerSideEncryptionConfiguration.Rules[*].ApplyServerSideEncryptionByDefault.KMSMasterKeyID"
+        ]
+      },
+      {
+        "Service": "s3",
+        "Operation": "ListBucketInventoryConfigurations",
+        "Action": "s3:GetInventoryConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        },
+        "Secret": [
+          "InventoryConfigurationList[*].Destination.S3BucketDestination.Encryption.SSEKMS.KeyId"
+        ]
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketLogging",
+        "Action": "s3:GetBucketLogging",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "ListBucketMetricsConfigurations",
+        "Action": "s3:GetMetricsConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketNotificationConfiguration",
+        "Action": "s3:GetBucketNotification",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketVersioning",
+        "Action": "s3:GetBucketVersioning",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketReplication",
+        "Action": "s3:GetReplicationConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketWebsite",
+        "Action": "s3:GetBucketWebsite",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetObjectLockConfiguration",
+        "Action": "s3:GetBucketObjectLockConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketTagging",
+        "Action": "s3:GetBucketTagging",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3control",
+        "Operation": "ListTagsForResource",
+        "Action": "s3:ListTagsForResource",
+        "Inputs": {
+          "AccountId": {
+            "From": "ScanUnit",
+            "Path": "Account"
+          },
+          "ResourceArn": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketAbac",
+        "Action": "s3:GetBucketAbac",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketOwnershipControls",
+        "Action": "s3:GetBucketOwnershipControls",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "ListBucketIntelligentTieringConfigurations",
+        "Action": "s3:GetIntelligentTieringConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketMetadataTableConfiguration",
+        "Action": "s3:GetBucketMetadataTableConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketDefaultStorageClass",
+        "Action": "s3:GetBucketDefaultStorageClass",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketAnalyticsConfiguration",
+        "Action": "s3:GetAnalyticsConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          },
+          "Id": {
+            "From": "Read",
+            "Path": "Id",
+            "Operation": "ListBucketAnalyticsConfigurations",
+            "Items": "AnalyticsConfigurationList"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketInventoryConfiguration",
+        "Action": "s3:GetInventoryConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          },
+          "Id": {
+            "From": "Read",
+            "Path": "Id",
+            "Operation": "ListBucketInventoryConfigurations",
+            "Items": "InventoryConfigurationList"
+          }
+        },
+        "Secret": [
+          "InventoryConfiguration.Destination.S3BucketDestination.Encryption.SSEKMS.KeyId"
+        ]
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketMetricsConfiguration",
+        "Action": "s3:GetMetricsConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          },
+          "Id": {
+            "From": "Read",
+            "Path": "Id",
+            "Operation": "ListBucketMetricsConfigurations",
+            "Items": "MetricsConfigurationList"
+          }
+        }
+      },
+      {
+        "Service": "s3",
+        "Operation": "GetBucketIntelligentTieringConfiguration",
+        "Action": "s3:GetIntelligentTieringConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          },
+          "Id": {
+            "From": "Read",
+            "Path": "Id",
+            "Operation": "ListBucketIntelligentTieringConfigurations",
+            "Items": "IntelligentTieringConfigurationList"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "BucketArn"
+    },
+    "Tags": "GetBucketTagging.TagSet",
+    "Name": {
+      "Path": "Name"
+    }
+  },
+  {
+    "Type": "AWS::S3::BucketPolicy",
+    "List": {
+      "Service": "s3",
+      "Operation": "GetBucketPolicy",
+      "Action": "s3:GetBucketPolicy",
+      "Inputs": {
+        "Bucket": {
+          "From": "Parent",
+          "Type": "AWS::S3::Bucket",
+          "Path": "Name"
+        }
+      }
+    },
+    "ResourceId": {
+      "Rule": "Derived",
+      "Parents": [
+        "AWS::S3::Bucket"
+      ]
+    }
+  }
+]

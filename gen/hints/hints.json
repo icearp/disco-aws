@@ -1,0 +1,437 @@
+[
+  {
+    "kind": "accepts_arn",
+    "target": "lambdacore:GetNetworkConnector:Identifier",
+    "value": true,
+    "why": "The API model gives the input no pattern, and says that it takes an ARN only as prose.",
+    "source": "Measured on December 7, 2026: the read answered when given the ARN of a connector."
+  },
+  {
+    "kind": "accepts_arn",
+    "target": "lambdamicrovms:GetMicrovmImage:imageIdentifier",
+    "value": true,
+    "why": "The API model gives the input no pattern, and says that it takes an ARN only as prose.",
+    "source": "Measured on December 5, 2026: the read answered when given the ARN of an image."
+  },
+  {
+    "kind": "belongs_to",
+    "target": "AWS::EC2::FcaPolicyAssociation",
+    "value": "AWS::EC2::FcaPolicy",
+    "why": "The list call takes no policy as input and the IAM Service Reference has no ARN format for the type, so no rule finds the parent.",
+    "source": "The API model of ec2, in gen/inputs.lock: each listed association has an FcaPolicyId."
+  },
+  {
+    "kind": "belongs_to",
+    "target": "AWS::EC2::SecurityGroupVpcAssociation",
+    "value": "AWS::EC2::SecurityGroup",
+    "why": "The list call takes no security group as input and the IAM Service Reference has no ARN format for the type, so no rule finds the parent.",
+    "source": "The API model of ec2, in gen/inputs.lock: each listed association has a GroupId."
+  },
+  {
+    "kind": "belongs_to",
+    "target": "AWS::EC2::SqlHaStandbyDetectedInstance",
+    "value": "AWS::EC2::Instance",
+    "why": "The list call takes no instance as input and the IAM Service Reference has no ARN format for the type, so no rule finds the parent.",
+    "source": "The API model of ec2, in gen/inputs.lock: each listed item has an InstanceId."
+  },
+  {
+    "kind": "belongs_to",
+    "target": "AWS::EC2::VPCGatewayAttachment",
+    "value": "AWS::EC2::InternetGateway",
+    "why": "The attachment is a member of the gateway, and the rule on names takes the VPC for its owner.",
+    "source": "The API model of ec2, in gen/inputs.lock: InternetGateway has a member Attachments."
+  },
+  {
+    "kind": "call_region",
+    "target": "AWS::S3::MultiRegionAccessPoint",
+    "value": "us-west-2",
+    "why": "The endpoint data of the SDK does not say that one Region answers for the whole account.",
+    "source": "Measured on December 3, 2026: ListMultiRegionAccessPoints answers in us-west-2 only."
+  },
+  {
+    "kind": "child_key",
+    "target": "AWS::EC2::ClientVpnAuthorizationRule",
+    "value": [
+      "DestinationCidr",
+      "GroupId"
+    ],
+    "why": "The CloudFormation key is an Id that the API does not return.",
+    "source": "The API model of ec2, in gen/inputs.lock: RevokeClientVpnIngress names a rule by its network and its group."
+  },
+  {
+    "kind": "child_key",
+    "target": "AWS::EC2::ClientVpnRoute",
+    "value": [
+      "DestinationCidr",
+      "TargetSubnet"
+    ],
+    "why": "The CloudFormation key is an Id that the API does not return.",
+    "source": "The API model of ec2, in gen/inputs.lock: DeleteClientVpnRoute names a route by its network and its subnet."
+  },
+  {
+    "kind": "child_key",
+    "target": "AWS::Lambda::EventInvokeConfig",
+    "value": [
+      "FunctionArn"
+    ],
+    "why": "The item has the Qualifier of the CloudFormation key only as the end of its FunctionArn.",
+    "source": "Measured on December 4, 2026: the FunctionArn of a configuration on an alias has the alias after it."
+  },
+  {
+    "kind": "child_key",
+    "target": "AWS::Lambda::Url",
+    "value": [
+      "FunctionArn"
+    ],
+    "why": "The delete call also takes a Qualifier, which the item has only as the end of its FunctionArn.",
+    "source": "Measured on December 4, 2026: the FunctionArn of a URL on an alias has the alias after it."
+  },
+  {
+    "kind": "field_for",
+    "target": "AWS::Lambda::Alias:Qualifier",
+    "value": "Name",
+    "why": "A Qualifier can be a version or an alias, and for an alias it is the Name; the hint for the whole service says Version.",
+    "source": "The API model of lambda, in gen/inputs.lock: the description of the Qualifier of GetProvisionedConcurrencyConfig."
+  },
+  {
+    "kind": "field_for",
+    "target": "ec2:DedicatedHostId",
+    "value": "HostId",
+    "why": "The ARN format of dedicated-host in the IAM Service Reference has a part DedicatedHostId, and the item has the same ID as HostId; no published file links the two names.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "ec2:Ipv4PoolEc2Id",
+    "value": "PoolId",
+    "why": "The ARN format of ipv4pool-ec2 in the IAM Service Reference has a part Ipv4PoolEc2Id, and the item has the same ID as PoolId; no published file links the two names.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "ec2:KeyPairName",
+    "value": "KeyName",
+    "why": "The ARN format of key-pair in the IAM Service Reference has a part KeyPairName, and the item has the same ID as KeyName; no published file links the two names.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "ec2:NaclId",
+    "value": "NetworkAclId",
+    "why": "The ARN format of network-acl in the IAM Service Reference has a part NaclId, and the item has the same ID as NetworkAclId; no published file links the two names.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "ec2:VpcBlockPublicAccessExclusionId",
+    "value": "ExclusionId",
+    "why": "The ARN format of vpc-block-public-access-exclusion in the IAM Service Reference has a part VpcBlockPublicAccessExclusionId, and the item has the same ID as ExclusionId; no published file links the two names.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "ec2:VpcEndpointServiceId",
+    "value": "ServiceId",
+    "why": "The ARN format of vpc-endpoint-service in the IAM Service Reference has a part VpcEndpointServiceId, and the item has the same ID as ServiceId; no published file links the two names.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "ec2:VpcEndpointServicePermissionId",
+    "value": "ServicePermissionId",
+    "why": "The ARN format of vpc-endpoint-service-permission in the IAM Service Reference has a part VpcEndpointServicePermissionId, and the item has the same ID as ServicePermissionId; no published file links the two names.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "ec2:VpcFlowLogId",
+    "value": "FlowLogId",
+    "why": "The ARN format of vpc-flow-log in the IAM Service Reference has a part VpcFlowLogId, and the item has the same ID as FlowLogId; no published file links the two names.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "iam:VersionId",
+    "value": "DefaultVersionId",
+    "why": "GetPolicyVersion asks for VersionId, and ListPolicies returns the same value as DefaultVersionId; the API model does not link the two names.",
+    "source": "The API model of iam, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "lambda:Qualifier",
+    "value": "Version",
+    "why": "Each read of a function asks for Qualifier, and the list of functions or of versions returns the same value as Version; the API model does not link the two names.",
+    "source": "The API model of lambda, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "lambda:VersionNumber",
+    "value": "Version",
+    "why": "GetLayerVersion asks for VersionNumber, and ListLayerVersions returns the same value as Version; the API model does not link the two names.",
+    "source": "The API model of lambda, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "s3:AccessPointAlias",
+    "value": "Alias",
+    "why": "The ARN format of multiregionaccesspoint in the IAM Service Reference has a part AccessPointAlias, and the item has the same ID as Alias; no published file links the two names.",
+    "source": "The IAM Service Reference and the API model of s3, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "s3:Bucket",
+    "value": "Name",
+    "why": "Every call about a bucket asks for Bucket, and ListBuckets returns the same value as Name; the API model does not link the two names.",
+    "source": "The API model of s3, in gen/inputs.lock."
+  },
+  {
+    "kind": "field_for",
+    "target": "s3:ConfigId",
+    "value": "Id",
+    "why": "GetStorageLensConfiguration asks for ConfigId, and ListStorageLensConfigurations returns the same value as Id; the API model does not link the two names.",
+    "source": "The API model of s3control, in gen/inputs.lock."
+  },
+  {
+    "kind": "iam_resource",
+    "target": "AWS::EC2::EIP",
+    "value": "elastic-ip",
+    "why": "The IAM Service Reference calls the type elastic-ip, which is neither the name of the type nor that of what its list call lists.",
+    "source": "The IAM Service Reference of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "iam_resource",
+    "target": "AWS::EC2::FlowLog",
+    "value": "vpc-flow-log",
+    "why": "The IAM Service Reference calls the type vpc-flow-log, which is neither the name of the type nor that of what its list call lists.",
+    "source": "The IAM Service Reference of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "iam_resource",
+    "target": "AWS::EC2::Host",
+    "value": "dedicated-host",
+    "why": "The IAM Service Reference calls the type dedicated-host, which is neither the name of the type nor that of what its list call lists.",
+    "source": "The IAM Service Reference of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "iam_resource",
+    "target": "AWS::EC2::IPv4Pool",
+    "value": "ipv4pool-ec2",
+    "why": "The IAM Service Reference calls the type ipv4pool-ec2, which is neither the name of the type nor that of what its list call lists.",
+    "source": "The IAM Service Reference of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "iam_resource",
+    "target": "AWS::EC2::TransitGatewayConnect",
+    "value": "transit-gateway-attachment",
+    "why": "The IAM Service Reference has one resource for all kinds of attachment, and the type is named after its kind.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock. Each listed item has a TransitGatewayAttachmentId."
+  },
+  {
+    "kind": "iam_resource",
+    "target": "AWS::EC2::TransitGatewayNetworkFunctionAttachment",
+    "value": "transit-gateway-attachment",
+    "why": "The IAM Service Reference has one resource for all kinds of attachment, and the type is named after its kind.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock. Each listed item has a TransitGatewayAttachmentId."
+  },
+  {
+    "kind": "iam_resource",
+    "target": "AWS::EC2::TransitGatewayPeeringAttachment",
+    "value": "transit-gateway-attachment",
+    "why": "The IAM Service Reference has one resource for all kinds of attachment, and the type is named after its kind.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock. Each listed item has a TransitGatewayAttachmentId."
+  },
+  {
+    "kind": "iam_resource",
+    "target": "AWS::EC2::TransitGatewayVpcAttachment",
+    "value": "transit-gateway-attachment",
+    "why": "The IAM Service Reference has one resource for all kinds of attachment, and the type is named after its kind.",
+    "source": "The IAM Service Reference and the API model of ec2, in gen/inputs.lock. Each listed item has a TransitGatewayAttachmentId."
+  },
+  {
+    "kind": "item_is_parent",
+    "target": "AWS::Lambda::Version",
+    "value": {
+      "Version": "$LATEST"
+    },
+    "why": "No published file says that the list of versions has the function itself as one of them.",
+    "source": "Measured on December 5, 2026: that item equals the listed function in every member but FunctionArn."
+  },
+  {
+    "kind": "items_path",
+    "target": "AWS::EC2::Instance",
+    "value": [
+      "Reservations",
+      "Instances"
+    ],
+    "why": "DescribeInstances returns reservations, and the API model does not say that the instances in them are the items.",
+    "source": "The API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "list_input_from_call",
+    "target": "AWS::Lambda::LayerVersion",
+    "value": {
+      "LayerName": {
+        "operation": "ListLayers",
+        "path": "LayerName"
+      }
+    },
+    "why": "CloudFormation has no type for a layer, so no planned type has the name that the list call asks for.",
+    "source": "The API model of lambda, in gen/inputs.lock."
+  },
+  {
+    "kind": "list_input_from_scan_unit",
+    "target": "AWS::S3::Bucket",
+    "value": {
+      "BucketRegion": "Region"
+    },
+    "why": "The API model does not say that the call returns the buckets of every Region.",
+    "source": "Measured on December 6, 2026: with the input, the call returned the buckets of one Region only."
+  },
+  {
+    "kind": "list_input_value",
+    "target": "AWS::EC2::FpgaImage",
+    "value": {
+      "Owners": [
+        "self"
+      ]
+    },
+    "why": "The API model does not say that the call returns what other accounts have published.",
+    "source": "Measured on December 3, 2026: 1,378 images without the input. Measured on December 4, 2026: none with it."
+  },
+  {
+    "kind": "list_input_value",
+    "target": "AWS::EC2::Snapshot",
+    "value": {
+      "OwnerIds": [
+        "self"
+      ]
+    },
+    "why": "The API model does not say that the call returns what other accounts have published.",
+    "source": "Measured on December 3, 2026: 96,324 snapshots without the input. Measured on December 4, 2026: none with it."
+  },
+  {
+    "kind": "list_input_value",
+    "target": "AWS::EC2::TransitGatewayRoute",
+    "value": {
+      "Filters": [
+        {
+          "Name": "state",
+          "Values": [
+            "active",
+            "blackhole"
+          ]
+        }
+      ]
+    },
+    "why": "The call requires a filter, and the API model has the names and values of filters only as prose.",
+    "source": "The API model of ec2, in gen/inputs.lock: the description of Filters gives active and blackhole as the states of a route."
+  },
+  {
+    "kind": "list_input_value",
+    "target": "AWS::IAM::ManagedPolicy",
+    "value": [
+      {
+        "Scope": "Local"
+      },
+      {
+        "Scope": "AWS",
+        "OnlyAttached": true
+      }
+    ],
+    "why": "No published file says which of the policies that AWS publishes an account uses.",
+    "source": "Measured on December 6, 2026: the second set returned the 21 policies of AWS that are attached, of 1,644."
+  },
+  {
+    "kind": "more_parents",
+    "target": "AWS::Lambda::ResourcePolicy:ResourceArn",
+    "value": [
+      "AWS::Lambda::Version",
+      "AWS::Lambda::Alias"
+    ],
+    "why": "The IAM Service Reference does not name them for the call, and the pattern of the input is not reliable.",
+    "source": "Measured on December 4, 2026: GetResourcePolicy answers for a version and for an alias that have a policy of their own."
+  },
+  {
+    "kind": "not_saved",
+    "target": "lambda:GetFunction",
+    "value": [
+      "Code.Location"
+    ],
+    "why": "The value is a link that is made anew for each call, which the API model does not say in a form that a rule can read.",
+    "source": "The API model of lambda, in gen/inputs.lock: the description of FunctionCodeLocation.Location."
+  },
+  {
+    "kind": "not_saved",
+    "target": "lambda:GetLayerVersion",
+    "value": [
+      "Content.Location"
+    ],
+    "why": "The value is a link that is made anew for each call, which the API model does not say in a form that a rule can read.",
+    "source": "The API model of lambda, in gen/inputs.lock: the description of LayerVersionContentOutput.Location."
+  },
+  {
+    "kind": "only_items_with",
+    "target": "AWS::RDS::CustomDBEngineVersion",
+    "value": "DBEngineVersionArn",
+    "why": "The call also returns what AWS offers, and none of its filters is about the owner.",
+    "source": "Measured on December 6, 2026: none of the 1,631 versions that AWS offers has the member. That a version of the account has it is not measured; the API model of rds, in gen/inputs.lock, calls it \"The ARN of the custom engine version.\""
+  },
+  {
+    "kind": "owner_in_arn",
+    "target": "AWS::IAM::ManagedPolicy",
+    "value": true,
+    "why": "The item has no member for its owner, and no published file says that the account in its ARN is the owner.",
+    "source": "Measured on December 7, 2026: the account in the ARN is aws for a policy of AWS, and the account number for one of its own."
+  },
+  {
+    "kind": "parent_field",
+    "target": "AWS::EC2::SecurityGroupVpcAssociation",
+    "value": "GroupId",
+    "why": "The rule looks for a member named after the parent type, SecurityGroupId, and there is none.",
+    "source": "The API model of ec2, in gen/inputs.lock."
+  },
+  {
+    "kind": "resource_id_field",
+    "target": "AWS::IAM::VirtualMFADevice",
+    "value": "SerialNumber",
+    "why": "The member that holds the ARN is not named like one.",
+    "source": "The API model of iam, in gen/inputs.lock, says of a SerialNumber input: \"For virtual MFA devices, the serial number is the device ARN.\""
+  },
+  {
+    "kind": "resource_id_field",
+    "target": "AWS::Lambda::Version",
+    "value": "FunctionArn",
+    "why": "The item has two ARNs, and by its name neither is that of a version.",
+    "source": "Measured on December 4, 2026: ListVersionsByFunction returns, as FunctionArn, the ARN of the function with the version after it."
+  },
+  {
+    "kind": "same_resource_as",
+    "target": "AWS::Lambda::Permission",
+    "value": "AWS::Lambda::ResourcePolicy",
+    "why": "No published file says it, and the nearest rule, that one type reads all that the other does, is also true of types that are different resources.",
+    "source": "Measured on December 4, 2026: GetPolicy and GetResourcePolicy returned the same policy for a function."
+  },
+  {
+    "kind": "unique_id_field",
+    "target": "AWS::RDS::DBInstance",
+    "value": "DbiResourceId",
+    "why": "The rule looks for a member named after the type, and this one is not.",
+    "source": "The API model of rds, in gen/inputs.lock, calls it a \"Region-unique, immutable identifier\"."
+  },
+  {
+    "kind": "unstable_creation_time",
+    "target": "AWS::S3::Bucket",
+    "value": true,
+    "why": "The API model says it only as prose.",
+    "source": "The API model of s3, in gen/inputs.lock, says of CreationDate: \"This date can change when making changes to your bucket\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::Lambda::ResourcePolicy",
+    "value": [
+      "RevisionId"
+    ],
+    "why": "No published file says that the member belongs to the resource that the policy is on, and changes with it.",
+    "source": "Measured on December 4, 2026: the RevisionId of the policy of an alias equals that of the alias, before and after a change of the alias."
+  }
+]

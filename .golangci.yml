@@ -8,6 +8,12 @@
 # directive that names no linter or gives no reason.
 version: "2"
 
+run:
+  # The tag of the tests that need AWS's real files, so that they are linted too. The
+  # Makefile, at its target `generated`, says what the tag is for.
+  build-tags:
+    - inputs
+
 linters:
   default: none
   enable:
@@ -159,6 +165,10 @@ linters:
       # a test returns no error to a caller, so wrapcheck has nothing to protect.
       - path: _test\.go$
         linters: [gocyclo, gocognit, funlen, wrapcheck]
+      # These read files whose members have the names that AWS gave them, and the hints,
+      # whose members the design names in lower case.
+      - path: ^gen/(smithy|published|hints)/
+        linters: [tagliatelle]
 
 issues:
   # Show every finding at once. By default golangci-lint shows one finding per line

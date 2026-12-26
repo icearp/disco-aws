@@ -1,0 +1,469 @@
+[
+  {
+    "Type": "AWS::IAM::Group",
+    "List": {
+      "Service": "iam",
+      "Operation": "ListGroups",
+      "Action": "iam:ListGroups",
+      "Items": [
+        "Groups"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "iam",
+        "Operation": "GetGroup",
+        "Action": "iam:GetGroup",
+        "Inputs": {
+          "GroupName": {
+            "From": "Item",
+            "Path": "GroupName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "ListGroupPolicies",
+        "Action": "iam:ListGroupPolicies",
+        "Inputs": {
+          "GroupName": {
+            "From": "Item",
+            "Path": "GroupName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "GetGroupPolicy",
+        "Action": "iam:GetGroupPolicy",
+        "Inputs": {
+          "GroupName": {
+            "From": "Item",
+            "Path": "GroupName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          },
+          "PolicyName": {
+            "From": "Read",
+            "Operation": "ListGroupPolicies",
+            "Items": "PolicyNames"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "ListAttachedGroupPolicies",
+        "Action": "iam:ListAttachedGroupPolicies",
+        "Inputs": {
+          "GroupName": {
+            "From": "Item",
+            "Path": "GroupName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Name": {
+      "Path": "GroupName"
+    },
+    "UniqueId": "GroupId",
+    "CreatedTime": "CreateDate",
+    "Global": true
+  },
+  {
+    "Type": "AWS::IAM::InstanceProfile",
+    "List": {
+      "Service": "iam",
+      "Operation": "ListInstanceProfiles",
+      "Action": "iam:ListInstanceProfiles",
+      "Items": [
+        "InstanceProfiles"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "iam",
+        "Operation": "GetInstanceProfile",
+        "Action": "iam:GetInstanceProfile",
+        "Inputs": {
+          "InstanceProfileName": {
+            "From": "Item",
+            "Path": "InstanceProfileName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Tags": "GetInstanceProfile.InstanceProfile.Tags",
+    "Name": {
+      "Path": "InstanceProfileName"
+    },
+    "UniqueId": "InstanceProfileId",
+    "CreatedTime": "CreateDate",
+    "Global": true
+  },
+  {
+    "Type": "AWS::IAM::ManagedPolicy",
+    "List": {
+      "Service": "iam",
+      "Operation": "ListPolicies",
+      "Action": "iam:ListPolicies",
+      "Inputs": {
+        "OnlyAttached": {
+          "From": "EachSet",
+          "Values": [
+            null,
+            true
+          ]
+        },
+        "Scope": {
+          "From": "EachSet",
+          "Values": [
+            "Local",
+            "AWS"
+          ]
+        }
+      },
+      "Items": [
+        "Policies"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "iam",
+        "Operation": "GetPolicy",
+        "Action": "iam:GetPolicy",
+        "Inputs": {
+          "PolicyArn": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "ListEntitiesForPolicy",
+        "Action": "iam:ListEntitiesForPolicy",
+        "Inputs": {
+          "PolicyArn": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "GetPolicyVersion",
+        "Action": "iam:GetPolicyVersion",
+        "Inputs": {
+          "PolicyArn": {
+            "From": "ResourceId"
+          },
+          "VersionId": {
+            "From": "Item",
+            "Path": "DefaultVersionId",
+            "Pattern": "^v[1-9][0-9]*(\\.[A-Za-z0-9-]*)?$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Tags": "GetPolicy.Policy.Tags",
+    "Name": {
+      "Path": "PolicyName"
+    },
+    "UniqueId": "PolicyId",
+    "CreatedTime": "CreateDate",
+    "OwnerInArn": true,
+    "Global": true
+  },
+  {
+    "Type": "AWS::IAM::OIDCProvider",
+    "List": {
+      "Service": "iam",
+      "Operation": "ListOpenIDConnectProviders",
+      "Action": "iam:ListOpenIDConnectProviders",
+      "Items": [
+        "OpenIDConnectProviderList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "iam",
+        "Operation": "GetOpenIDConnectProvider",
+        "Action": "iam:GetOpenIDConnectProvider",
+        "Inputs": {
+          "OpenIDConnectProviderArn": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Tags": "GetOpenIDConnectProvider.Tags",
+    "Name": {
+      "Tag": "Name"
+    },
+    "CreatedTime": "GetOpenIDConnectProvider.CreateDate",
+    "Global": true
+  },
+  {
+    "Type": "AWS::IAM::Role",
+    "List": {
+      "Service": "iam",
+      "Operation": "ListRoles",
+      "Action": "iam:ListRoles",
+      "Items": [
+        "Roles"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "iam",
+        "Operation": "GetRole",
+        "Action": "iam:GetRole",
+        "Inputs": {
+          "RoleName": {
+            "From": "Item",
+            "Path": "RoleName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "ListAttachedRolePolicies",
+        "Action": "iam:ListAttachedRolePolicies",
+        "Inputs": {
+          "RoleName": {
+            "From": "Item",
+            "Path": "RoleName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "ListRolePolicies",
+        "Action": "iam:ListRolePolicies",
+        "Inputs": {
+          "RoleName": {
+            "From": "Item",
+            "Path": "RoleName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "GetRolePolicy",
+        "Action": "iam:GetRolePolicy",
+        "Inputs": {
+          "PolicyName": {
+            "From": "Read",
+            "Operation": "ListRolePolicies",
+            "Items": "PolicyNames"
+          },
+          "RoleName": {
+            "From": "Item",
+            "Path": "RoleName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Tags": "GetRole.Role.Tags",
+    "Name": {
+      "Path": "RoleName"
+    },
+    "UniqueId": "RoleId",
+    "CreatedTime": "CreateDate",
+    "Global": true
+  },
+  {
+    "Type": "AWS::IAM::SAMLProvider",
+    "List": {
+      "Service": "iam",
+      "Operation": "ListSAMLProviders",
+      "Action": "iam:ListSAMLProviders",
+      "Items": [
+        "SAMLProviderList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "iam",
+        "Operation": "GetSAMLProvider",
+        "Action": "iam:GetSAMLProvider",
+        "Inputs": {
+          "SAMLProviderArn": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Tags": "GetSAMLProvider.Tags",
+    "Name": {
+      "Tag": "Name"
+    },
+    "CreatedTime": "CreateDate",
+    "Global": true
+  },
+  {
+    "Type": "AWS::IAM::ServerCertificate",
+    "List": {
+      "Service": "iam",
+      "Operation": "ListServerCertificates",
+      "Action": "iam:ListServerCertificates",
+      "Items": [
+        "ServerCertificateMetadataList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "iam",
+        "Operation": "GetServerCertificate",
+        "Action": "iam:GetServerCertificate",
+        "Inputs": {
+          "ServerCertificateName": {
+            "From": "Item",
+            "Path": "ServerCertificateName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Tags": "GetServerCertificate.ServerCertificate.Tags",
+    "Name": {
+      "Path": "ServerCertificateName"
+    },
+    "UniqueId": "ServerCertificateId",
+    "Global": true
+  },
+  {
+    "Type": "AWS::IAM::User",
+    "List": {
+      "Service": "iam",
+      "Operation": "ListUsers",
+      "Action": "iam:ListUsers",
+      "Items": [
+        "Users"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "iam",
+        "Operation": "ListGroupsForUser",
+        "Action": "iam:ListGroupsForUser",
+        "Inputs": {
+          "UserName": {
+            "From": "Item",
+            "Path": "UserName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "ListAttachedUserPolicies",
+        "Action": "iam:ListAttachedUserPolicies",
+        "Inputs": {
+          "UserName": {
+            "From": "Item",
+            "Path": "UserName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "ListUserPolicies",
+        "Action": "iam:ListUserPolicies",
+        "Inputs": {
+          "UserName": {
+            "From": "Item",
+            "Path": "UserName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "GetUserPolicy",
+        "Action": "iam:GetUserPolicy",
+        "Inputs": {
+          "PolicyName": {
+            "From": "Read",
+            "Operation": "ListUserPolicies",
+            "Items": "PolicyNames"
+          },
+          "UserName": {
+            "From": "Item",
+            "Path": "UserName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "Arn"
+    },
+    "Tags": "Tags",
+    "Name": {
+      "Path": "UserName"
+    },
+    "UniqueId": "UserId",
+    "CreatedTime": "CreateDate",
+    "Global": true
+  },
+  {
+    "Type": "AWS::IAM::VirtualMFADevice",
+    "List": {
+      "Service": "iam",
+      "Operation": "ListVirtualMFADevices",
+      "Action": "iam:ListVirtualMFADevices",
+      "Secret": [
+        "VirtualMFADevices[*].Base32StringSeed",
+        "VirtualMFADevices[*].QRCodePNG"
+      ],
+      "Items": [
+        "VirtualMFADevices"
+      ]
+    },
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "SerialNumber"
+    },
+    "Tags": "Tags",
+    "Name": {
+      "Tag": "Name"
+    },
+    "Global": true
+  }
+]

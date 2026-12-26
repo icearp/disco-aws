@@ -1,0 +1,602 @@
+[
+  {
+    "Type": "AWS::RDS::ClusterSnapshot",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBClusterSnapshots",
+      "Action": "rds:DescribeDBClusterSnapshots",
+      "Items": [
+        "DBClusterSnapshots"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBClusterSnapshotArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Tag": "Name"
+    },
+    "Zones": [
+      "AvailabilityZones"
+    ],
+    "CreatedTime": "SnapshotCreateTime"
+  },
+  {
+    "Type": "AWS::RDS::CustomDBEngineVersion",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBEngineVersions",
+      "Action": "rds:DescribeDBEngineVersions",
+      "Items": [
+        "DBEngineVersions"
+      ],
+      "OnlyWith": "DBEngineVersionArn"
+    },
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBEngineVersionArn"
+    },
+    "Tags": "TagList",
+    "Name": {
+      "Tag": "Name"
+    },
+    "CreatedTime": "CreateTime"
+  },
+  {
+    "Type": "AWS::RDS::DBCluster",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBClusters",
+      "Action": "rds:DescribeDBClusters",
+      "Secret": [
+        "DBClusters[*].PendingModifiedValues.MasterUserPassword"
+      ],
+      "Items": [
+        "DBClusters"
+      ]
+    },
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBClusterArn"
+    },
+    "Tags": "TagList",
+    "Name": {
+      "Tag": "Name"
+    },
+    "Zones": [
+      "AvailabilityZones"
+    ],
+    "UniqueId": "DbClusterResourceId",
+    "CreatedTime": "ClusterCreateTime"
+  },
+  {
+    "Type": "AWS::RDS::DBClusterEndpoint",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBClusterEndpoints",
+      "Action": "rds:DescribeDBClusterEndpoints",
+      "Items": [
+        "DBClusterEndpoints"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBClusterEndpointArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Tag": "Name"
+    }
+  },
+  {
+    "Type": "AWS::RDS::DBClusterParameterGroup",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBClusterParameterGroups",
+      "Action": "rds:DescribeDBClusterParameterGroups",
+      "Items": [
+        "DBClusterParameterGroups"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "DescribeDBClusterParameters",
+        "Action": "rds:DescribeDBClusterParameters",
+        "Inputs": {
+          "DBClusterParameterGroupName": {
+            "From": "Item",
+            "Path": "DBClusterParameterGroupName"
+          }
+        }
+      },
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBClusterParameterGroupArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Path": "DBClusterParameterGroupName"
+    }
+  },
+  {
+    "Type": "AWS::RDS::DBInstance",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBInstances",
+      "Action": "rds:DescribeDBInstances",
+      "Secret": [
+        "DBInstances[*].PendingModifiedValues.MasterUserPassword"
+      ],
+      "Items": [
+        "DBInstances"
+      ]
+    },
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBInstanceArn"
+    },
+    "Tags": "TagList",
+    "Name": {
+      "Tag": "Name"
+    },
+    "Zones": [
+      "AvailabilityZone",
+      "SecondaryAvailabilityZone"
+    ],
+    "UniqueId": "DbiResourceId",
+    "CreatedTime": "InstanceCreateTime"
+  },
+  {
+    "Type": "AWS::RDS::DBParameterGroup",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBParameterGroups",
+      "Action": "rds:DescribeDBParameterGroups",
+      "Items": [
+        "DBParameterGroups"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "DescribeDBParameters",
+        "Action": "rds:DescribeDBParameters",
+        "Inputs": {
+          "DBParameterGroupName": {
+            "From": "Item",
+            "Path": "DBParameterGroupName"
+          }
+        }
+      },
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBParameterGroupArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Path": "DBParameterGroupName"
+    }
+  },
+  {
+    "Type": "AWS::RDS::DBProxy",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBProxies",
+      "Action": "rds:DescribeDBProxies",
+      "Items": [
+        "DBProxies"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBProxyArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Path": "DBProxyName"
+    },
+    "CreatedTime": "CreatedDate"
+  },
+  {
+    "Type": "AWS::RDS::DBProxyEndpoint",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBProxyEndpoints",
+      "Action": "rds:DescribeDBProxyEndpoints",
+      "Items": [
+        "DBProxyEndpoints"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBProxyEndpointArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Path": "DBProxyEndpointName"
+    },
+    "CreatedTime": "CreatedDate"
+  },
+  {
+    "Type": "AWS::RDS::DBProxyTargetGroup",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBProxyTargetGroups",
+      "Action": "rds:DescribeDBProxyTargetGroups",
+      "Inputs": {
+        "DBProxyName": {
+          "From": "Parent",
+          "Type": "AWS::RDS::DBProxy",
+          "Path": "DBProxyName"
+        }
+      },
+      "Secret": [
+        "TargetGroups[*].ConnectionPoolConfig.InitQuery"
+      ],
+      "Items": [
+        "TargetGroups"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "DescribeDBProxyTargets",
+        "Action": "rds:DescribeDBProxyTargets",
+        "Inputs": {
+          "DBProxyName": {
+            "From": "Parent",
+            "Type": "AWS::RDS::DBProxy",
+            "Path": "DBProxyName"
+          },
+          "TargetGroupName": {
+            "From": "Item",
+            "Path": "TargetGroupName",
+            "Pattern": "^[a-zA-Z](?:-?[a-zA-Z0-9]+)*$"
+          }
+        }
+      },
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "TargetGroupArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Tag": "Name"
+    },
+    "CreatedTime": "CreatedDate"
+  },
+  {
+    "Type": "AWS::RDS::DBShardGroup",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBShardGroups",
+      "Action": "rds:DescribeDBShardGroups",
+      "Items": [
+        "DBShardGroups"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBShardGroupArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Tag": "Name"
+    },
+    "UniqueId": "DBShardGroupResourceId"
+  },
+  {
+    "Type": "AWS::RDS::DBSnapshot",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBSnapshots",
+      "Action": "rds:DescribeDBSnapshots",
+      "Items": [
+        "DBSnapshots"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBSnapshotArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Tag": "Name"
+    },
+    "Zones": [
+      "AvailabilityZone",
+      "SnapshotAvailabilityZone"
+    ],
+    "CreatedTime": "SnapshotCreateTime"
+  },
+  {
+    "Type": "AWS::RDS::DBSubnetGroup",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeDBSubnetGroups",
+      "Action": "rds:DescribeDBSubnetGroups",
+      "Items": [
+        "DBSubnetGroups"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "DBSubnetGroupArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Path": "DBSubnetGroupName"
+    }
+  },
+  {
+    "Type": "AWS::RDS::Deployment",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeBlueGreenDeployments",
+      "Action": "rds:DescribeBlueGreenDeployments",
+      "Items": [
+        "BlueGreenDeployments"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Format",
+      "Format": "arn:${Partition}:rds:${Region}:${Account}:deployment:${BlueGreenDeploymentIdentifier}",
+      "Parts": {
+        "BlueGreenDeploymentIdentifier": "BlueGreenDeploymentIdentifier"
+      }
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Path": "BlueGreenDeploymentName"
+    },
+    "CreatedTime": "CreateTime"
+  },
+  {
+    "Type": "AWS::RDS::EventSubscription",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeEventSubscriptions",
+      "Action": "rds:DescribeEventSubscriptions",
+      "Items": [
+        "EventSubscriptionsList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "EventSubscriptionArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Tag": "Name"
+    }
+  },
+  {
+    "Type": "AWS::RDS::GlobalCluster",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeGlobalClusters",
+      "Action": "rds:DescribeGlobalClusters",
+      "Items": [
+        "GlobalClusters"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "GlobalClusterArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Tag": "Name"
+    },
+    "UniqueId": "GlobalClusterResourceId"
+  },
+  {
+    "Type": "AWS::RDS::Integration",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeIntegrations",
+      "Action": "rds:DescribeIntegrations",
+      "Items": [
+        "Integrations"
+      ]
+    },
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "IntegrationArn"
+    },
+    "Tags": "Tags",
+    "Name": {
+      "Path": "IntegrationName"
+    },
+    "CreatedTime": "IntegrationCreateTime"
+  },
+  {
+    "Type": "AWS::RDS::OptionGroup",
+    "List": {
+      "Service": "rds",
+      "Operation": "DescribeOptionGroups",
+      "Action": "rds:DescribeOptionGroups",
+      "Secret": [
+        "OptionGroupsList[*].Options[*].OptionSettings[*].Value"
+      ],
+      "Items": [
+        "OptionGroupsList"
+      ]
+    },
+    "Reads": [
+      {
+        "Service": "rds",
+        "Operation": "ListTagsForResource",
+        "Action": "rds:ListTagsForResource",
+        "Inputs": {
+          "ResourceName": {
+            "From": "ResourceId"
+          }
+        }
+      }
+    ],
+    "ResourceId": {
+      "Rule": "Member",
+      "Path": "OptionGroupArn"
+    },
+    "Tags": "ListTagsForResource.TagList",
+    "Name": {
+      "Path": "OptionGroupName"
+    }
+  }
+]
