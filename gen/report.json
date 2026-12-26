@@ -1559,6 +1559,7 @@
     "more_parents AWS::Lambda::ResourcePolicy:ResourceArn",
     "not_saved lambda:GetFunction",
     "not_saved lambda:GetLayerVersion",
+    "only_items_with AWS::KMS::Alias",
     "only_items_with AWS::RDS::CustomDBEngineVersion",
     "owner_in_arn AWS::IAM::ManagedPolicy",
     "parent_field AWS::EC2::SecurityGroupVpcAssociation",

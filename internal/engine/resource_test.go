@@ -182,7 +182,6 @@ func TestCheck(t *testing.T) {
 		"an ID that is built":       func(p *plan.Plan) { p.ResourceId.Rule = plan.Format },
 		"no items":                  func(p *plan.Plan) { p.List.Items = nil },
 		"more items":                func(p *plan.Plan) { p.List.MoreItems = []string{"Dens"} },
-		"items with a member":       func(p *plan.Plan) { p.List.OnlyWith = "Name" },
 		"items that are the parent": func(p *plan.Plan) { p.List.ParentWhere = map[string]string{"Name": "x"} },
 		"items by ID":               func(p *plan.Plan) { p.List.ById = &plan.ById{} },
 		"an owner":                  func(p *plan.Plan) { p.Owner = "Owner" },

@@ -106,7 +106,7 @@ func Check(p *plan.Plan) error {
 	add(p.ResourceId.Rule != plan.Member, "a ResourceId that is no member of the item")
 	add(len(p.List.Items) == 0, "an answer that is one item")
 	add(len(p.List.MoreItems) > 0, "several lists of items")
-	add(p.List.OnlyWith != "" || len(p.List.ParentWhere) > 0, "items that are left out")
+	add(len(p.List.ParentWhere) > 0, "items that are the parent")
 	add(p.List.ById != nil, "items that are read by ID")
 	add(p.Owner != "", "a member that names the owner")
 	add(len(p.Zones) > 0, "an availability zone")

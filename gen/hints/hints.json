@@ -371,6 +371,13 @@
   },
   {
     "kind": "only_items_with",
+    "target": "AWS::KMS::Alias",
+    "value": "TargetKeyId",
+    "why": "The call also returns the names that AWS reserves for keys of its own, in each Region and before there is such a key.",
+    "source": "Measured on December 26, 2026 in 17 Regions of one account: 182 of 195 aliases have no such member, and each of them has a name that begins with alias/aws/. The other 13 name a key."
+  },
+  {
+    "kind": "only_items_with",
     "target": "AWS::RDS::CustomDBEngineVersion",
     "value": "DBEngineVersionArn",
     "why": "The call also returns what AWS offers, and none of its filters is about the owner.",
