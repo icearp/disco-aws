@@ -17,6 +17,9 @@ import (
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
 	"github.com/aws/aws-sdk-go-v2/service/rds"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
+	"github.com/aws/aws-sdk-go-v2/service/s3control"
 	"github.com/aws/smithy-go/middleware"
 
 	"github.com/icearp/disco-aws/internal/engine"
@@ -31,7 +34,7 @@ import (
 // clients returns a client of the SDK for each service. It is the one thing here that a new
 // service needs.
 func clients() map[string]any {
-	return map[string]any{"iam": iam.NewFromConfig(aws.Config{}), "kms": kms.NewFromConfig(aws.Config{}), "rds": rds.NewFromConfig(aws.Config{})}
+	return map[string]any{"iam": iam.NewFromConfig(aws.Config{}), "kms": kms.NewFromConfig(aws.Config{}), "rds": rds.NewFromConfig(aws.Config{}), "s3": s3.NewFromConfig(aws.Config{}), "s3control": s3control.NewFromConfig(aws.Config{})}
 }
 
 // stub is a generated stub with what a test needs to run it.
@@ -141,7 +144,7 @@ func TestAnswers(t *testing.T) {
 			if hasToken(one.answer) != (token != "") {
 				t.Errorf("the stub gives the next token %q, and it is in the member %q of the answer", next, token)
 			}
-			compare(t, one.name, out, answer.Elem(), token, moreField(one.answer))
+			compare(t, one.name, out, answer.Elem(), pageFields(one.answer)...)
 		})
 	}
 }
@@ -160,7 +163,12 @@ func TestAnswersThatAreCutShort(t *testing.T) {
 			t.Parallel()
 
 			answer := reflect.New(one.answer)
-			answer.Elem().FieldByName(more).SetBool(true)
+			says := answer.Elem().FieldByName(more)
+			if says.Kind() == reflect.Pointer {
+				says.Set(reflect.New(says.Type().Elem()))
+				says = says.Elem()
+			}
+			says.SetBool(true)
 			if _, _, _, err := one.call(t, engine.Object{}, "", answer.Interface()); !errors.Is(err, engine.ErrCutShort) {
 				t.Errorf("the stub gave the error %v, want engine.ErrCutShort", err)
 			}
@@ -170,12 +178,16 @@ func TestAnswersThatAreCutShort(t *testing.T) {
 
 // hasToken reports whether an answer can be one of several pages, by the names of its members.
 func hasToken(answer reflect.Type) bool {
-	for _, name := range []string{"NextToken", "Marker", "NextMarker", "NextContinuationToken"} {
-		if _, has := answer.FieldByName(name); has {
-			return true
-		}
-	}
-	return moreField(answer) != ""
+	return len(pageFields(answer)) > 0
+}
+
+// pageFields returns the names of the members of an answer that are about the page: the token of
+// the next one, the token that the page was asked with, and whether there is more.
+func pageFields(answer reflect.Type) []string {
+	return slices.DeleteFunc([]string{"NextToken", "Marker", "NextMarker", "ContinuationToken", "NextContinuationToken", "IsTruncated", "Truncated"}, func(name string) bool {
+		_, has := answer.FieldByName(name)
+		return !has
+	})
 }
 
 // moreField returns the name of the member of an answer that says that there is more, and empty
@@ -292,6 +304,15 @@ func valueOf(object engine.Object, name string) engine.Value {
 // exported returns the name that the SDK gives to a member of the API model.
 func exported(name string) string { return strings.ToUpper(name[:1]) + name[1:] }
 
+// unions returns one of the kinds of each union that an answer holds, by the interface that the
+// SDK has for it. Go cannot list the types of an interface.
+func unions() map[reflect.Type]any {
+	return map[reflect.Type]any{
+		reflect.TypeFor[s3types.AnalyticsFilter](): &s3types.AnalyticsFilterMemberAnd{},
+		reflect.TypeFor[s3types.MetricsFilter]():   &s3types.MetricsFilterMemberTag{},
+	}
+}
+
 // fill puts a value of its own in every member of an answer. A number that counts up makes
 // each value differ from the others.
 func fill(t *testing.T, to reflect.Value, count *int) {
@@ -332,6 +353,13 @@ func fill(t *testing.T, to reflect.Value, count *int) {
 				fill(t, value, count)
 			}
 		}
+	case reflect.Interface:
+		one, has := unions()[to.Type()]
+		if !has {
+			t.Fatalf("the answer holds a %s, which the test cannot fill: add one of its kinds to unions", to.Type())
+		}
+		to.Set(reflect.ValueOf(one))
+		fill(t, to.Elem().Elem(), count)
 	default:
 		t.Fatalf("the answer holds a %s, which the test cannot fill", to.Type())
 	}
@@ -342,6 +370,16 @@ func fill(t *testing.T, to reflect.Value, count *int) {
 func compare(t *testing.T, path string, got engine.Value, want reflect.Value, leftOut ...string) {
 	t.Helper()
 
+	if want.Kind() == reflect.Interface {
+		_, member, _ := strings.Cut(want.Elem().Elem().Type().Name(), "Member")
+		object, is := got.(engine.Object)
+		if !is || len(object) != 1 {
+			t.Errorf("%s is %v, want the one member %s", path, got, member)
+			return
+		}
+		compare(t, path+"."+member, object[member], want.Elem().Elem().FieldByName("Value"))
+		return
+	}
 	want = reflect.Indirect(want)
 	if want.Kind() == reflect.Struct && want.Type() != reflect.TypeFor[time.Time]() {
 		compareMembers(t, path, got, want, leftOut...)

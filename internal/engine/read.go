@@ -23,6 +23,9 @@ type reading struct {
 	item     Object
 	read     Object // the answer of each read, by its operation
 	unread   []plugin.Unread
+
+	// absent are the reads that AWS found nothing for, since the last one that it answered.
+	absent []string
 }
 
 // ask makes one read and keeps its answer. The answers of a read that is made once for each of
@@ -73,12 +76,18 @@ func (r *reading) answer(ctx context.Context, call *plan.Call, inputs Object) (w
 		case Denied:
 			r.note(call.Operation, "AccessDenied")
 		case Gone:
-			r.note(call.Operation, "NotFound")
+			if call.Repeats() {
+				r.note(call.Operation, "NotFound")
+				break
+			}
+			r.absent = append(r.absent, call.Operation)
 		case Fatal:
 			return nil, false, fmt.Errorf("read with %s: %w", call.Operation, err)
 		}
 		return nil, false, nil
 	}
+	// The resource is there, so what AWS did not find before is a setting that it does not have.
+	r.absent = nil
 	return whole, true, nil
 }
 
@@ -152,12 +161,18 @@ func (r *reading) valuesOf(binding plan.Binding) (values []Value, known bool, er
 		if !isObject {
 			return nil, false, fmt.Errorf("%w: the read %s has several answers, and another takes its values from one", ErrPlan, binding.Operation)
 		}
-		listed, err := listAt(object, binding.Items)
-		return listed, err == nil, err
+		values, err = membersAt(object, binding.Items, binding.Path)
+		return values, err == nil, err
+	case plan.FromScanUnit:
+		value, has := r.fromUnit(binding)
+		if !has {
+			err = fmt.Errorf("%w: the scan unit has no %s", ErrPlan, binding.Path)
+		}
+		return []Value{value}, has, err
 	case plan.FromParent:
 		value, has := r.fromParent(binding)
 		return []Value{value}, has, nil
-	case plan.FromParents, plan.FromScanUnit, plan.FromValue, plan.FromEachValue, plan.FromEachSet, plan.FromCall:
+	case plan.FromParents, plan.FromValue, plan.FromEachValue, plan.FromEachSet, plan.FromCall:
 	}
 	return nil, false, fmt.Errorf("%w: a read takes a value from %s", ErrPlan, binding.From)
 }

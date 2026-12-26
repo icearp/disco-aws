@@ -56,6 +56,25 @@ func listAt(object Object, path string) ([]Value, error) {
 	return list, nil
 }
 
+// membersAt returns what each structure of a list in an object holds at a path, or the elements
+// of the list themselves without one.
+func membersAt(object Object, list, path string) ([]Value, error) {
+	values, err := listAt(object, list)
+	if err != nil || path == "" {
+		return values, err
+	}
+	members := make([]Value, 0, len(values))
+	for _, one := range values {
+		structure, isStructure := one.(Object)
+		value, has := valueAt(structure, path)
+		if !isStructure || !has {
+			return nil, fmt.Errorf("%w: an element of %s has no %s", ErrPlan, list, path)
+		}
+		members = append(members, value)
+	}
+	return members, nil
+}
+
 // appendObjects appends the elements of a list of structures in an object.
 func appendObjects(to []Object, object Object, path string) ([]Object, error) {
 	list, err := listAt(object, path)
@@ -109,6 +128,23 @@ func textWhere(object Object, wanted func(name string) bool) (text string, has b
 		}
 	}
 	return "", false
+}
+
+// holdsNothing reports whether a value has no text, number or truth value in it, at any depth.
+func holdsNothing(value Value) bool {
+	switch given := value.(type) {
+	case Object:
+		for _, member := range given {
+			if !holdsNothing(member) {
+				return false
+			}
+		}
+		return true
+	case []Value:
+		return !slices.ContainsFunc(given, func(element Value) bool { return !holdsNothing(element) })
+	default:
+		return false
+	}
 }
 
 // zoneOf returns the one availability zone that an object names at some paths, each of a text or

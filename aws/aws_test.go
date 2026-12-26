@@ -54,9 +54,12 @@ type cloud struct {
 
 // Do answers a request.
 func (c *cloud) Do(request *http.Request) (*http.Response, error) {
-	body, err := io.ReadAll(request.Body)
-	if err != nil {
-		return nil, fmt.Errorf("read the request: %w", err)
+	var body []byte
+	if request.Body != nil {
+		var err error
+		if body, err = io.ReadAll(request.Body); err != nil {
+			return nil, fmt.Errorf("read the request: %w", err)
+		}
 	}
 	name := strings.TrimPrefix(request.URL.Path, "/")
 	if form, err := url.ParseQuery(string(body)); err == nil && form.Has("Action") {
@@ -335,7 +338,8 @@ func TestCollect(t *testing.T) {
 	if !is {
 		t.Fatalf("the first record is a %T, want a resource", records[0])
 	}
-	unread := []plugin.Unread{{Operation: "GetGroup", Code: "NotFound"}, {Operation: "ListAttachedGroupPolicies", Code: "AccessDenied"}}
+	// GetGroup is not among them: a later read was answered, so the group is there.
+	unread := []plugin.Unread{{Operation: "ListAttachedGroupPolicies", Code: "AccessDenied"}}
 	if group.ResourceName != "keepers" || group.UniqueId != "G1" || group.SubAccountId != accountId || !slices.Equal(group.Unread, unread) {
 		t.Errorf("the group is %+v, want keepers with the ID G1, unread %+v", group, unread)
 	}
@@ -415,6 +419,29 @@ func TestCollectChildren(t *testing.T) {
 	child("after a second run that was refused", "us-east-1", nil, false)
 }
 
+// TestCallRegion covers a global type that the endpoint of one Region answers for: neither the
+// scan unit nor the identity names that Region.
+func TestCallRegion(t *testing.T) {
+	t.Parallel()
+
+	c := &cloud{answers: map[string]answer{"GetCallerIdentity": caller(user)}}
+	session, err := open(t, c, nil)
+	if err != nil {
+		t.Fatalf("Open gave the error %v", err)
+	}
+	unit := plugin.Unit{CollectorId: "aws.s3control.multiregionaccesspoint", PartitionId: "aws", SubAccountId: accountId}
+	for record, err := range session.Collect(t.Context(), unit) {
+		if !errors.Is(err, plugin.ErrUnavailable) {
+			t.Errorf("Collect gave %+v and the error %v, want that of the network", record, err)
+		}
+	}
+	if !slices.ContainsFunc(c.asked, func(one string) bool {
+		return strings.HasSuffix(one, " "+accountId+".s3-control.us-west-2.amazonaws.com")
+	}) {
+		t.Errorf("the requests are %q, want one to S3 Control's endpoint of the account in us-west-2", c.asked)
+	}
+}
+
 // TestEveryCollectorHasAPlan runs each collector of the catalog once. A list call that fails
 // proves that the plan was found and its stub was called.
 func TestEveryCollectorHasAPlan(t *testing.T) {
@@ -456,6 +483,9 @@ func TestClassify(t *testing.T) {
 		{coded("UnsupportedOperationException"), engine.NotConfigured, "Internal"},
 		{coded("UnsupportedOperation"), engine.NotConfigured, "Internal"},
 		{coded("NoSuchBucket"), engine.Gone, "Internal"},
+		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
+			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusMethodNotAllowed}}, Err: coded("V1APIsNotAllowed"),
+		}}, engine.NotConfigured, "Internal"},
 		{coded("UnsupportedMediaTypeException"), engine.Fatal, "Internal"},
 		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
 			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusServiceUnavailable}}, Err: coded("NotFoundException"),

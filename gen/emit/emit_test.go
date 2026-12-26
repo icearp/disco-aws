@@ -160,6 +160,28 @@ func TestPages(t *testing.T) {
 	}
 }
 
+// TestUnion covers a member of which AWS sends one of several kinds: the SDK has a Go type for
+// each.
+func TestUnion(t *testing.T) {
+	t.Parallel()
+
+	food := structure("food", member("Meat", text()), member("Fish", structure("fish", member("Size", text()))))
+	food.Union = true
+	files, err := emit.Files(zoo(listCages(nil, nil, member("Food", food))), []plan.Plan{planOf("Cage")})
+	if err != nil {
+		t.Fatalf("Files gave the error %v", err)
+	}
+	shapes := fileOf(t, files, "zoo/shapes.go")
+	for _, want := range []string{
+		"if v.Food != nil {", `out["Food"] = writeFood(v.Food)`, "func writeFood(v types.Food) engine.Value {",
+		"case *types.FoodMemberMeat:", `out["Meat"] = engine.Text[string](&one.Value)`, "case *types.FoodMemberFish:", `out["Fish"] = writeFish(&one.Value)`,
+	} {
+		if !strings.Contains(shapes, want) {
+			t.Errorf("shapes.go does not hold %s:\n%s", want, shapes)
+		}
+	}
+}
+
 // TestRefused covers "A value of the wrong kind is a generator fault" in the same part of the
 // design: what no code can be written for stops the generator.
 func TestRefused(t *testing.T) {
@@ -190,7 +212,7 @@ func TestRefused(t *testing.T) {
 		{"AnUnknownInput", zoo(listCages(nil, nil)), []plan.Plan{filled("Size")}},
 		{"AnInputOfAnotherKind", zoo(listCages([]smithy.Member{member("Sizes", listOf(text()))}, nil)), []plan.Plan{filled("Sizes")}},
 		{"AnInputThatTakesIds", zoo(listCages([]smithy.Member{member("Ids", listOf(text()))}, nil)), []plan.Plan{byId}},
-		{"AUnion", zoo(listCages(nil, nil, member("Food", union))), []plan.Plan{planOf("Cage")}},
+		{"AListOfUnions", zoo(listCages(nil, nil, member("Food", listOf(union)))), []plan.Plan{planOf("Cage")}},
 		{"AnUnknownKind", zoo(listCages(nil, nil, member("Notes", &smithy.Shape{Kind: "document"}))), []plan.Plan{planOf("Cage")}},
 		{"TwoPlansOfOneName", zoo(listCages(nil, nil)), []plan.Plan{planOf("Cage"), planOf("CAGE")}},
 		{"AParentWithoutAPlan", zoo(listCages(nil, nil)), []plan.Plan{child}},

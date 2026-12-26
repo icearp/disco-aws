@@ -289,6 +289,7 @@ func (g *generator) startList(d *draft) {
 		g.checkMembers(d, hints.OnlyItemsWith, members, []string{with})
 		d.List.OnlyWith = with
 	}
+	d.List.EmptyWhen, _ = hints.Lookup[string](g.hints, hints.EmptyWhen, d.Type)
 	if where, has := hints.Lookup[map[string]string](g.hints, hints.ItemIsParent, d.Type); has {
 		g.checkMembers(d, hints.ItemIsParent, members, sortedKeys(where))
 		d.List.ParentWhere = where

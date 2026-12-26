@@ -1525,6 +1525,8 @@
     "child_key AWS::EC2::ClientVpnRoute",
     "child_key AWS::Lambda::EventInvokeConfig",
     "child_key AWS::Lambda::Url",
+    "empty_when AWS::S3::AccessGrant",
+    "empty_when AWS::S3::AccessGrantsLocation",
     "field_for AWS::Lambda::Alias:Qualifier",
     "field_for ec2:DedicatedHostId",
     "field_for ec2:Ipv4PoolEc2Id",

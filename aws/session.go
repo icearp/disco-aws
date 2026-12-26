@@ -156,7 +156,7 @@ func (s *session) Collect(ctx context.Context, unit plugin.Unit) iter.Seq2[plugi
 			yield(nil, fmt.Errorf("%w: %s", errCollector, unit.CollectorId))
 		}
 	}
-	stubs := s.stubsIn(cmp.Or(unit.RegionId, s.config.Region))
+	stubs := s.stubsIn(cmp.Or(one.CallRegion, unit.RegionId, s.config.Region))
 	env := engine.Env{
 		Unit: unit, Classify: classify,
 		Calls:   func(service, operation string) engine.Call { return stubs[service][operation] },

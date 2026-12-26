@@ -234,3 +234,42 @@ func TestZone(t *testing.T) {
 		}
 	}
 }
+
+// TestOneAnswer covers a list call whose whole answer is one resource, and inputs that say where
+// the scan unit is.
+func TestOneAnswer(t *testing.T) {
+	t.Parallel()
+
+	p := inHouses()
+	p.List.Items = nil
+	p.List.Inputs["Account"] = plan.Binding{From: plan.FromScanUnit, Path: "Account"}
+	p.ResourceId = plan.ResourceId{Rule: plan.Derived, Parents: []string{"AWS::Zoo::House"}}
+	s := &service{pages: map[string][]page{"ListCages Account=" + account + " House=north": answer(engine.Object{"Rules": "none"}), "ListCages Account=" + account + " House=south": fails(errGone)}}
+	found, complete, err := children(t, p, true, s)
+	if err != nil || !complete || len(found) != 1 || found[0].ResourceId != "disco:AWS::Zoo::Cage@"+northArn {
+		t.Errorf("Run gave %+v, complete %t and the error %v, want the rules of the house in the north", found, complete, err)
+	}
+	if got := properties(t, found[0]); got["Rules"] != "none" {
+		t.Errorf("the properties are %v, want the answer itself", got)
+	}
+
+	for _, one := range []struct {
+		out  engine.Object
+		want int
+	}{
+		{engine.Object{"Policy": engine.Object{"Now": engine.Object{}, "Then": []engine.Value{engine.Object{}}}}, 0},
+		{engine.Object{"Policy": engine.Object{"Now": engine.Object{}, "Then": []engine.Value{engine.Object{"Text": ""}}}}, 1},
+	} {
+		s.pages["ListCages Account="+account+" House=north"] = answer(one.out)
+		found, complete, err = children(t, p, true, s)
+		if err != nil || !complete || len(found) != one.want {
+			t.Errorf("for the answer %v Run gave %+v, complete %t and the error %v, want %d resources", one.out, found, complete, err, one.want)
+		}
+	}
+
+	p.List.Inputs["Region"] = plan.Binding{From: plan.FromScanUnit, Path: "Region"}
+	_, _, err = scanEnv(t, p, engine.Env{Unit: plugin.Unit{SubAccountId: account}, Calls: s.call, Classify: classify, Parents: func(string) ([]engine.Listed, bool) { return houses(), true }})
+	if !errors.Is(err, engine.ErrPlan) {
+		t.Errorf("a global unit gave the error %v for the input Region, want engine.ErrPlan", err)
+	}
+}

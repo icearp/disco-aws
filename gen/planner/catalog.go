@@ -62,21 +62,31 @@ func (c *catalog) addModel(model *smithy.Model) {
 	}
 }
 
-// allowedBy returns the operations that an IAM action stands for: the one of its own name,
-// or else those that the Service Reference says it allows.
+// allowedBy returns the operations that an IAM action stands for: the one of its own name and
+// its later versions, or else those that the Service Reference says it allows.
 func (c *catalog) allowedBy(action string) []*smithy.Operation {
 	prefix, name, _ := strings.Cut(strings.ToLower(action), ":")
-	if operation, has := c.byPrefix[prefix][name]; has {
-		return []*smithy.Operation{operation}
-	}
+	named, isNamed := c.byPrefix[prefix][name]
 	var found []*smithy.Operation
+	if isNamed {
+		found = append(found, named)
+	}
 	for _, operationName := range c.actions[prefix+":"+name].Operations {
 		operation, has := c.byPrefix[prefix][strings.ToLower(operationName)]
-		if has && !operation.Deprecated {
+		if has && !operation.Deprecated && (!isNamed || c.isVersionOf(prefix, operation, named)) {
 			found = append(found, operation)
 		}
 	}
 	return found
+}
+
+// isVersionOf reports whether an operation is a second version of the one that an action is
+// named after: the two need the same inputs, and no action has the name of the second. Measured
+// on December 26, 2026: S3 answers GetBucketMetadataTableConfiguration with "Use the
+// corresponding V2 GetBucketMetadataConfiguration", and both need the action of the first.
+func (c *catalog) isVersionOf(prefix string, operation, named *smithy.Operation) bool {
+	_, hasAction := c.actions[strings.ToLower(prefix+":"+operation.Name)]
+	return operation != named && !hasAction && slices.Equal(required(operation), required(named))
 }
 
 // allowing returns the IAM actions that allow an operation: the one of its own name, or else

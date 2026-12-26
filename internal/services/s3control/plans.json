@@ -13,7 +13,8 @@
       },
       "Items": [
         "AccessGrantsList"
-      ]
+      ],
+      "EmptyWhen": "AccessGrantsInstanceNotExistsError"
     },
     "Reads": [
       {
@@ -126,7 +127,8 @@
       },
       "Items": [
         "AccessGrantsLocationsList"
-      ]
+      ],
+      "EmptyWhen": "AccessGrantsInstanceNotExistsError"
     },
     "Reads": [
       {

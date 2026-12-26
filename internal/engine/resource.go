@@ -34,6 +34,9 @@ func (r *runner) resource(ctx context.Context, at place, item Object) (plugin.Re
 
 // record builds the record of a resource whose reads are made.
 func (r *reading) record() (plugin.Resource, error) {
+	for _, operation := range r.absent {
+		r.note(operation, "NotFound")
+	}
 	properties := maps.Clone(r.item)
 	for operation, answer := range r.read {
 		if _, has := properties[operation]; has {
@@ -103,19 +106,17 @@ func Check(p *plan.Plan) error {
 		}
 	}
 	add(!slices.Contains([]plan.Rule{plan.Member, plan.Format, plan.Derived}, p.ResourceId.Rule), "a ResourceId with no rule")
-	add(len(p.List.Items) == 0, "an answer that is one item")
 	add(len(p.List.MoreItems) > 0, "several lists of items")
 	add(len(p.List.ParentWhere) > 0, "items that are the parent")
 	add(p.List.ById != nil, "items that are read by ID")
 	add(p.Owner != "", "a member that names the owner")
-	add(p.CallRegion != "", "a Region of its own for the calls")
 	for name, binding := range p.List.Inputs {
-		add(binding.From != plan.FromEachSet && binding.From != plan.FromParent, "a value from "+string(binding.From)+" for "+name+" of the list call")
+		add(!slices.Contains([]plan.Source{plan.FromEachSet, plan.FromParent, plan.FromScanUnit}, binding.From), "a value from "+string(binding.From)+" for "+name+" of the list call")
 	}
 	for _, read := range p.Reads {
 		add(len(read.NotSaved) > 0, "a value of "+read.Operation+" that is not saved")
 		for name, binding := range read.Inputs {
-			known := binding.From == plan.FromResourceId || binding.From == plan.FromParent || binding.From == plan.FromItem && binding.Path != "" || binding.From == plan.FromRead && binding.Path == ""
+			known := slices.Contains([]plan.Source{plan.FromResourceId, plan.FromParent, plan.FromScanUnit, plan.FromRead}, binding.From) || binding.From == plan.FromItem && binding.Path != ""
 			add(!known, "a value from "+string(binding.From)+" for "+name+" of "+read.Operation)
 		}
 	}

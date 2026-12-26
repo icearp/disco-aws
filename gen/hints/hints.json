@@ -87,6 +87,20 @@
     "source": "Measured on December 4, 2026: the FunctionArn of a URL on an alias has the alias after it."
   },
   {
+    "kind": "empty_when",
+    "target": "AWS::S3::AccessGrant",
+    "value": "AccessGrantsInstanceNotExistsError",
+    "why": "A Region where S3 Access Grants was never set up has no instance, and the call answers with an error instead of an empty list.",
+    "source": "Measured on December 26, 2026 in two Regions of an account without an instance: status 404 with this code. The API model of s3control, in gen/inputs.lock, declares no error for the call."
+  },
+  {
+    "kind": "empty_when",
+    "target": "AWS::S3::AccessGrantsLocation",
+    "value": "AccessGrantsInstanceNotExistsError",
+    "why": "A Region where S3 Access Grants was never set up has no instance, and the call answers with an error instead of an empty list.",
+    "source": "Measured on December 26, 2026 in two Regions of an account without an instance: status 404 with this code. The API model of s3control, in gen/inputs.lock, declares no error for the call."
+  },
+  {
     "kind": "field_for",
     "target": "AWS::Lambda::Alias:Qualifier",
     "value": "Name",

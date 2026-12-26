@@ -40,7 +40,7 @@ func main() {
 // repository returns this repository, by the folder that is its root. Without an HTTP client it
 // reads the inputs that are there and fetches none.
 func repository(root string) project {
-	return project{root: root, services: scope(), written: []string{"iam", "kms", "rds"}}
+	return project{root: root, services: scope(), written: []string{"iam", "kms", "rds", "s3", "s3control"}}
 }
 
 // scope returns the services whose resource types are planned. The project owner chooses
