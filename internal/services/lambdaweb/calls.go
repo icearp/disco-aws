@@ -13,7 +13,9 @@ import (
 func callGetResourcePolicy(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, _ string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
-		request := &sdk.GetResourcePolicyInput{}
+		request := &sdk.GetResourcePolicyInput{
+			ResourceArn: in.Text("resourceArn"),
+		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
 		}

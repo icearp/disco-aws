@@ -35,7 +35,7 @@
       "Rule": "Member",
       "Path": "imageArn"
     },
-    "Tags": "ListTags.Tags",
+    "Tags": "GetMicrovmImage.tags",
     "Name": {
       "Tag": "Name"
     }

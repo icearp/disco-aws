@@ -328,6 +328,12 @@ func TestValuesOfACall(t *testing.T) {
 	if err != nil || !complete || len(found) != 2 || properties(t, found[1])["GetCage"] == nil || found[0].ParentResourceId != "" {
 		t.Errorf("Run gave %+v, complete %t and the error %v, want two cages, each with its read and no parent", found, complete, err)
 	}
+	found, complete, err = got(map[string][]page{
+		"ListKinds": kinds, "ListCages Kind=cat": fails(errDenied), "ListCages Kind=owl": answer(listed(maya())), "ListCages Kind=bat": answer(listed()), "GetCage Name=maya OfKind=owl": answer(engine.Object{}),
+	})
+	if len(found) != 1 || complete || !errors.Is(err, plugin.ErrAccessDenied) {
+		t.Errorf("Run gave %+v, complete %t and the error %v where it may not list one kind, want the cage of another and plugin.ErrAccessDenied", found, complete, err)
+	}
 	for name, one := range map[string]struct {
 		pages []page
 		want  error

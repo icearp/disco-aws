@@ -59,8 +59,8 @@ type Env struct {
 
 // Run lists the resources of a plan's type in one scan unit, and yields a record for each. It
 // makes one call at a time. It yields a [plugin.Complete] last, and only when every list call
-// returned its last page, or said that there is nothing to list, or that its parent is gone or
-// has nothing of the kind, and the parents are all there are. An error is the last thing it yields.
+// returned its last page, or said that there is nothing to list, or that the one parent or item
+// that it is about is gone or has nothing of the kind, and the parents are all there are. An error is the last thing it yields.
 func Run(ctx context.Context, p *plan.Plan, env Env) iter.Seq2[plugin.Record, error] {
 	return func(yield func(plugin.Record, error) bool) {
 		r := &runner{plan: p, env: env}

@@ -38,7 +38,6 @@ func (g *generator) planReads(d *draft, only []string) {
 	for _, operation := range waiting {
 		g.missInputs(d, operation)
 	}
-	ownReadLast(d)
 }
 
 // missInputs notes a miss for a read that has required inputs with nothing to fill them.
@@ -203,6 +202,7 @@ func (g *generator) places(d *draft) []place {
 func (g *generator) planFacts(d *draft) {
 	places := g.places(d)
 	g.planTags(d, places)
+	ownReadLast(d)
 	d.Name = nameOf(d)
 	d.Zones = slices.Sorted(slices.Values(zonePaths(d.item, "", nil)))
 	for _, at := range places {

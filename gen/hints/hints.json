@@ -18,7 +18,7 @@
     "target": "lambda:GetFunctionScalingConfig",
     "value": "CapacityProviderConfig",
     "why": "Lambda refuses the call as if a permission were missing for a function that no capacity provider runs, so its answer cannot tell the two apart, and the listed item can.",
-    "source": "Measured on December 26, 2026 on a published version without a capacity provider: AccessDeniedException with the text \"The function provided by the arn does not contain a capacity provider configuration\"."
+    "source": "Measured on December 26, 2026 on a published version without a capacity provider: AccessDeniedException with the text \"The function provided by the arn does not contain a capacity provider configuration\". Not verified: that the listed item of a function with one has the member. The API model says so."
   },
   {
     "kind": "belongs_to",
