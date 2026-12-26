@@ -9,10 +9,11 @@
 version: "2"
 
 run:
-  # The tag of the tests that need AWS's real files, so that they are linted too. The
-  # Makefile, at its target `generated`, says what the tag is for.
+  # The tags of the tests that need AWS's real files, and a real account, so that they are linted
+  # too. The Makefile, at its targets `generated` and `sandbox`, says what the tags are for.
   build-tags:
     - inputs
+    - sandbox
 
 linters:
   default: none

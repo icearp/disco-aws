@@ -412,6 +412,27 @@
     "source": "Measured on December 26, 2026: both endpoints of a new Aurora cluster have the members DBClusterIdentifier, Endpoint, EndpointType and Status, and no other. A custom endpoint of the same cluster has an ARN too."
   },
   {
+    "kind": "ordered",
+    "target": "AWS::Lambda::Function",
+    "value": [
+      "ImageConfigResponse.ImageConfig.Command",
+      "ImageConfigResponse.ImageConfig.EntryPoint",
+      "Layers"
+    ],
+    "why": "No published file says that the order of a list is content.",
+    "source": "https://docs.aws.amazon.com/lambda/latest/dg/adding-layers.html says that the order of the layers is the order in which Lambda merges their content. Command and EntryPoint are the parts of a command line. Read on December 26, 2026."
+  },
+  {
+    "kind": "ordered",
+    "target": "AWS::S3::Bucket",
+    "value": [
+      "CORSRules",
+      "RoutingRules"
+    ],
+    "why": "No published file says that the order of a list is content.",
+    "source": "https://docs.aws.amazon.com/AmazonS3/latest/userguide/testing-cors.html says that S3 uses the first CORS rule that matches. For the routing rules of a website this is inferred, because two rules can match one request. Read on December 26, 2026."
+  },
+  {
     "kind": "owner_in_arn",
     "target": "AWS::IAM::ManagedPolicy",
     "value": true,
@@ -469,11 +490,99 @@
   },
   {
     "kind": "volatile",
+    "target": "AWS::EC2::CapacityManagerDataExport",
+    "value": [
+      "LatestDeliveryS3LocationUri",
+      "LatestDeliveryTime"
+    ],
+    "why": "No published file says that the members change with each delivery.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of them: \"The S3 URI of the most recently delivered export file\" and \"The timestamp when the most recent export was delivered to S3\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::EC2::CapacityReservation",
+    "value": [
+      "AvailableInstanceCount",
+      "CapacityAllocations"
+    ],
+    "why": "No published file says that the members change with the instances that run in the reservation.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of them: \"The remaining capacity\" and \"Information about instance capacity usage\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::EC2::IPAM",
+    "value": [
+      "ResourceDiscoveryAssociationCount",
+      "ScopeCount"
+    ],
+    "why": "No published file says that the members count other resources.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of them: \"The IPAM's resource discovery association count\" and \"The number of scopes in the IPAM\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::EC2::IPAMScope",
+    "value": [
+      "PoolCount"
+    ],
+    "why": "No published file says that the member counts other resources.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The number of pools in the scope\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::EC2::IPv4Pool",
+    "value": [
+      "PoolAddressRanges[*].AvailableAddressCount",
+      "TotalAvailableAddressCount"
+    ],
+    "why": "No published file says that the member changes with the addresses that are taken from the pool.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The total number of available addresses\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::EC2::Subnet",
+    "value": [
+      "AvailableIpAddressCount"
+    ],
+    "why": "No published file says that the member changes with what is placed in the subnet.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The number of unused private IPv4 addresses in the subnet\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::Lambda::EventSourceMapping",
+    "value": [
+      "LastProcessingResult"
+    ],
+    "why": "No published file says that the member changes with each event that is processed.",
+    "source": "The API model of lambda, in gen/inputs.lock, says of it: \"The result of the event source mapping's last processing attempt\"."
+  },
+  {
+    "kind": "volatile",
     "target": "AWS::Lambda::ResourcePolicy",
     "value": [
       "RevisionId"
     ],
     "why": "No published file says that the member belongs to the resource that the policy is on, and changes with it.",
     "source": "Measured on December 4, 2026: the RevisionId of the policy of an alias equals that of the alias, before and after a change of the alias."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::RDS::DBCluster",
+    "value": [
+      "BacktrackConsumedChangeRecords",
+      "EarliestBacktrackTime",
+      "EarliestRestorableTime",
+      "LatestRestorableTime"
+    ],
+    "why": "No published file says that the members move with time.",
+    "source": "Measured on December 26, 2026: both restorable times had moved in the second of two scans that were a few minutes apart. The two members of backtracking are from the API model of rds, in gen/inputs.lock: \"The number of change records stored for Backtrack\" and \"The earliest time to which a DB cluster can be backtracked\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::RDS::DBInstance",
+    "value": [
+      "LatestRestorableTime"
+    ],
+    "why": "No published file says that the member moves with time.",
+    "source": "The API model of rds, in gen/inputs.lock, says of it: \"The latest time to which a database in this DB instance can be restored with point-in-time restore\"."
   }
 ]

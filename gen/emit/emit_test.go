@@ -68,7 +68,9 @@ func TestFiles(t *testing.T) {
 	t.Parallel()
 
 	kinds := &smithy.Shape{Name: "kind", Kind: smithy.String, Enum: []string{"big", "small"}}
-	files, err := emit.Files(zoo(listCages(nil, nil, member("Kinds", listOf(kinds)))), []plan.Plan{planOf("Cage")})
+	cage := planOf("Cage")
+	cage.Volatile, cage.Ordered = []string{"Weather"}, []string{"Kinds"}
+	files, err := emit.Files(zoo(listCages(nil, nil, member("Kinds", listOf(kinds)))), []plan.Plan{cage})
 	if err != nil {
 		t.Fatalf("Files gave the error %v", err)
 	}
@@ -88,6 +90,11 @@ func TestFiles(t *testing.T) {
 	} {
 		if text := fileOf(t, files, name); !strings.Contains(text, want) {
 			t.Errorf("%s does not hold %s:\n%s", name, want, text)
+		}
+	}
+	for _, want := range []string{"Volatile: []string{ \"Weather\", }", "Ordered: []string{ \"Kinds\", }"} {
+		if text := strings.Join(strings.Fields(fileOf(t, files, "services.go")), " "); !strings.Contains(text, want) {
+			t.Errorf("services.go does not hold %s:\n%s", want, text)
 		}
 	}
 	const types = `"github.com/aws/aws-sdk-go-v2/service/zoo/types"`
@@ -241,7 +248,7 @@ func TestCatalog(t *testing.T) {
 	cage := planOf("Cage")
 	cage.Global, cage.UniqueId, cage.CreatedTime = true, "Serial", "Made"
 	cage.MoreActions = []string{"zoo:Decrypt"}
-	cage.Volatile = []string{"GetLock.Count", "Room.Size"}
+	cage.Volatile, cage.Ordered = []string{"GetLock.Count", "Room.Size"}, []string{"GetLock.Code", "Room.Doors"}
 	cage.List.Secret = []string{"Cages[*].Room.Food.*", "Owner"}
 	cage.Reads = []plan.Call{{
 		Service: "zoo", Operation: "GetLock", Action: "zoo:GetLock", Secret: []string{"Code", "Link.Size"}, NotSaved: []string{"Link"},
@@ -281,6 +288,7 @@ func TestCatalog(t *testing.T) {
 		{"the cage's permissions", gotCage.Permissions, []string{"zoo:Decrypt", "zoo:GetLock", "zoo:ListCages"}},
 		{"the cage's fields", gotCage.Fields, []string{"Arn", "GetLock[*].Code", "GetLock[*].Count", "Room.Doors[*]", "Room.Food", "Room.Rooms[*]", "Room.Size"}},
 		{"the cage's volatile paths", gotCage.Volatile, []string{"GetLock[*].Count", "Room.Size"}},
+		{"the cage's ordered lists", gotCage.Ordered, []string{"GetLock[*].Code", "Room.Doors"}},
 		{"the cage's secret paths", gotCage.SecretPaths, []string{"GetLock[*].Code", "Room.Food"}},
 		{"the cage's parents", gotCage.Parents, nil},
 		{"the door's parents", gotDoor.Parents, []string{"aws.zoo.cage"}},

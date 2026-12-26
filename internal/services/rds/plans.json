@@ -80,7 +80,13 @@
       "AvailabilityZones"
     ],
     "UniqueId": "DbClusterResourceId",
-    "CreatedTime": "ClusterCreateTime"
+    "CreatedTime": "ClusterCreateTime",
+    "Volatile": [
+      "BacktrackConsumedChangeRecords",
+      "EarliestBacktrackTime",
+      "EarliestRestorableTime",
+      "LatestRestorableTime"
+    ]
   },
   {
     "Type": "AWS::RDS::DBClusterEndpoint",
@@ -182,7 +188,10 @@
       "SecondaryAvailabilityZone"
     ],
     "UniqueId": "DbiResourceId",
-    "CreatedTime": "InstanceCreateTime"
+    "CreatedTime": "InstanceCreateTime",
+    "Volatile": [
+      "LatestRestorableTime"
+    ]
   },
   {
     "Type": "AWS::RDS::DBParameterGroup",

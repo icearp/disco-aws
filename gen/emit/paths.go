@@ -34,14 +34,22 @@ func addPaths(to *plugin.Collector, one plan.Plan, operations map[[2]string]*smi
 		}
 		to.SecretPaths = append(to.SecretPaths, stored(read, read.Secret)...)
 	}
-	for _, volatile := range one.Volatile {
-		first, rest, _ := strings.Cut(volatile, ".")
-		if answer, has := answers[first]; has {
-			volatile = answer + "." + rest
-		}
-		to.Volatile = append(to.Volatile, volatile)
-	}
+	to.Volatile, to.Ordered = inRecord(one.Volatile, answers), inRecord(one.Ordered, answers)
 	to.Fields, to.Volatile, to.SecretPaths = upToMaps(to.Fields), upToMaps(to.Volatile), upToMaps(to.SecretPaths)
+}
+
+// inRecord returns the paths of a plan as paths in the record. Where the path of a plan starts
+// with an operation, answers has the path of what that operation gave.
+func inRecord(paths []string, answers map[string]string) []string {
+	var changed []string
+	for _, path := range paths {
+		first, rest, _ := strings.Cut(path, ".")
+		if answer, has := answers[first]; has {
+			path = answer + "." + rest
+		}
+		changed = append(changed, path)
+	}
+	return changed
 }
 
 // stored returns paths in the answer of a read as paths in the record. It leaves out what the

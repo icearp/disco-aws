@@ -215,7 +215,7 @@ func (g *generator) planFacts(d *draft) {
 		d.CreatedTime = ""
 	}
 	d.UniqueId = g.uniqueId(d)
-	d.Volatile = g.volatile(d)
+	d.Volatile, d.Ordered = g.volatile(d), g.hintedPaths(d, hints.Ordered)
 	d.Owner = like(memberNames(d.item), "OwnerId")
 	g.planOwnerInArn(d)
 	d.Global = slices.Contains(g.global, d.prefix)
@@ -357,26 +357,71 @@ func (g *generator) uniqueId(d *draft) string {
 	return found[0]
 }
 
-// volatile returns the hinted paths that change while the resource stays the same. The list
-// call of a parent's own API model can spell the same member another way, as revisionId for
-// RevisionId, and that spelling is added.
+// volatile returns the paths that change while the resource stays the same: those that hints
+// name, and each member that says when something was last used. The list call of a parent's own
+// API model can spell a hinted member another way, as revisionId for RevisionId, and that
+// spelling is added.
 func (g *generator) volatile(d *draft) []string {
-	paths, _ := hints.Lookup[[]string](g.hints, hints.Volatile, d.Type)
-	for _, path := range paths {
-		start, rest, _ := strings.Cut(path, ".")
-		at := slices.IndexFunc(d.Reads, func(read plan.Call) bool { return read.Operation == start })
-		inRead := at >= 0 && hasPath(g.catalog.in(d.Reads[at].Service, start).Output, rest)
-		if !inRead && !hasPath(d.item, path) {
-			g.fail(fmt.Errorf("%w: the hint %s for %s names %s, which nothing that is read has", ErrHint, hints.Volatile, d.Type, path))
-		}
+	hinted := g.hintedPaths(d, hints.Volatile)
+	paths := slices.Concat(hinted, lastUsed(d.item, "", nil))
+	for _, read := range d.Reads {
+		paths = append(paths, lastUsed(g.catalog.in(read.Service, read.Operation).Output, read.Operation, nil)...)
 	}
-	respelled := map[string]bool{}
 	for _, name := range g.membersUnderParents(d) {
-		if spelled := like(paths, name); spelled != "" && spelled != name {
-			respelled[name] = true
+		if spelled := like(hinted, name); spelled != "" {
+			paths = append(paths, name)
 		}
 	}
-	return append(paths, sortedKeys(respelled)...)
+	return slices.Compact(slices.Sorted(slices.Values(paths)))
+}
+
+// lastUsed returns the paths of the members that say when something was last used, as
+// RoleLastUsed. AWS writes them, and a use is no change of the resource.
+func lastUsed(shape *smithy.Shape, below string, within []*smithy.Shape) []string {
+	if slices.Contains(within, shape) {
+		return nil
+	}
+	within = append(slices.Clone(within), shape)
+	if shape.Kind == smithy.List {
+		return lastUsed(shape.Element, below+"[*]", within)
+	}
+	var paths []string
+	for _, member := range shape.Members {
+		at := join(below, member.Name)
+		if strings.Contains(member.Name, "LastUsed") {
+			paths = append(paths, at)
+			continue
+		}
+		paths = append(paths, lastUsed(member.Shape, at, within)...)
+	}
+	return paths
+}
+
+// hintedPaths returns the paths that a hint gives, each at every place that has it: in the
+// listed item, in the answer of a read, and in a structure of that answer.
+func (g *generator) hintedPaths(d *draft, kind hints.Kind) []string {
+	places := []place{{"", d.item}}
+	for _, read := range d.Reads {
+		answer := g.catalog.in(read.Service, read.Operation).Output
+		places = append(places, place{read.Operation, answer})
+		for _, member := range answer.Members {
+			places = append(places, place{join(read.Operation, member.Name), member.Shape})
+		}
+	}
+	hinted, _ := hints.Lookup[[]string](g.hints, kind, d.Type)
+	var paths []string
+	for _, path := range hinted {
+		before := len(paths)
+		for _, at := range places {
+			if hasPath(at.shape, path) {
+				paths = append(paths, join(at.path, path))
+			}
+		}
+		if len(paths) == before {
+			g.fail(fmt.Errorf("%w: the hint %s for %s names %s, which nothing that is read has", ErrHint, kind, d.Type, path))
+		}
+	}
+	return slices.Sorted(slices.Values(paths))
 }
 
 // membersUnderParents returns the names of the members of the items that the parents' own

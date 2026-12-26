@@ -54,6 +54,8 @@ type Report struct {
 type Paths struct {
 	Volatile []string `json:"Volatile,omitempty"`
 
+	Ordered []string `json:"Ordered,omitempty"`
+
 	// Secret holds the secret paths by the operation whose answer they are in.
 	Secret map[string][]string `json:"Secret,omitempty"`
 }
@@ -132,8 +134,8 @@ func (r *Report) add(d *draft) {
 			secret[call.Operation] = call.Secret
 		}
 	}
-	if len(d.Volatile) > 0 || len(secret) > 0 {
-		r.Paths[d.Type] = Paths{Volatile: d.Volatile, Secret: secret}
+	if len(d.Volatile) > 0 || len(d.Ordered) > 0 || len(secret) > 0 {
+		r.Paths[d.Type] = Paths{Volatile: d.Volatile, Ordered: d.Ordered, Secret: secret}
 	}
 }
 

@@ -46,6 +46,18 @@ test:
 generated:
 	go test -count=1 -tags=inputs ./gen
 
+# Runs disco and this plugin against a real AWS account: it makes resources, scans, changes them
+# and scans again. It takes about two minutes and deletes what it made. Everything it makes is
+# named disco-live-*, but for the scanning role. It needs the AWS CLI and:
+#   DISCO                    the disco program to run
+#   DISCO_LIVE_PROFILE       the profile of an account for tests, with the right to make all that
+#   DISCO_LIVE_SCAN_PROFILE  a profile that assumes DISCO_LIVE_SCAN_ROLE in that account
+#   DISCO_LIVE_SCAN_ROLE     the name of the role to make for the scans. It must not exist yet
+.PHONY: sandbox
+sandbox:
+	CGO_ENABLED=0 go build -trimpath -o bin/disco-aws .
+	DISCO_LIVE_PLUGIN=$(CURDIR)/bin/disco-aws go test -count=1 -timeout=15m -tags=sandbox ./live
+
 # `go run package@version` does not read this module's go.mod. Left alone it can build
 # govulncheck with an older Go than the module requires, and govulncheck then refuses to
 # load the module. GOTOOLCHAIN names the Go that the module itself is built with.
