@@ -48,7 +48,7 @@ func loadConfig(ctx context.Context, profile string) (sdk.Config, error) {
 
 // Descriptor returns what this build can collect.
 func (provider) Descriptor() plugin.Descriptor {
-	catalog := services.Catalog()
+	catalog := append(services.Catalog(), quotaCollectors()...)
 	return plugin.Descriptor{
 		Key: "aws",
 		// What AWS's exports have as ProviderName, the column that FOCUS had before this one, in

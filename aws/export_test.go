@@ -2,8 +2,12 @@ package aws
 
 import (
 	"context"
+	"iter"
+	"time"
 
 	sdk "github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/cloudwatch"
+	"github.com/aws/aws-sdk-go-v2/service/servicequotas"
 	"github.com/icearp/disco/plugin"
 
 	"github.com/icearp/disco-aws/internal/engine"
@@ -35,6 +39,17 @@ func Named(plans map[string]*plan.Plan, byId *plan.ById, listed map[string]engin
 	}
 	return f.named(unit, byId)
 }
+
+// Quotas sends the quotas of a unit, as a list call and a call for a metric answer.
+func Quotas(ctx context.Context, unit plugin.Unit, list servicequotas.ListServiceQuotasAPIClient, measure Measure, now time.Time) iter.Seq2[plugin.Record, error] {
+	return quotaReader{list: list, measure: measure, now: func() time.Time { return now }}.collect(ctx, unit)
+}
+
+// Measure is a call for a metric.
+type Measure func(context.Context, *cloudwatch.GetMetricStatisticsInput, ...func(*cloudwatch.Options)) (*cloudwatch.GetMetricStatisticsOutput, error)
+
+// QuotaServices returns the services whose quotas are collected.
+func QuotaServices() []string { return quotaServices() }
 
 // Policies returns the policy documents that allow some actions.
 func Policies(actions []string) []string { return policies(actions) }
