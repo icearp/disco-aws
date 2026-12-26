@@ -509,8 +509,8 @@ func TestEveryCollectorHasAPlan(t *testing.T) {
 		t.Fatalf("Open gave the error %v", err)
 	}
 	for _, collector := range aws.New().Descriptor().Collectors {
-		if len(collector.Parents) > 0 {
-			continue // It makes no call without a parent. TestCollectChildren has one.
+		if len(collector.Parents) > 0 || len(collector.ResourceTypes) == 0 {
+			continue // It makes no call without a parent, or it is of quotas. Both have tests of their own.
 		}
 		for record, err := range session.Collect(t.Context(), plugin.Unit{CollectorId: collector.CollectorId, SubAccountId: accountId, RegionId: "us-west-2"}) {
 			if !errors.Is(err, plugin.ErrUnavailable) || !strings.Contains(err.Error(), collector.ResourceTypes[0]) {

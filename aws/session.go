@@ -155,8 +155,11 @@ func (s *session) Regions(ctx context.Context, _ plugin.SubAccount) ([]plugin.Re
 	return regions, nil
 }
 
-// Collect runs the plan of a collector in the scope of a scan unit.
+// Collect runs the plan of a collector in the scope of a scan unit, or reads its quotas.
 func (s *session) Collect(ctx context.Context, unit plugin.Unit) iter.Seq2[plugin.Record, error] {
+	if unit.CollectorId == regionQuotas || unit.CollectorId == globalQuotas {
+		return s.collectQuotas(ctx, unit)
+	}
 	one := s.plans[unit.CollectorId]
 	if one == nil {
 		return func(yield func(plugin.Record, error) bool) {
