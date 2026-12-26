@@ -241,7 +241,11 @@
     "Tags": "ListTags.Tags",
     "Name": {
       "Tag": "Name"
-    }
+    },
+    "Volatile": [
+      "GetEventSourceMapping.LastProcessingResult",
+      "LastProcessingResult"
+    ]
   },
   {
     "Type": "AWS::Lambda::Function",

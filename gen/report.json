@@ -263,14 +263,27 @@
     "s3:ListTagsForResource"
   ],
   "Paths": {
-    "AWS::EC2::CapacityReservation": {
+    "AWS::EC2::CapacityManagerDataExport": {
       "Volatile": [
-        "AvailableInstanceCount"
+        "LatestDeliveryS3LocationUri",
+        "LatestDeliveryTime"
       ]
     },
-    "AWS::EC2::Host": {
+    "AWS::EC2::CapacityReservation": {
       "Volatile": [
-        "AvailableCapacity"
+        "AvailableInstanceCount",
+        "CapacityAllocations"
+      ]
+    },
+    "AWS::EC2::IPAM": {
+      "Volatile": [
+        "ResourceDiscoveryAssociationCount",
+        "ScopeCount"
+      ]
+    },
+    "AWS::EC2::IPAMScope": {
+      "Volatile": [
+        "PoolCount"
       ]
     },
     "AWS::EC2::IPv4Pool": {
@@ -340,6 +353,12 @@
         ]
       }
     },
+    "AWS::Lambda::EventSourceMapping": {
+      "Volatile": [
+        "GetEventSourceMapping.LastProcessingResult",
+        "LastProcessingResult"
+      ]
+    },
     "AWS::Lambda::Function": {
       "Ordered": [
         "GetFunction.Configuration.ImageConfigResponse.ImageConfig.Command",
@@ -396,6 +415,8 @@
     },
     "AWS::RDS::DBCluster": {
       "Volatile": [
+        "BacktrackConsumedChangeRecords",
+        "EarliestBacktrackTime",
         "EarliestRestorableTime",
         "LatestRestorableTime"
       ],
@@ -1641,10 +1662,13 @@
     "unique_id_field AWS::EC2::SecurityGroup",
     "unique_id_field AWS::RDS::DBInstance",
     "unstable_creation_time AWS::S3::Bucket",
+    "volatile AWS::EC2::CapacityManagerDataExport",
     "volatile AWS::EC2::CapacityReservation",
-    "volatile AWS::EC2::Host",
+    "volatile AWS::EC2::IPAM",
+    "volatile AWS::EC2::IPAMScope",
     "volatile AWS::EC2::IPv4Pool",
     "volatile AWS::EC2::Subnet",
+    "volatile AWS::Lambda::EventSourceMapping",
     "volatile AWS::Lambda::ResourcePolicy",
     "volatile AWS::RDS::DBCluster",
     "volatile AWS::RDS::DBInstance"

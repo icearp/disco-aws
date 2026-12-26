@@ -53,7 +53,11 @@
       "Tag": "Name"
     },
     "UniqueId": "CapacityManagerDataExportId",
-    "CreatedTime": "CreateTime"
+    "CreatedTime": "CreateTime",
+    "Volatile": [
+      "LatestDeliveryS3LocationUri",
+      "LatestDeliveryTime"
+    ]
   },
   {
     "Type": "AWS::EC2::CapacityReservation",
@@ -83,7 +87,8 @@
     "UniqueId": "CapacityReservationId",
     "CreatedTime": "CreateDate",
     "Volatile": [
-      "AvailableInstanceCount"
+      "AvailableInstanceCount",
+      "CapacityAllocations"
     ],
     "Owner": "OwnerId"
   },
@@ -537,9 +542,6 @@
       "AvailabilityZone"
     ],
     "UniqueId": "HostId",
-    "Volatile": [
-      "AvailableCapacity"
-    ],
     "Owner": "OwnerId"
   },
   {
@@ -565,6 +567,10 @@
       "Tag": "Name"
     },
     "UniqueId": "IpamId",
+    "Volatile": [
+      "ResourceDiscoveryAssociationCount",
+      "ScopeCount"
+    ],
     "Owner": "OwnerId"
   },
   {
@@ -775,6 +781,9 @@
       "Tag": "Name"
     },
     "UniqueId": "IpamScopeId",
+    "Volatile": [
+      "PoolCount"
+    ],
     "Owner": "OwnerId"
   },
   {

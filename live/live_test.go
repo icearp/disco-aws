@@ -22,7 +22,9 @@ import (
 const (
 	region = "us-west-2"
 
-	// settles is how long IAM is given before a change is seen everywhere.
+	// settles is how long AWS is given before a change is seen everywhere. It is a length of time
+	// because there is no state to wait for: IAM answers a call from any of its copies, so one
+	// answer with the change does not say that the next has it.
 	settles = 15 * time.Second
 )
 

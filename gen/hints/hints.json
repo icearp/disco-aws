@@ -490,21 +490,42 @@
   },
   {
     "kind": "volatile",
-    "target": "AWS::EC2::CapacityReservation",
+    "target": "AWS::EC2::CapacityManagerDataExport",
     "value": [
-      "AvailableInstanceCount"
+      "LatestDeliveryS3LocationUri",
+      "LatestDeliveryTime"
     ],
-    "why": "No published file says that the member changes with the instances that run in the reservation.",
-    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The remaining capacity\"."
+    "why": "No published file says that the members change with each delivery.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of them: \"The S3 URI of the most recently delivered export file\" and \"The timestamp when the most recent export was delivered to S3\"."
   },
   {
     "kind": "volatile",
-    "target": "AWS::EC2::Host",
+    "target": "AWS::EC2::CapacityReservation",
     "value": [
-      "AvailableCapacity"
+      "AvailableInstanceCount",
+      "CapacityAllocations"
     ],
-    "why": "No published file says that the member changes with the instances that run on the host.",
-    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"Information about the instances running on the Dedicated Host\"."
+    "why": "No published file says that the members change with the instances that run in the reservation.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of them: \"The remaining capacity\" and \"Information about instance capacity usage\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::EC2::IPAM",
+    "value": [
+      "ResourceDiscoveryAssociationCount",
+      "ScopeCount"
+    ],
+    "why": "No published file says that the members count other resources.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of them: \"The IPAM's resource discovery association count\" and \"The number of scopes in the IPAM\"."
+  },
+  {
+    "kind": "volatile",
+    "target": "AWS::EC2::IPAMScope",
+    "value": [
+      "PoolCount"
+    ],
+    "why": "No published file says that the member counts other resources.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The number of pools in the scope\"."
   },
   {
     "kind": "volatile",
@@ -527,6 +548,15 @@
   },
   {
     "kind": "volatile",
+    "target": "AWS::Lambda::EventSourceMapping",
+    "value": [
+      "LastProcessingResult"
+    ],
+    "why": "No published file says that the member changes with each event that is processed.",
+    "source": "The API model of lambda, in gen/inputs.lock, says of it: \"The result of the event source mapping's last processing attempt\"."
+  },
+  {
+    "kind": "volatile",
     "target": "AWS::Lambda::ResourcePolicy",
     "value": [
       "RevisionId"
@@ -538,11 +568,13 @@
     "kind": "volatile",
     "target": "AWS::RDS::DBCluster",
     "value": [
+      "BacktrackConsumedChangeRecords",
+      "EarliestBacktrackTime",
       "EarliestRestorableTime",
       "LatestRestorableTime"
     ],
     "why": "No published file says that the members move with time.",
-    "source": "Measured on December 26, 2026: both had moved in the second of two scans that were a few minutes apart."
+    "source": "Measured on December 26, 2026: both restorable times had moved in the second of two scans that were a few minutes apart. The two members of backtracking are from the API model of rds, in gen/inputs.lock: \"The number of change records stored for Backtrack\" and \"The earliest time to which a DB cluster can be backtracked\"."
   },
   {
     "kind": "volatile",

@@ -23,6 +23,8 @@ func TestFacts(t *testing.T) {
 	t.Parallel()
 
 	secret := &smithy.Shape{Kind: smithy.String, Sensitive: true}
+	room := structure(text("RoomLastUsed"))
+	room.Members = append(room.Members, of("Inner", room))
 	cases := []struct {
 		name string
 		item []smithy.Member
@@ -67,6 +69,7 @@ func TestFacts(t *testing.T) {
 			name: "WhenItWasLastUsed", item: members(of("LastUsedDate", structure(text("Region"))), text("UsedBy"), listOf("Doors", text("DoorLastUsed"))), get: members(of("Cage", structure(text("CageLastUsed")))),
 			want: plan.Plan{Volatile: []string{"Doors[*].DoorLastUsed", "GetCage.Cage.CageLastUsed", "LastUsedDate"}},
 		},
+		{name: "WhenAThingInsideItselfWasLastUsed", item: members(of("Room", room)), want: plan.Plan{Volatile: []string{"Room.RoomLastUsed"}}},
 		{
 			name: "OrderedLists", item: members(texts("Steps"), texts("Colours")), get: members(texts("Steps")),
 			kind: hints.Ordered, value: []string{"Steps"}, want: plan.Plan{Ordered: []string{"GetCage.Steps", "Steps"}},

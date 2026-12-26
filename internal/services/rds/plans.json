@@ -82,6 +82,8 @@
     "UniqueId": "DbClusterResourceId",
     "CreatedTime": "ClusterCreateTime",
     "Volatile": [
+      "BacktrackConsumedChangeRecords",
+      "EarliestBacktrackTime",
       "EarliestRestorableTime",
       "LatestRestorableTime"
     ]

@@ -68,7 +68,9 @@ func TestFiles(t *testing.T) {
 	t.Parallel()
 
 	kinds := &smithy.Shape{Name: "kind", Kind: smithy.String, Enum: []string{"big", "small"}}
-	files, err := emit.Files(zoo(listCages(nil, nil, member("Kinds", listOf(kinds)))), []plan.Plan{planOf("Cage")})
+	cage := planOf("Cage")
+	cage.Volatile, cage.Ordered = []string{"Weather"}, []string{"Kinds"}
+	files, err := emit.Files(zoo(listCages(nil, nil, member("Kinds", listOf(kinds)))), []plan.Plan{cage})
 	if err != nil {
 		t.Fatalf("Files gave the error %v", err)
 	}
@@ -88,6 +90,11 @@ func TestFiles(t *testing.T) {
 	} {
 		if text := fileOf(t, files, name); !strings.Contains(text, want) {
 			t.Errorf("%s does not hold %s:\n%s", name, want, text)
+		}
+	}
+	for _, want := range []string{"Volatile: []string{ \"Weather\", }", "Ordered: []string{ \"Kinds\", }"} {
+		if text := strings.Join(strings.Fields(fileOf(t, files, "services.go")), " "); !strings.Contains(text, want) {
+			t.Errorf("services.go does not hold %s:\n%s", want, text)
 		}
 	}
 	const types = `"github.com/aws/aws-sdk-go-v2/service/zoo/types"`

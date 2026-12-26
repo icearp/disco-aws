@@ -242,11 +242,18 @@ func (a *account) wantUnread() {
 		Unread       []struct{ Operation, Code string }
 	}
 	a.rows(&users, "resource", "list")
+	denied := 0
 	for _, user := range users {
 		isDenied := len(user.Unread) == 1 && user.Unread[0].Operation == "GetUser" && user.Unread[0].Code == "AccessDenied"
+		if isDenied {
+			denied++
+		}
 		if isDenied != (user.ResourceName == "disco-live-unread") {
 			a.t.Errorf("%s has the unread calls %+v", strings.Replace(user.ResourceName, a.bucket, "disco-live-bucket", 1), user.Unread)
 		}
+	}
+	if denied != 1 {
+		a.t.Errorf("%d resources have one unread call, want disco-live-unread alone", denied)
 	}
 }
 

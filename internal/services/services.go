@@ -125,7 +125,11 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Key",
 				"Tags[*].Value",
 			},
-			SchemaHash: "4ec8df78f091e80cf2f505facb3fd839086041c1acfe416a279d7629e6ef6ca3",
+			Volatile: []string{
+				"LatestDeliveryS3LocationUri",
+				"LatestDeliveryTime",
+			},
+			SchemaHash: "9b1f50e7b2e6ce13fbe68039b5e3eff74109513472edb56a2cd89822049e3227",
 		},
 		{
 			CollectorId:   "aws.ec2.capacityreservation",
@@ -193,8 +197,9 @@ func Catalog() []plugin.Collector {
 			},
 			Volatile: []string{
 				"AvailableInstanceCount",
+				"CapacityAllocations",
 			},
-			SchemaHash: "cb38659a0b193167c6adf8df856b65df9e3a355f88f679810662fcfe33ade14c",
+			SchemaHash: "4437490e82c60ddd6c2e811f6126c63407e8af2201c27bba1d295c2d18f54c9b",
 		},
 		{
 			CollectorId:   "aws.ec2.capacityreservationfleet",
@@ -964,10 +969,7 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Key",
 				"Tags[*].Value",
 			},
-			Volatile: []string{
-				"AvailableCapacity",
-			},
-			SchemaHash: "3015c41bea8bf34d8717e983f592f63dd30067a6d098db069ad6d41a38aa0f68",
+			SchemaHash: "f79d7d01d658bfed97ceaf5a8f698e34e1e921cebfb21761a90b4d66bf80864d",
 		},
 		{
 			CollectorId:   "aws.ec2.instance",
@@ -1305,7 +1307,11 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Value",
 				"Tier",
 			},
-			SchemaHash: "fefc67bfe6bfb3b3fdcbf905670e2be28bd4e917c176a8252f28ab1975879003",
+			Volatile: []string{
+				"ResourceDiscoveryAssociationCount",
+				"ScopeCount",
+			},
+			SchemaHash: "aee085e643fcdf2fd7137e6a068868cdccea18ac0a8d0eb12f190b49dab7b87f",
 		},
 		{
 			CollectorId:   "aws.ec2.ipamallocation",
@@ -1582,7 +1588,10 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Key",
 				"Tags[*].Value",
 			},
-			SchemaHash: "6a8bf191500a7354fcda972264a2a7c241da1e3c421841a6d920183be8c07b89",
+			Volatile: []string{
+				"PoolCount",
+			},
+			SchemaHash: "57d41acebd188030f767a49ce7a377c35efe2ff2dcdc50a608b525914bb72632",
 		},
 		{
 			CollectorId:   "aws.ec2.ipv4pool",
@@ -5779,7 +5788,11 @@ func Catalog() []plugin.Collector {
 				"TumblingWindowInSeconds",
 				"UUID",
 			},
-			SchemaHash: "792c2b7b641d75ba3349f3ad8aaef419c7072f09072ea4f04131d09a09424bec",
+			Volatile: []string{
+				"GetEventSourceMapping.LastProcessingResult",
+				"LastProcessingResult",
+			},
+			SchemaHash: "b4cb902d7754531ff00c1471d1a7be8fe5d426b22ab0b45a207c32e9c44ca7ac",
 		},
 		{
 			CollectorId:   "aws.lambda.function",
@@ -6927,13 +6940,15 @@ func Catalog() []plugin.Collector {
 				"VpcSecurityGroups[*].VpcSecurityGroupId",
 			},
 			Volatile: []string{
+				"BacktrackConsumedChangeRecords",
+				"EarliestBacktrackTime",
 				"EarliestRestorableTime",
 				"LatestRestorableTime",
 			},
 			SecretPaths: []string{
 				"PendingModifiedValues.MasterUserPassword",
 			},
-			SchemaHash: "ed66f4adf546cb3da36d3141c88f6d26ea45a555e4683675e10e127cf14d7a9c",
+			SchemaHash: "661cc902abba9f21c66d4e2f064615b7f26f761013fb76e6b04360c653b2be44",
 		},
 		{
 			CollectorId:   "aws.rds.dbclusterendpoint",
