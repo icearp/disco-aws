@@ -694,4 +694,30 @@ func TestTimeOuts(t *testing.T) {
 	if _, err := aws.Classify("GetCage", &smithyhttp.RequestSendError{Err: context.DeadlineExceeded}); plugin.ErrorCode(err) != "Unavailable" {
 		t.Errorf("a call to a silent network is the error %v, want the code Unavailable", err)
 	}
+	stopped := &smithy.DeserializationError{Err: &awshttp.ResponseTimeoutError{TimeoutDur: time.Minute}}
+	if _, err := aws.Classify("GetCage", stopped); plugin.ErrorCode(err) != "Unavailable" {
+		t.Errorf("an answer that stops in its middle is the error %v, want the code Unavailable", err)
+	}
+}
+
+// TestEveryCallHasALimit covers "Time-outs" under "Operations" in the design: the plugin gives up
+// a call that is never answered. Its limit: it reads the setting and waits for nothing, because
+// the limit is a minute and a connection has no fake clock.
+func TestEveryCallHasALimit(t *testing.T) {
+	home := t.TempDir()
+	write(t, home+"/config", "[profile me]\nregion = us-east-1\n")
+	t.Setenv("AWS_CONFIG_FILE", home+"/config")
+	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", home+"/credentials")
+
+	loaded, err := aws.LoadConfig(t.Context(), "me")
+	if err != nil {
+		t.Fatalf("read the configuration: %v", err)
+	}
+	client, is := loaded.HTTPClient.(*awshttp.BuildableClient)
+	if !is {
+		t.Fatalf("the client is a %T, want the SDK's own, which each service completes", loaded.HTTPClient)
+	}
+	if limit, isSet := client.GetReadTimeout(); !isSet || limit != time.Minute {
+		t.Errorf("a silent call has the limit %s (set: %t), want one minute", limit, isSet)
+	}
 }

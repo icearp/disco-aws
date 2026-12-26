@@ -141,10 +141,11 @@ func codeOf(err error) string {
 	return ""
 }
 
-// unavailable reports whether AWS could not be reached, or had a fault of its own.
+// unavailable reports whether AWS could not be reached, stopped answering or had a fault of its own.
 func unavailable(err error) bool {
 	_, notSent := errors.AsType[*smithyhttp.RequestSendError](err)
-	return notSent || statusOf(err) >= http.StatusInternalServerError
+	_, silent := errors.AsType[*awshttp.ResponseTimeoutError](err)
+	return notSent || silent || statusOf(err) >= http.StatusInternalServerError
 }
 
 // statusOf returns the HTTP status that AWS answered an error with, or zero without an answer.
