@@ -216,7 +216,10 @@
             "From": "Item",
             "Path": "Name"
           }
-        }
+        },
+        "Documents": [
+          "Policy"
+        ]
       },
       {
         "Service": "s3control",
@@ -307,7 +310,11 @@
           "Type": "AWS::S3::MultiRegionAccessPoint",
           "Path": "Name"
         }
-      }
+      },
+      "Documents": [
+        "Policy.Established.Policy",
+        "Policy.Proposed.Policy"
+      ]
     },
     "Reads": [
       {

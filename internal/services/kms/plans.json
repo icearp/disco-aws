@@ -49,7 +49,10 @@
             "From": "Item",
             "Path": "KeyId"
           }
-        }
+        },
+        "Documents": [
+          "Policy"
+        ]
       },
       {
         "Service": "kms",

@@ -127,7 +127,7 @@ func (r *Report) add(d *draft) {
 		r.Idle = append(r.Idle, d.Type)
 	}
 	secret := map[string][]string{}
-	for _, call := range d.calls() {
+	for _, call := range d.Calls() {
 		if len(call.Secret) > 0 {
 			secret[call.Operation] = call.Secret
 		}
@@ -151,7 +151,7 @@ func (d *draft) actions() []string {
 		return nil
 	}
 	actions := slices.Clone(d.MoreActions)
-	for _, call := range d.calls() {
+	for _, call := range d.Calls() {
 		actions = append(actions, call.Action)
 	}
 	return actions

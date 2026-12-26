@@ -6,7 +6,11 @@
 // every value of a map.
 package plan
 
-import "encoding/json/jsontext"
+import (
+	"encoding/json/jsontext"
+	"maps"
+	"slices"
+)
 
 // Plan is how one resource type is listed, read and identified.
 type Plan struct {
@@ -64,6 +68,24 @@ type Plan struct {
 	MoreActions []string `json:"MoreActions,omitempty"`
 }
 
+// Calls returns every call that the plan can make: the list call, those that its inputs need,
+// and the reads.
+func (p *Plan) Calls() []Call {
+	calls := []Call{p.List.Call}
+	for _, name := range slices.Sorted(maps.Keys(p.List.Inputs)) {
+		binding := p.List.Inputs[name]
+		if binding.Call != nil {
+			calls = append(calls, binding.Call.Call)
+		}
+		for _, parent := range binding.Parents {
+			if parent.Call != nil {
+				calls = append(calls, parent.Call.Call)
+			}
+		}
+	}
+	return append(calls, p.Reads...)
+}
+
 // Call is one API operation, and where its inputs come from.
 type Call struct {
 	// Service is the API service: the name of its package in AWS's SDK for Go.
@@ -84,6 +106,21 @@ type Call struct {
 
 	// NotSaved are the paths in the operation's whole answer that are never stored.
 	NotSaved []string `json:"NotSaved,omitempty"`
+
+	// Documents are the paths, in the operation's whole answer, of text that can hold a JSON
+	// document. Where it holds an object, the object is stored in place of the text.
+	Documents []string `json:"Documents,omitempty"`
+}
+
+// Repeats reports whether a read makes one call for each of several values. The answers of
+// such a read are stored as a list.
+func (c *Call) Repeats() bool {
+	for _, binding := range c.Inputs {
+		if binding.From == FromRead || binding.From == FromEachValue {
+			return true
+		}
+	}
+	return false
 }
 
 // List is the call that lists a type.

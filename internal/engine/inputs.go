@@ -1,0 +1,68 @@
+package engine
+
+import (
+	"errors"
+	"fmt"
+	"slices"
+)
+
+// ErrInput is the error of a call whose inputs the stub cannot send: the plan and the stub do
+// not fit each other, which is a fault of the generator.
+var ErrInput = errors.New("the stub cannot send the input")
+
+// Inputs gives a stub the inputs of a call, each as the kind that its request has. A stub
+// asks for every input that a plan can fill, and then for [Inputs.Err].
+type Inputs struct {
+	given Object
+	asked []string
+	errs  []error
+}
+
+// ReadInputs returns the inputs of a call.
+func ReadInputs(given Object) *Inputs { return &Inputs{given: given} }
+
+// Text returns an input that is text, or nil where the call has none of that name.
+func (in *Inputs) Text(name string) *string { return input[string](in, name) }
+
+// Bool returns an input that is a truth value, or false where the call has none of that name.
+// The SDK's requests leave false out, so false and no value are the same call.
+func (in *Inputs) Bool(name string) bool {
+	value := input[bool](in, name)
+	return value != nil && *value
+}
+
+// EnumInput returns an input that is a value of an enumeration, or empty text, which the SDK
+// does not send, where the call has none of that name.
+func EnumInput[T ~string](in *Inputs, name string) T {
+	value := input[string](in, name)
+	if value == nil {
+		return ""
+	}
+	return T(*value)
+}
+
+// Err returns the error of an input of another kind than the request takes, and of one that
+// the stub did not ask for.
+func (in *Inputs) Err() error {
+	for name := range in.given {
+		if !slices.Contains(in.asked, name) {
+			in.errs = append(in.errs, fmt.Errorf("%w %s: it does not know that input", ErrInput, name))
+		}
+	}
+	return errors.Join(in.errs...)
+}
+
+// input returns an input of the kind T, or nil where the call has none of that name.
+func input[T any](in *Inputs, name string) *T {
+	in.asked = append(in.asked, name)
+	given, has := in.given[name]
+	if !has {
+		return nil
+	}
+	value, fits := given.(T)
+	if !fits {
+		in.errs = append(in.errs, fmt.Errorf("%w %s: the plan gives a value of the kind %T, and the request takes a %T", ErrInput, name, given, value))
+		return nil
+	}
+	return &value
+}

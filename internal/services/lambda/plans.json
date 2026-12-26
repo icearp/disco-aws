@@ -403,7 +403,10 @@
           "Type": "AWS::Lambda::LayerVersion",
           "Path": "Version"
         }
-      }
+      },
+      "Documents": [
+        "Policy"
+      ]
     },
     "ResourceId": {
       "Rule": "Derived",
@@ -433,7 +436,10 @@
               "Call": {
                 "Service": "lambdaweb",
                 "Operation": "GetResourcePolicy",
-                "Action": "lambda:GetResourcePolicy"
+                "Action": "lambda:GetResourcePolicy",
+                "Documents": [
+                  "policy"
+                ]
               },
               "Input": "resourceArn"
             },
@@ -445,7 +451,10 @@
             }
           ]
         }
-      }
+      },
+      "Documents": [
+        "Policy"
+      ]
     },
     "ResourceId": {
       "Rule": "Derived",

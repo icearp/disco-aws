@@ -15,6 +15,7 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/icearp/disco-aws/gen/emit"
 	"github.com/icearp/disco-aws/gen/lock"
 	"github.com/icearp/disco-aws/gen/planner"
 	"github.com/icearp/disco-aws/internal/plan"
@@ -24,8 +25,8 @@ var (
 	// errNoRoot is the error of a run that is not in the root of the repository.
 	errNoRoot = errors.New("there is no gen/inputs.lock here. Run the generator from the root of the repository, as \"go run ./gen\"")
 
-	// errStale is the error of a plans file that is no longer generated.
-	errStale = errors.New("a plans file is there that the generator does not write any more. Remove it")
+	// errStale is the error of a file that is no longer generated.
+	errStale = errors.New("a file is there that the generator does not write any more. Remove it")
 )
 
 // The places of the files, below the root of the repository.
@@ -43,6 +44,10 @@ type project struct {
 	root     string
 	client   *http.Client
 	services []planner.Service
+
+	// written are the API services whose Go code is written, by the name of their package in
+	// the SDK. The plans of the others are written without code.
+	written []string
 }
 
 // file is a generated file: its path below the root, with slashes, and its content.
@@ -93,7 +98,10 @@ func (p project) generate(ctx context.Context) ([]file, error) {
 	for service, some := range byService {
 		values[path.Join(plansFolder, service, plansName)] = some
 	}
-	files := make([]file, 0, len(values))
+	files, err := p.code(in, plans)
+	if err != nil {
+		return nil, err
+	}
 	for at, value := range values {
 		text, err := asJSON(value)
 		if err != nil {
@@ -102,6 +110,22 @@ func (p project) generate(ctx context.Context) ([]file, error) {
 		files = append(files, file{path: at, text: text})
 	}
 	slices.SortFunc(files, func(a, b file) int { return strings.Compare(a.path, b.path) })
+	return files, nil
+}
+
+// code returns the Go files of the services whose code is written.
+func (p project) code(in planner.Inputs, plans []plan.Plan) ([]file, error) {
+	carriedOut := slices.DeleteFunc(slices.Clone(plans), func(one plan.Plan) bool {
+		return !slices.Contains(p.written, one.List.Service)
+	})
+	texts, err := emit.Files(in.Models, carriedOut)
+	if err != nil {
+		return nil, fmt.Errorf("write the Go code: %w", err)
+	}
+	files := make([]file, 0, len(texts))
+	for _, one := range texts {
+		files = append(files, file{path: path.Join(plansFolder, one.Path), text: one.Text})
+	}
 	return files, nil
 }
 
@@ -114,12 +138,12 @@ func asJSON(value any) ([]byte, error) {
 	return append(text, '\n'), nil
 }
 
-// stale returns the paths of the plans files that are in the repository and not among the
-// generated ones.
+// stale returns the paths of the files below the folders of the services that are not among
+// the generated ones.
 func (p project) stale(files []file) ([]string, error) {
-	found, err := fs.Glob(os.DirFS(p.root), path.Join(plansFolder, "*", plansName))
+	found, err := fs.Glob(os.DirFS(p.root), path.Join(plansFolder, "*", "*"))
 	if err != nil {
-		return nil, fmt.Errorf("look for plans files: %w", err)
+		return nil, fmt.Errorf("look for generated files: %w", err)
 	}
 	return slices.DeleteFunc(found, func(name string) bool {
 		return slices.ContainsFunc(files, func(one file) bool { return one.path == name })

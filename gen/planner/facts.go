@@ -1,6 +1,7 @@
 package planner
 
 import (
+	"cmp"
 	"fmt"
 	"slices"
 	"strings"
@@ -20,7 +21,7 @@ func (g *generator) planReads(d *draft, only []string) {
 			continue
 		}
 		operation = g.atHome(d, operation)
-		if len(required(operation)) == 0 {
+		if len(required(operation)) == 0 && !g.optionallyNames(d, operation) {
 			d.leaveOut(d.prefix+":"+operation.Name, "takes no identifier")
 			continue
 		}
@@ -35,14 +36,31 @@ func (g *generator) planReads(d *draft, only []string) {
 		})
 	}
 	for _, operation := range waiting {
-		var unbound []string
-		for _, name := range required(operation) {
-			if g.bindRead(d, operation, name) == nil {
-				unbound = append(unbound, name)
-			}
-		}
-		d.miss("read input " + operation.Name + "." + strings.Join(unbound, ", ") + ": no member of that name")
+		g.missInputs(d, operation)
 	}
+}
+
+// missInputs notes a miss for a read that has required inputs with nothing to fill them.
+func (g *generator) missInputs(d *draft, operation *smithy.Operation) {
+	var unbound []string
+	for _, name := range required(operation) {
+		if g.bindRead(d, operation, name) == nil {
+			unbound = append(unbound, name)
+		}
+	}
+	d.miss("read input " + operation.Name + "." + strings.Join(unbound, ", ") + ": no member of that name")
+}
+
+// optionallyNames reports whether a read that requires no input is one of a single resource
+// of the type, and can name it all the same. IAM's GetUser is one: with no name it returns the
+// user who asks.
+func (g *generator) optionallyNames(d *draft, operation *smithy.Operation) bool {
+	if squash(noun(operation)) != squash(ownName(d.Type)) || len(lists(operation)) > 0 {
+		return false
+	}
+	inputs := map[string]plan.Binding{}
+	g.bindOptional(d, operation, inputs)
+	return namesItem(d, inputs)
 }
 
 // planRead adds a read to the plan, and reports whether each of its required inputs could
@@ -180,28 +198,57 @@ func (g *generator) planFacts(d *draft) {
 	}
 }
 
-// planTags finds the resource's own tags. The shape alone is not enough: environment
-// variables are a map of text too. A read's answer comes before the listed item, because
-// IAM's list calls have a member for tags and leave it empty.
+// planTags finds the resource's own tags. A read's answer comes before the listed item, because
+// an item's member for tags can stay empty: the documentation of IAM's list calls says that
+// they return no tags, and no published file says it in a form to be read. So where only the
+// item has the member, the call for the tags alone is planned as well, if there is one.
 func (g *generator) planTags(d *draft, places []place) {
-	var inItem, inRead string
+	inItem, inRead := tagsIn(places)
+	if inRead == "" && inItem != "" {
+		g.planTagCall(d)
+		_, inRead = tagsIn(g.places(d))
+	}
+	d.Tags = cmp.Or(inRead, inItem)
+	if d.Tags == "" && d.schema.Taggable {
+		d.miss("Tags: the schema says that the type has tags, and nothing that is read has them")
+	}
+}
+
+// tagsIn returns the first place in the listed item, and the first in the answer of a read,
+// that has tags. The shape alone is not enough: environment variables are a map of text too.
+func tagsIn(places []place) (inItem, inRead string) {
 	for _, at := range places {
 		if !isTags(at.shape) || !strings.HasPrefix(strings.ToLower(lastName(at.path)), "tag") {
 			continue
 		}
-		if !strings.Contains(at.path, ".") && inItem == "" {
-			inItem = at.path
-		}
-		if strings.Contains(at.path, ".") && inRead == "" {
-			inRead = at.path
+		if strings.Contains(at.path, ".") {
+			inRead = cmp.Or(inRead, at.path)
+		} else {
+			inItem = cmp.Or(inItem, at.path)
 		}
 	}
-	d.Tags = inRead
-	if inRead == "" {
-		d.Tags = inItem
+	return inItem, inRead
+}
+
+// planTagCall plans the type's own call for tags, where it has one. The call is named after the
+// type or after the end of its name: ListMFADeviceTags for a VirtualMFADevice. A call that
+// requires no input lists the tags of everything. One of several, and one whose inputs the
+// resource does not fill, are misses: the item's own tags can be empty with no error.
+func (g *generator) planTagCall(d *draft) {
+	own := slices.DeleteFunc(g.catalog.matching(d.prefix, "list?*tags"), func(o *smithy.Operation) bool {
+		kind := strings.TrimSuffix(squash(noun(o)), "tags")
+		return !strings.HasSuffix(squash(ownName(d.Type)), kind) || len(required(o)) == 0
+	})
+	own = g.withoutDenied(d, own)
+	if len(own) > 1 {
+		d.miss("Tags: " + own[0].Name + " and " + own[1].Name + " can both list the tags of the type")
+		return
 	}
-	if d.Tags == "" && d.schema.Taggable {
-		d.miss("Tags: the schema says that the type has tags, and nothing that is read has them")
+	for _, operation := range own {
+		g.allowByName(d, operation)
+		if !g.planRead(d, operation) {
+			d.miss("Tags: " + operation.Name + " lists the tags of the type, and nothing gives its inputs")
+		}
 	}
 }
 
@@ -394,6 +441,29 @@ func holdsText(shape *smithy.Shape, name string, seen map[*smithy.Shape]bool) bo
 		}
 	}
 	return holdsText(shape.Element, name, seen) || holdsText(shape.Value, name, seen)
+}
+
+// documentPaths returns the paths in an answer of text that can hold a JSON document. The API
+// models of AWS do not mark such text, so the member's name decides: it ends in Policy or in
+// Document. Whether a value holds a document is only known when it is read. The metadata of a
+// SAML provider, for one, is a document of XML.
+func documentPaths(shape *smithy.Shape, at string, within []*smithy.Shape) []string {
+	if slices.Contains(within, shape) {
+		return nil
+	}
+	within = append(slices.Clone(within), shape)
+	var paths []string
+	for _, member := range shape.Members {
+		path := join(at, member.Name)
+		if member.Shape.Kind == smithy.String && member.Shape.Enum == nil && documentName.MatchString(member.Name) {
+			paths = append(paths, path)
+		}
+		paths = append(paths, documentPaths(member.Shape, path, within)...)
+	}
+	if shape.Element != nil {
+		paths = append(paths, documentPaths(shape.Element, at+"[*]", within)...)
+	}
+	return paths
 }
 
 // secretPaths returns the paths in an answer whose shape the API model marks sensitive. It

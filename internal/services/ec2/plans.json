@@ -165,7 +165,10 @@
             "From": "Item",
             "Path": "ClientVpnEndpointId"
           }
-        }
+        },
+        "Documents": [
+          "PolicyDocument"
+        ]
       }
     ],
     "ResourceId": {
@@ -2394,6 +2397,9 @@
       "Service": "ec2",
       "Operation": "DescribeVpcEndpoints",
       "Action": "ec2:DescribeVpcEndpoints",
+      "Documents": [
+        "VpcEndpoints[*].PolicyDocument"
+      ],
       "Items": [
         "VpcEndpoints"
       ]
@@ -2596,7 +2602,10 @@
             "From": "Item",
             "Path": "VerifiedAccessEndpointId"
           }
-        }
+        },
+        "Documents": [
+          "PolicyDocument"
+        ]
       }
     ],
     "ResourceId": {
@@ -2631,7 +2640,10 @@
             "From": "Item",
             "Path": "VerifiedAccessGroupId"
           }
-        }
+        },
+        "Documents": [
+          "PolicyDocument"
+        ]
       }
     ],
     "ResourceId": {
