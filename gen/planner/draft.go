@@ -113,24 +113,6 @@ func (d *draft) waitsFor() []string {
 	return append(d.listedUnder(), d.List.ById.NamedBy...)
 }
 
-// calls returns every call of the plan: the list call, the calls that its inputs take values
-// from, and the reads.
-func (d *draft) calls() []plan.Call {
-	calls := []plan.Call{d.List.Call}
-	for _, name := range sortedKeys(d.List.Inputs) {
-		binding := d.List.Inputs[name]
-		if binding.Call != nil {
-			calls = append(calls, binding.Call.Call)
-		}
-		for _, parent := range binding.Parents {
-			if parent.Call != nil {
-				calls = append(calls, parent.Call.Call)
-			}
-		}
-	}
-	return append(calls, d.Reads...)
-}
-
 // bindings calls a function for each binding of the plan's calls, which may change it.
 func (d *draft) bindings(change func(*plan.Binding)) {
 	inputs := []map[string]plan.Binding{d.List.Inputs}

@@ -18,11 +18,11 @@ import (
 // without the files fails.
 
 // here returns the repository that this package is in.
-func here() project { return project{root: "..", services: scope()} }
+func here() project { return repository("..") }
 
 // TestGeneratedFiles covers "CI proves that nobody edited a generated file" in part 4 of
 // "Provider plugin code structure" in the design: the committed files are the ones that the
-// generator writes, and no other plans file is there.
+// generator writes, and no other file is there.
 func TestGeneratedFiles(t *testing.T) {
 	t.Parallel()
 

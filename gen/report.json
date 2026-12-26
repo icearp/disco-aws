@@ -128,6 +128,7 @@
     "iam:GetRolePolicy",
     "iam:GetSAMLProvider",
     "iam:GetServerCertificate",
+    "iam:GetUser",
     "iam:GetUserPolicy",
     "iam:ListAttachedGroupPolicies",
     "iam:ListAttachedRolePolicies",
@@ -137,6 +138,7 @@
     "iam:ListGroups",
     "iam:ListGroupsForUser",
     "iam:ListInstanceProfiles",
+    "iam:ListMFADeviceTags",
     "iam:ListOpenIDConnectProviders",
     "iam:ListPolicies",
     "iam:ListRolePolicies",
@@ -1741,8 +1743,7 @@
       "ec2:DescribeTags: takes no identifier"
     ],
     "AWS::IAM::User": [
-      "iam:GetLoginProfile: takes no identifier",
-      "iam:GetUser: takes no identifier"
+      "iam:GetLoginProfile: takes no identifier"
     ],
     "AWS::Lambda::EventSourceMapping": [
       "kms:Decrypt: an action of another service"

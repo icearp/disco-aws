@@ -4,6 +4,7 @@
 package smithy
 
 import (
+	"cmp"
 	"encoding/json/jsontext"
 	json "encoding/json/v2"
 	"errors"
@@ -27,6 +28,10 @@ const (
 	String    Kind = "string"
 	Timestamp Kind = "timestamp"
 	Boolean   Kind = "boolean"
+	Integer   Kind = "integer"
+	Long      Kind = "long"
+	Double    Kind = "double"
+	Blob      Kind = "blob"
 )
 
 // Shape is a type of value in an API: an input, an answer or a part of one. Two values
@@ -48,6 +53,9 @@ type Shape struct {
 	// Enum are the values that a String can have, where the model limits them.
 	Enum []string
 
+	// Union says that a Structure is a union: a value has exactly one of the members.
+	Union bool
+
 	// Pattern is the regular expression that the model gives for a String, or empty.
 	Pattern string
 
@@ -60,6 +68,9 @@ type Member struct {
 	Name     string
 	Shape    *Shape
 	Required bool
+
+	// Default says that the model gives a value for a member that is left out.
+	Default bool
 }
 
 // Member returns the member with a name, and reports whether the shape has one.
@@ -86,6 +97,10 @@ type Operation struct {
 	// pages and which member holds them. It is empty otherwise.
 	Items []string
 
+	// TokenInput and TokenOutput are the members that hold the token of a page, where the
+	// model says that the operation answers in pages. They are empty otherwise.
+	TokenInput, TokenOutput string
+
 	// Deprecated says that the model marks the operation as one not to use.
 	Deprecated bool
 }
@@ -98,6 +113,9 @@ type Model struct {
 	// SigningName is the name that a request is signed for. AWS uses it as the prefix of the
 	// service's IAM actions.
 	SigningName string
+
+	// Title is the service's name for a reader, as "AWS Key Management Service".
+	Title string
 
 	// Operations are the operations, in the order of their names.
 	Operations []*Operation
@@ -115,6 +133,7 @@ func Read(service string, text []byte) (*Model, error) {
 	// The service says what holds for the pages of every operation, so it comes first.
 	for _, id := range file.ids("service") {
 		model.SigningName = r.trait(file.Shapes[id], "aws.auth#sigv4").Name
+		model.Title = r.text(file.Shapes[id].Traits["smithy.api#title"])
 		r.pages = r.trait(file.Shapes[id], "smithy.api#paginated")
 	}
 	for _, id := range file.ids("operation") {
@@ -216,8 +235,10 @@ func (m *members) UnmarshalJSONFrom(from *jsontext.Decoder) error {
 
 // traitValue holds the members of the traits that this package reads.
 type traitValue struct {
-	Name  string `json:"name"`
-	Items string `json:"items"`
+	Name        string `json:"name"`
+	Items       string `json:"items"`
+	InputToken  string `json:"inputToken"`
+	OutputToken string `json:"outputToken"`
 }
 
 // reader turns the shapes of a file into Shapes, each once.
@@ -249,13 +270,12 @@ func (r *reader) operation(service, id string) *Operation {
 		Input: r.structure(file.Input.Target), Output: r.structure(file.Output.Target),
 	}
 	if _, paged := file.Traits["smithy.api#paginated"]; paged {
-		items := r.trait(file, "smithy.api#paginated").Items
-		if items == "" {
-			items = r.pages.Items
-		}
-		if items != "" {
+		pages := r.trait(file, "smithy.api#paginated")
+		if items := cmp.Or(pages.Items, r.pages.Items); items != "" {
 			operation.Items = strings.Split(items, ".")
 		}
+		operation.TokenInput = cmp.Or(pages.InputToken, r.pages.InputToken)
+		operation.TokenOutput = cmp.Or(pages.OutputToken, r.pages.OutputToken)
 	}
 	return operation
 }
@@ -282,6 +302,7 @@ func (r *reader) shape(id string) *Shape {
 		return shape
 	}
 	shape.Kind = kindOf(file.Type)
+	shape.Union = file.Type == "union"
 	_, shape.Sensitive = file.Traits["smithy.api#sensitive"]
 	shape.Pattern = r.text(file.Traits["smithy.api#pattern"])
 	if _, has := file.Traits["smithy.api#enum"]; has {
@@ -291,7 +312,7 @@ func (r *reader) shape(id string) *Shape {
 	case Structure:
 		for _, member := range file.Members {
 			_, required := member.Traits["smithy.api#required"]
-			shape.Members = append(shape.Members, Member{Name: member.name, Shape: r.shape(member.Target), Required: required})
+			shape.Members = append(shape.Members, Member{Name: member.name, Shape: r.shape(member.Target), Required: required, Default: hasDefault(member.Traits)})
 		}
 	case List:
 		shape.Element = r.shape(file.Member.Target)
@@ -299,10 +320,18 @@ func (r *reader) shape(id string) *Shape {
 		shape.Key, shape.Value = r.shape(file.Key.Target), r.shape(file.Value.Target)
 	case String:
 		shape.Enum = r.enum(file)
-	case Timestamp, Boolean:
+	case Timestamp, Boolean, Integer, Long, Double, Blob:
 		// They hold no other shape, like every kind that has no name here.
 	}
 	return shape
+}
+
+// hasDefault reports whether the traits of a member give it a value for when it is left out.
+// The trait clientOptional tells a client to act as if they did not.
+func hasDefault(traits map[string]jsontext.Value) bool {
+	value, has := traits["smithy.api#default"]
+	_, optional := traits["smithy.api#clientOptional"]
+	return has && !optional && value.Kind() != 'n'
 }
 
 // enum returns the values of an enumeration of text, in the order of the model.

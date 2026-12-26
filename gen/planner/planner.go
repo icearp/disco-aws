@@ -160,7 +160,7 @@ func (g *generator) checkPlan(d *draft) {
 			d.miss("it is listed after " + name + ". One of the two is listed once in an account and the other in each Region, and no rule says how one waits for the other")
 		}
 	}
-	for _, call := range d.calls() {
+	for _, call := range d.Calls() {
 		if name := g.denial(d.prefix, call.Operation, call.Action); name != "" {
 			d.miss("the call of " + call.Operation + " is on a deny-list, as " + name)
 		}
@@ -431,7 +431,7 @@ func (g *generator) call(operation *smithy.Operation) plan.Call {
 	}
 	return plan.Call{
 		Service: operation.Service, Operation: operation.Name, Action: action,
-		Secret: secret, NotSaved: notSaved,
+		Secret: secret, NotSaved: notSaved, Documents: documentPaths(operation.Output, "", nil),
 	}
 }
 

@@ -415,22 +415,11 @@ func (g *generator) nameTheItem(d *draft, operation *smithy.Operation, inputs ma
 	if len(d.List.Items) == 0 || namesItem(d, inputs) {
 		return
 	}
-	needed := required(operation)
-	var optional []string
-	for _, name := range memberNames(operation.Input) {
-		if !slices.Contains(needed, name) {
-			optional = append(optional, name)
-		}
-	}
-	for _, name := range optional {
-		if path := g.memberFor(d, name); path != "" {
-			inputs[name] = plan.Binding{From: plan.FromItem, Path: path}
-		}
-	}
+	g.bindOptional(d, operation, inputs)
 	if namesItem(d, inputs) {
 		return
 	}
-	for _, name := range needed {
+	for _, name := range required(operation) {
 		path := like(memberNames(d.item), namePart.ReplaceAllString(strings.ToLower(name), "")+"arn")
 		if inputs[name].From == plan.FromParent && path != "" && g.acceptsArn(operation, name) {
 			inputs[name] = plan.Binding{From: plan.FromItem, Path: path}
@@ -443,6 +432,19 @@ func (g *generator) nameTheItem(d *draft, operation *smithy.Operation, inputs ma
 		return
 	}
 	d.miss("read " + operation.Name + ": no input names the listed item, so several resources would get the same answer")
+}
+
+// bindOptional binds each optional input of a read that a member of the item has.
+func (g *generator) bindOptional(d *draft, operation *smithy.Operation, inputs map[string]plan.Binding) {
+	needed := required(operation)
+	for _, name := range memberNames(operation.Input) {
+		if slices.Contains(needed, name) {
+			continue
+		}
+		if path := g.memberFor(d, name); path != "" {
+			inputs[name] = plan.Binding{From: plan.FromItem, Path: path}
+		}
+	}
 }
 
 // namesParent reports whether an input takes something of the parent.

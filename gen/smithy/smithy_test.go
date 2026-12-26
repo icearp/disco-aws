@@ -13,16 +13,19 @@ import (
 // The service says where a page's token and items are, and ListCages says otherwise for its
 // items.
 const zoo = `{"smithy": "2.0", "shapes": {
-	"zoo#Zoo": {"type": "service", "traits": {"aws.auth#sigv4": {"name": "zoo"}, "smithy.api#paginated": {"inputToken": "Next", "outputToken": "Next", "items": "Answer"}}},
+	"zoo#Zoo": {"type": "service", "traits": {"smithy.api#title": "The Zoo", "aws.auth#sigv4": {"name": "zoo"}, "smithy.api#paginated": {"inputToken": "Next", "outputToken": "Next", "items": "Answer"}}},
 	"zoo#ListNotes": {"type": "operation", "input": {"target": "zoo#ListCagesInput"}, "output": {"target": "zoo#ListCagesOutput"}, "traits": {"smithy.api#paginated": {}}},
-	"zoo#ListCages": {"type": "operation", "input": {"target": "zoo#ListCagesInput"}, "output": {"target": "zoo#ListCagesOutput"}, "traits": {"smithy.api#paginated": {"items": "Answer.Cages"}}},
+	"zoo#ListCages": {"type": "operation", "input": {"target": "zoo#ListCagesInput"}, "output": {"target": "zoo#ListCagesOutput"}, "traits": {"smithy.api#paginated": {"items": "Answer.Cages", "outputToken": "Rest"}}},
 	"zoo#FeedAll": {"type": "operation", "input": {"target": "smithy.api#Unit"}, "output": {"target": "smithy.api#Unit"}, "traits": {"smithy.api#deprecated": {}}},
 	"zoo#ListCagesInput": {"type": "structure", "members": {
 		"Size": {"target": "zoo#Size", "traits": {"smithy.api#required": {}}}, "Name": {"target": "zoo#Name"}, "Next": {"target": "smithy.api#String"}}},
 	"zoo#ListCagesOutput": {"type": "structure", "members": {"Answer": {"target": "zoo#Answer"}}},
 	"zoo#Answer": {"type": "structure", "members": {"Cages": {"target": "zoo#Cages"}, "Notes": {"target": "zoo#Notes"}}},
 	"zoo#Cages": {"type": "list", "member": {"target": "zoo#Cage"}},
-	"zoo#Cage": {"type": "structure", "members": {"Inner": {"target": "zoo#Cages"}, "Code": {"target": "zoo#Code"}, "Built": {"target": "smithy.api#Timestamp"}}},
+	"zoo#Cage": {"type": "structure", "members": {"Inner": {"target": "zoo#Cages"}, "Code": {"target": "zoo#Code"}, "Built": {"target": "smithy.api#Timestamp"},
+		"Open": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": false}}, "Clean": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": null}},
+		"Dry": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": false, "smithy.api#clientOptional": {}}}, "Food": {"target": "zoo#Food"}}},
+	"zoo#Food": {"type": "union", "members": {"Meat": {"target": "smithy.api#String"}, "Fish": {"target": "smithy.api#String"}}},
 	"zoo#Notes": {"type": "map", "key": {"target": "smithy.api#String"}, "value": {"target": "zoo#Code"}},
 	"zoo#Code": {"type": "string", "traits": {"smithy.api#sensitive": {}}},
 	"zoo#Name": {"type": "string", "traits": {"smithy.api#pattern": "^[a-z]+$"}},
@@ -53,6 +56,10 @@ func TestRead(t *testing.T) {
 		t.Errorf("ListNotes has its items at %q, want Answer, which the service says", notes.Items)
 	}
 
+	if model.Title != "The Zoo" || feed.TokenOutput != "" || list.TokenInput != "Next" || list.TokenOutput != "Rest" {
+		t.Errorf("Read gave the title %q and the tokens %q, %q and %q, want The Zoo, none, Next and Rest", model.Title, feed.TokenOutput, list.TokenInput, list.TokenOutput)
+	}
+
 	size, name := list.Input.Members[0], list.Input.Members[1]
 	if size.Name != "Size" || !size.Required || size.Shape.Kind != smithy.String || !slices.Equal(size.Shape.Enum, []string{"big", "small"}) {
 		t.Errorf("the first input is %+v of %+v, want the required Size, text of two values", size, size.Shape)
@@ -67,6 +74,14 @@ func TestRead(t *testing.T) {
 	built, _ := cage.Member("Built")
 	if inner.Shape.Element != cage || !code.Shape.Sensitive || built.Shape.Kind != smithy.Timestamp {
 		t.Errorf("a cage is %+v, want one that holds cages, a sensitive code and a time", cage)
+	}
+	for name, want := range map[string]bool{"Open": true, "Clean": false, "Dry": false, "Code": false} {
+		if member, _ := cage.Member(name); member.Default != want {
+			t.Errorf("the member %s has a default: %t, want %t", name, member.Default, want)
+		}
+	}
+	if food, _ := cage.Member("Food"); !food.Shape.Union || food.Shape.Kind != smithy.Structure || cage.Union {
+		t.Errorf("the food is %+v, want a union, and the cage none", food.Shape)
 	}
 	notes, _ := list.Output.Members[0].Shape.Member("Notes")
 	if notes.Shape.Kind != smithy.Map || notes.Shape.Value != code.Shape {

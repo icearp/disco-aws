@@ -130,6 +130,22 @@ func TestAnAnswerThatIsAllSecret(t *testing.T) {
 	refused(t, in, planner.ErrMiss)
 }
 
+// TestDocuments covers "Embedded policy documents" among the decisions of the design: the
+// plan names the text that can hold a JSON document.
+func TestDocuments(t *testing.T) {
+	t.Parallel()
+
+	version := of("PolicyVersion", &smithy.Shape{Kind: smithy.String, Enum: []string{"1", "2"}})
+	kind := of("RetentionPolicy", &smithy.Shape{Kind: smithy.String, Enum: []string{"long", "short"}})
+	in := zoo(
+		[]published.Schema{schema("Cage", "ListCages", "GetCage")}, operation("ListCages", nil, members(listOf("Cages", arn(), text("Policy"), kind, version))),
+		operation("GetCage", members(needs(arn())), members(text("policy"), text("PolicyName"), of("Rules", structure(text("RuleDocument"))))),
+	)
+	plans, _ := run(t, in)
+	same(t, "the documents of the list call", plans["Cage"].List.Documents, []string{"Cages[*].Policy"})
+	same(t, "the documents of the read", plans["Cage"].Reads[0].Documents, []string{"policy", "Rules.RuleDocument"})
+}
+
 // TestNotSaved covers the kind not_saved in the design.
 func TestNotSaved(t *testing.T) {
 	t.Parallel()
@@ -225,4 +241,75 @@ func TestPathsOfTheReport(t *testing.T) {
 	same(t, "the paths", report.Paths, map[string]planner.Paths{
 		"AWS::Zoo::Cage": {Secret: map[string][]string{"ListCages": {"Cages[*].Code"}}}, "AWS::Zoo::Pond": {Volatile: []string{"Depth"}},
 	})
+}
+
+// TestTagsThatNoOneCallGives covers the same where the call for the tags is not to be found: the
+// tags of the listed item can be empty with no error, so the generator stops. A denied call is
+// noted in the report.
+func TestTagsThatNoOneCallGives(t *testing.T) {
+	t.Parallel()
+
+	list := operation("ListIronCages", nil, members(listOf("IronCages", arn(), text("Serial"), tags("Tags"))))
+	ofTags := func(name, input string) *smithy.Operation {
+		return operation(name, members(needs(text(input))), members(tags("Tags")))
+	}
+	cages := []published.Schema{schema("IronCage", "ListIronCages", "")}
+	refused(t, zoo(cages, list, ofTags("ListCageTags", "Color")), planner.ErrMiss)
+	refused(t, zoo(cages, list, ofTags("ListCageTags", "Serial"), ofTags("ListIronCageTags", "Serial")), planner.ErrMiss)
+
+	in := zoo(cages, list, ofTags("ListCageTags", "Serial"))
+	in.Denied = []hints.Denied{{Operation: "zoo:ListCageTags"}}
+	plans, report := run(t, in)
+	if got := plans["IronCage"]; got.Tags != "Tags" || len(got.Reads) != 0 {
+		t.Errorf("with the call denied the tags are at %q and the reads are %+v, want Tags and none", got.Tags, got.Reads)
+	}
+	same(t, "the denied calls", report.Denied, map[string][]string{"AWS::Zoo::IronCage": {"zoo:listcagetags"}})
+}
+
+// TestTagsThatTheListLeavesOut covers "Tags" among the facts of a plan in the design. IAM's list
+// calls have a member for tags and leave it empty, and what reads the tags is a read whose
+// input is optional, or a call for the tags alone.
+func TestTagsThatTheListLeavesOut(t *testing.T) {
+	t.Parallel()
+
+	tags := tags("Tags")
+	list := operation("ListIronCages", nil, members(listOf("IronCages", arn(), text("CageName"), text("Serial"), tags)))
+	ofTags := operation("ListCageTags", members(needs(text("Serial"))), members(tags))
+	cage := operation("GetIronCage", members(text("CageName")), members(of("IronCage", structure(arn(), tags))))
+	for _, one := range []struct {
+		name  string
+		reads []*smithy.Operation
+		read  string // the read handler's action
+		want  string
+		input string // the input of the one read, which the item's member of that name gives
+	}{
+		{name: "AReadWhoseInputIsOptional", reads: []*smithy.Operation{cage, ofTags}, read: "GetIronCage", want: "GetIronCage.IronCage.Tags", input: "CageName"},
+		{name: "ACallForTheTags", reads: []*smithy.Operation{ofTags}, want: "ListCageTags.Tags", input: "Serial"},
+		{name: "ACallForTheTagsOfAnotherType", reads: []*smithy.Operation{operation("ListFilmTags", members(needs(text("Serial"))), members(tags))}, want: "Tags"},
+		{name: "ACallForTheTagsOfAll", reads: []*smithy.Operation{operation("ListCageTags", members(text("Color")), members(tags))}, want: "Tags"},
+		{name: "AReadThatNamesNothingOfTheItem", reads: []*smithy.Operation{operation("GetIronCage", members(text("Color")), cage.Output.Members)}, read: "GetIronCage", want: "Tags"},
+		{name: "AReadOfSeveral", reads: []*smithy.Operation{operation("DescribeIronCage", members(text("CageName")), members(listOf("Doors", arn(), tags)))}, read: "DescribeIronCage", want: "Tags"},
+	} {
+		t.Run(one.name, func(t *testing.T) {
+			t.Parallel()
+
+			plans, _ := run(t, zoo([]published.Schema{schema("IronCage", "ListIronCages", one.read)}, append(one.reads, list)...))
+			got := plans["IronCage"]
+			if got.Tags != one.want {
+				t.Errorf("the tags are at %q, want %q", got.Tags, one.want)
+			}
+			if one.input == "" {
+				if len(got.Reads) != 0 {
+					t.Errorf("the plan makes the reads %+v, want none", got.Reads)
+				}
+				return
+			}
+			if len(got.Reads) != 1 || got.Reads[0].Inputs[one.input].From != plan.FromItem || got.Reads[0].Inputs[one.input].Path != one.input {
+				t.Fatalf("the plan makes the reads %+v, want one that takes %s from the item", got.Reads, one.input)
+			}
+			if want := "zoo:" + one.reads[0].Name; got.Reads[0].Action != want {
+				t.Errorf("the read needs the action %q, want %q", got.Reads[0].Action, want)
+			}
+		})
+	}
 }

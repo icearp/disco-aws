@@ -12,6 +12,7 @@ var (
 	readName     = regexp.MustCompile(`^(Get|List|Describe|Search|BatchGet|Lookup)`)
 	listVerb     = regexp.MustCompile(`^(List|Describe|Search|Get)`)
 	tagOperation = regexp.MustCompile(`^(List|Describe|Get)\w*Tag`)
+	documentName = regexp.MustCompile(`([Pp]olicy|Document)$`)
 	createdName  = regexp.MustCompile(`(Create|Creation|Created)(d?Date|Time|At|Timestamp)$|^StartTime$`)
 	zoneName     = regexp.MustCompile(`AvailabilityZones?$`)
 	removeVerb   = regexp.MustCompile(`^(Delete|Remove|Revoke|Disassociate|Deregister|Disable)`)

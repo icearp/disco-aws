@@ -7,6 +7,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"io"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -120,6 +121,23 @@ func TestRun(t *testing.T) {
 	}
 }
 
+// TestRunThatWritesCode covers "Emit" in part 2 of the same part of the design: a service
+// whose code is written has its Go files beside its plans, and is in the list of services.
+func TestRunThatWritesCode(t *testing.T) {
+	t.Parallel()
+
+	p := newProject(t)
+	p.written = []string{"zoopackage"}
+	if err := p.run(t.Context(), io.Discard); err != nil {
+		t.Fatalf("run gave the error %v", err)
+	}
+	for _, name := range []string{"zoopackage/calls.go", "zoopackage/plans.json", "zoopackage/register.go", "zoopackage/shapes.go", "services.go"} {
+		if _, err := os.Stat(filepath.Join(p.root, "internal", "services", filepath.FromSlash(name))); err != nil {
+			t.Errorf("run did not write %s: %v", name, err)
+		}
+	}
+}
+
 // read decodes a JSON file of the repository.
 func (p project) read(t *testing.T, name string, into any) {
 	t.Helper()
@@ -156,6 +174,7 @@ func TestRunThatStops(t *testing.T) {
 		{"NoDenyList", without(hintsPath, "deny-secret-reads.json"), fs.ErrNotExist},
 		{"NoInputForTheService", withInput("service-reference/zoo.json", `{"Name": "farm", "Actions": [{"Name": "ListBarns"}]}`), planner.ErrInputs},
 		{"APlansFileThatIsLeft", withFile("internal/services/farm/plans.json", "[]"), errStale},
+		{"CodeThatIsLeft", withFile("internal/services/zoopackage/calls.go", "package zoopackage"), errStale},
 	}
 	for _, one := range cases {
 		t.Run(one.name, func(t *testing.T) {

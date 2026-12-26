@@ -349,7 +349,10 @@
           "Type": "AWS::S3::Bucket",
           "Path": "Name"
         }
-      }
+      },
+      "Documents": [
+        "Policy"
+      ]
     },
     "ResourceId": {
       "Rule": "Derived",
