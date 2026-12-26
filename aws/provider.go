@@ -6,8 +6,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	sdk "github.com/aws/aws-sdk-go-v2/aws"
+	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
 	"github.com/aws/aws-sdk-go-v2/config"
 	"github.com/icearp/disco/plugin"
 
@@ -19,6 +21,17 @@ const contractVersion = "0.1"
 
 // profileOption is the option that names a profile of AWS's configuration files.
 const profileOption = "profile"
+
+// silence is how long the connection of a call may bring nothing. The SDK then tries the call
+// again, three times in all. It has no limit of its own unless a variable of the environment
+// switches it on, so one call that is never answered would hold a scan for ever. A minute is the
+// default of AWS's own command line for every service, as its reference said for
+// --cli-read-timeout on December 26, 2026. The SDK's own table has 15 minutes for some services,
+// but it is for all of their operations, and a scan only reads.
+//
+// A connection that waits for its next call counts too, so a call on one that has waited for most
+// of a minute can be cut early. The SDK's second try then answers it.
+const silence = time.Minute
 
 // errOption is the error of an option that the descriptor does not have.
 var errOption = errors.New("disco-aws has no such option")
@@ -35,7 +48,10 @@ type provider struct {
 func New() plugin.Provider { return provider{load: loadConfig} }
 
 func loadConfig(ctx context.Context, profile string) (sdk.Config, error) {
-	options := []func(*config.LoadOptions) error{config.WithSharedConfigProfile(profile), config.WithDefaultRegion(homeRegion)}
+	options := []func(*config.LoadOptions) error{
+		config.WithSharedConfigProfile(profile), config.WithDefaultRegion(homeRegion),
+		config.WithHTTPClient(awshttp.NewBuildableClient().WithReadTimeout(silence)),
+	}
 	loaded, err := config.LoadDefaultConfig(ctx, options...)
 	if err != nil {
 		loaded, err = loadRoleOfLogin(ctx, err, options...)

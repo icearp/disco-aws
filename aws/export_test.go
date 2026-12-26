@@ -14,6 +14,11 @@ import (
 	"github.com/icearp/disco-aws/internal/plan"
 )
 
+// LoadConfig returns the SDK's configuration for a profile.
+func LoadConfig(ctx context.Context, profile string) (sdk.Config, error) {
+	return loadConfig(ctx, profile)
+}
+
 // ErrOption is the error of an option that the descriptor does not have.
 var ErrOption = errOption
 
