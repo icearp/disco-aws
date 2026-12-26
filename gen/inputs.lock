@@ -1,0 +1,121 @@
+[
+  {
+    "Name": "CloudformationSchema.zip",
+    "Source": "https://schema.cloudformation.us-east-1.amazonaws.com/CloudformationSchema.zip",
+    "Fetched": "2026-12-03",
+    "Sha256": "c85c6faa5bb9c41a46be31841067501644095acdd75ff0f8bffbcbbd001ce59f"
+  },
+  {
+    "Name": "endpoints.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/v1.49.1/codegen/smithy-aws-go-codegen/src/main/resources/software/amazon/smithy/aws/go/codegen/endpoints.json",
+    "Module": "github.com/aws/aws-sdk-go-v2",
+    "Version": "v1.49.1",
+    "Sha256": "4c79470456caafdbe023dbf6f9b25b1cb4b621c0bb9a8ada598b7a08496e676c"
+  },
+  {
+    "Name": "models/ec2.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/ec2/v1.353.0/codegen/sdk-codegen/aws-models/ec2.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/ec2",
+    "Version": "v1.353.0",
+    "Sha256": "7d24c022631471449e2a142c164781bfa7f7cfd86a53233525978a0a0c38f637"
+  },
+  {
+    "Name": "models/iam.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/iam/v1.71.0/codegen/sdk-codegen/aws-models/iam.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/iam",
+    "Version": "v1.71.0",
+    "Sha256": "a3255881d49d3d7282b9eb1e14b75bf249ab08d1a050e71d81784b005eb43109"
+  },
+  {
+    "Name": "models/kms.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/kms/v1.64.0/codegen/sdk-codegen/aws-models/kms.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/kms",
+    "Version": "v1.64.0",
+    "Sha256": "3e79c774a87b555097e060d22c64ab95a9152fe7298525016dee1a8d705d9754"
+  },
+  {
+    "Name": "models/lambda-core.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/lambdacore/v1.15.0/codegen/sdk-codegen/aws-models/lambda-core.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/lambdacore",
+    "Version": "v1.15.0",
+    "Sha256": "6d50254ab0f494e9a8b33e0779a40bc4cdf310737118c8a53a3e4c05da18f516"
+  },
+  {
+    "Name": "models/lambda-microvms.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/lambdamicrovms/v1.14.0/codegen/sdk-codegen/aws-models/lambda-microvms.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/lambdamicrovms",
+    "Version": "v1.14.0",
+    "Sha256": "c5ad3a3ab085e5b074005270107c113f0c310d87ec8a8f5f5393855b17feb7af"
+  },
+  {
+    "Name": "models/lambda-web.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/lambdaweb/v1.3.0/codegen/sdk-codegen/aws-models/lambda-web.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/lambdaweb",
+    "Version": "v1.3.0",
+    "Sha256": "2d629b87c17c81f8b7c4d937f98ee3661b1eadfcbbd0e36bc34cefd0b94eed8e"
+  },
+  {
+    "Name": "models/lambda.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/lambda/v1.120.0/codegen/sdk-codegen/aws-models/lambda.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/lambda",
+    "Version": "v1.120.0",
+    "Sha256": "b6314487a245fb1caa55416950a56522a005533733133d3b8203183fb6383085"
+  },
+  {
+    "Name": "models/rds.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/rds/v1.137.0/codegen/sdk-codegen/aws-models/rds.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/rds",
+    "Version": "v1.137.0",
+    "Sha256": "22466b494a778f09bfda24516e7a260b1fed1805529a0fd00aeba776fbc8c8c0"
+  },
+  {
+    "Name": "models/s3-control.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/s3control/v1.83.0/codegen/sdk-codegen/aws-models/s3-control.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/s3control",
+    "Version": "v1.83.0",
+    "Sha256": "f9d98ca1ed3877e2b93ad7af87914c8594ee9490121dc870ccfcd3fd54eafd9a"
+  },
+  {
+    "Name": "models/s3.json",
+    "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/service/s3/v1.118.0/codegen/sdk-codegen/aws-models/s3.json",
+    "Module": "github.com/aws/aws-sdk-go-v2/service/s3",
+    "Version": "v1.118.0",
+    "Sha256": "1886fbc8699cb23b7a05787f31eb76fd88df2d642312d63deabdf45710079863"
+  },
+  {
+    "Name": "service-reference/ec2.json",
+    "Source": "https://servicereference.us-east-1.amazonaws.com/v1/ec2/ec2.json",
+    "Fetched": "2026-12-03",
+    "Sha256": "549dde1de2383e0e2b7173c59915e3fa103c69854a9b47dec2b313afe397c720"
+  },
+  {
+    "Name": "service-reference/iam.json",
+    "Source": "https://servicereference.us-east-1.amazonaws.com/v1/iam/iam.json",
+    "Fetched": "2026-12-03",
+    "Sha256": "c0454cd1fdb21c71935e07df1682de219824d927eb299722980590669549537c"
+  },
+  {
+    "Name": "service-reference/kms.json",
+    "Source": "https://servicereference.us-east-1.amazonaws.com/v1/kms/kms.json",
+    "Fetched": "2026-12-03",
+    "Sha256": "8b6fbeb7814c23d6d5c67ab48ac793e9fce6133ca3fb50ee8b9b195081cfa649"
+  },
+  {
+    "Name": "service-reference/lambda.json",
+    "Source": "https://servicereference.us-east-1.amazonaws.com/v1/lambda/lambda.json",
+    "Fetched": "2026-12-03",
+    "Sha256": "4500c4245dddee8908caff0c9544e95815aa010c5039a9d8f188567cd615c719"
+  },
+  {
+    "Name": "service-reference/rds.json",
+    "Source": "https://servicereference.us-east-1.amazonaws.com/v1/rds/rds.json",
+    "Fetched": "2026-12-03",
+    "Sha256": "3d82117b4672f619d8f08e0387741a2c3424432feef903ddaa4cb134223d9742"
+  },
+  {
+    "Name": "service-reference/s3.json",
+    "Source": "https://servicereference.us-east-1.amazonaws.com/v1/s3/s3.json",
+    "Fetched": "2026-12-03",
+    "Sha256": "7cf5d48bf27da21c242c2a4f389ff874b9d526f8c431a58791d8f8112d661ccb"
+  }
+]
