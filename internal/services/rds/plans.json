@@ -191,6 +191,9 @@
     "CreatedTime": "InstanceCreateTime",
     "Volatile": [
       "LatestRestorableTime"
+    ],
+    "Ordered": [
+      "DomainMemberships[*].DnsIps"
     ]
   },
   {

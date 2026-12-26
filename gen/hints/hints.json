@@ -424,6 +424,15 @@
   },
   {
     "kind": "ordered",
+    "target": "AWS::RDS::DBInstance",
+    "value": [
+      "DomainMemberships[*].DnsIps"
+    ],
+    "why": "No published file says that the order of a list is content.",
+    "source": "The API model of rds, in gen/inputs.lock, says of it: \"The IPv4 DNS IP addresses of the primary and secondary Active Directory domain controllers\". So the place in the list says which is which. Inferred from that, on December 26, 2026."
+  },
+  {
+    "kind": "ordered",
     "target": "AWS::S3::Bucket",
     "value": [
       "CORSRules",
