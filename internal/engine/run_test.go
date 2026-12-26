@@ -150,7 +150,7 @@ func TestList(t *testing.T) {
 
 	nested := cages()
 	nested.List.Items = []string{"Houses", "Cages"}
-	named := cages(read("GetCage", nil))
+	named := cages()
 	named.List.OnlyWith = "Name"
 	cases := []struct {
 		name     string
@@ -166,7 +166,6 @@ func TestList(t *testing.T) {
 		{name: "None", pages: answer(listed()), complete: true},
 		{name: "AListThatIsLeftOut", pages: answer(engine.Object{}), complete: true},
 		{name: "AListInAList", plan: nested, pages: answer(engine.Object{"Houses": []engine.Value{listed(leo()), engine.Object{}, listed(maya())}}), want: []string{leoArn, mayaArn}, complete: true},
-		// There is no answer for a read of the item that is left out, so asking for it fails.
 		{name: "OnlyItemsWithAMember", plan: named, pages: answer(listed(engine.Object{"Arn": mayaArn}, leo())), want: []string{leoArn}, complete: true},
 		{name: "NoItemWithTheMember", plan: named, pages: answer(listed(engine.Object{"Arn": mayaArn})), complete: true},
 		{name: "AnErrorOnTheSecondPage", pages: []page{{out: listed(leo())}, {err: errOther}}, want: []string{leoArn}, err: plugin.ErrUnavailable},
@@ -183,7 +182,7 @@ func TestList(t *testing.T) {
 			if one.plan == nil {
 				one.plan = cages()
 			}
-			found, complete, err := scan(t, one.plan, &service{pages: map[string][]page{"ListCages": one.pages, "GetCage Name=leo": answer(engine.Object{})}})
+			found, complete, err := scan(t, one.plan, &service{pages: map[string][]page{"ListCages": one.pages}})
 			var got []string
 			for _, resource := range found {
 				got = append(got, resource.ResourceId)
