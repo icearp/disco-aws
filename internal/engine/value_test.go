@@ -3,6 +3,7 @@ package engine_test
 import (
 	"errors"
 	"reflect"
+	"slices"
 	"testing"
 	"time"
 
@@ -118,5 +119,36 @@ func TestInputs(t *testing.T) {
 	}
 	if err := engine.ReadInputs(engine.Object{"Name": "a"}).Err(); !errors.Is(err, engine.ErrInput) {
 		t.Errorf("an input that the stub did not ask for gives the error %v, want engine.ErrInput", err)
+	}
+}
+
+// TestListInputs covers the same for whole numbers and lists.
+func TestListInputs(t *testing.T) {
+	t.Parallel()
+
+	type filter struct {
+		Name   *string
+		Values []string
+	}
+	in := engine.ReadInputs(engine.Object{
+		"Max": int64(5), "Size": int64(6), "Ids": []engine.Value{"a", "b"}, "Filters": []engine.Value{engine.Object{"Name": "state", "Values": []engine.Value{"active"}}},
+	})
+	highest, size, ids, filters := in.Int32("Max"), in.Int32OrZero("Size"), in.Texts("Ids"), engine.Structures[filter](in, "Filters")
+	if err := in.Err(); err != nil || highest == nil || *highest != 5 || size != 6 || !slices.Equal(ids, []string{"a", "b"}) {
+		t.Fatalf("the inputs are %v, %d and %q with the error %v, want 5, 6, a and b", highest, size, ids, err)
+	}
+	if len(filters) != 1 || filters[0].Name == nil || *filters[0].Name != "state" || !slices.Equal(filters[0].Values, []string{"active"}) {
+		t.Errorf("the filters are %+v, want the one for the state", filters)
+	}
+	in = engine.ReadInputs(engine.Object{})
+	if in.Int32("Max") != nil || in.Int32OrZero("Size") != 0 || in.Texts("Ids") != nil || in.Err() != nil {
+		t.Errorf("an empty call has inputs, or the error %v, want nothing", in.Err())
+	}
+	for name, given := range map[string]engine.Value{"Max": int64(1) << 40, "Ids": []engine.Value{int64(1)}, "Filters": []engine.Value{engine.Object{"Label": "state"}}} {
+		in = engine.ReadInputs(engine.Object{name: given})
+		map[string]func(){"Max": func() { in.Int32(name) }, "Ids": func() { in.Texts(name) }, "Filters": func() { engine.Structures[filter](in, name) }}[name]()
+		if err := in.Err(); !errors.Is(err, engine.ErrInput) {
+			t.Errorf("the input %s of %v gives the error %v, want engine.ErrInput", name, given, err)
+		}
 	}
 }

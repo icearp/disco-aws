@@ -1,0 +1,1826 @@
+{
+  "002294850712": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "002991280229": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "003033775354": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "005102551263": {
+    "Name": "Tableau"
+  },
+  "006742885340": {
+    "Name": "Palo Alto Networks Cortex"
+  },
+  "008923505280": {
+    "Name": "Grafana"
+  },
+  "009160069308": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "009996457667": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "010251424122": {
+    "Name": "Domo"
+  },
+  "012205512454": {
+    "Name": "Expel"
+  },
+  "012615275169": {
+    "Name": "Tenable"
+  },
+  "013241004608": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "013944500484": {
+    "Name": "DisruptOps, Inc."
+  },
+  "015990171708": {
+    "Name": "Claroty"
+  },
+  "017663287629": {
+    "Name": "New Relic"
+  },
+  "017920819041": {
+    "Name": "DoIt"
+  },
+  "020402002396": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "024196225137": {
+    "Name": "DuckbillGroup"
+  },
+  "027434742980": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "028811157404": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "030157059230": {
+    "Name": "Hyperproof"
+  },
+  "030935290150": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "032379705303": {
+    "Name": "BuildKite (log output)"
+  },
+  "033677994240": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "034638983726": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "035351147821": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "036437403198": {
+    "Name": "Densify"
+  },
+  "037604701340": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "039163547507": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "041313461515": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "044642040396": {
+    "Name": "Plerion"
+  },
+  "046692759124": {
+    "Name": "Matilda"
+  },
+  "048591011584": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "051362938876": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "053454850223": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "054676820928": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "056196542512": {
+    "Name": "SSLMate (Sandbox Site)"
+  },
+  "057012691312": {
+    "Name": "cloudsploit"
+  },
+  "057172825058": {
+    "Name": "Fugue"
+  },
+  "061081614506": {
+    "Name": "CloudFix"
+  },
+  "061190967865": {
+    "Name": "CloudZero"
+  },
+  "061510835048": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "062663104137": {
+    "Name": "Cloudera"
+  },
+  "062897671886": {
+    "Name": "Sophos"
+  },
+  "066549572091": {
+    "Name": "Epsagon"
+  },
+  "066635153087": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "069019280451": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "071303700930": {
+    "Name": "Funnel"
+  },
+  "075028567923": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "075540750887": {
+    "Name": "Tableau"
+  },
+  "076674570225": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "078992246105": {
+    "Name": "Telestream Cloud"
+  },
+  "080595016317": {
+    "Name": "Qualys Cloud View"
+  },
+  "081802104111": {
+    "Name": "Ermetic"
+  },
+  "085540434294": {
+    "Name": "Drata"
+  },
+  "086441151436": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "089661699081": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "091741439927": {
+    "Name": "NETSCOUT"
+  },
+  "094919933512": {
+    "Name": "Nirmata"
+  },
+  "095707098027": {
+    "Name": "AWS FPGA public images",
+    "IsProvider": true
+  },
+  "098369216593": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "099720109477": {
+    "Name": "Canonical"
+  },
+  "103749124141": {
+    "Name": "BigPanda"
+  },
+  "107430051933": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "107630771604": {
+    "Name": "SegmentIO"
+  },
+  "109351309407": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "112070389366": {
+    "Name": "Holori"
+  },
+  "112108976196": {
+    "Name": "Tableau"
+  },
+  "112543817624": {
+    "Name": "Splunk"
+  },
+  "113285607260": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "114774131450": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "118283430703": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "118652503430": {
+    "Name": "Presidio"
+  },
+  "119688915426": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "119877853097": {
+    "Name": "Tableau"
+  },
+  "122442690527": {
+    "Name": "Palo Alto Networks"
+  },
+  "122931797421": {
+    "Name": "teraproc"
+  },
+  "124790101291": {
+    "Name": "TrendMicro"
+  },
+  "124839743349": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "127311923021": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "129086577509": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "131827586825": {
+    "Name": "Oracle"
+  },
+  "134183635603": {
+    "Name": "signalfx"
+  },
+  "135269210855": {
+    "Name": "RunsOn"
+  },
+  "135916806842": {
+    "Name": "Orca Security"
+  },
+  "139710491120": {
+    "Name": "k9 security"
+  },
+  "142548018081": {
+    "Name": "TigerData"
+  },
+  "143972945659": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "144182107116": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "147995105371": {
+    "Name": "Trend Micro deepsecurity"
+  },
+  "151742754352": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "151784055945": {
+    "Name": "Barracuda Networks"
+  },
+  "152659312504": {
+    "Name": "Slack EKM"
+  },
+  "156460612806": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "160190466495": {
+    "Name": "Temporal Technologies, Inc."
+  },
+  "163602625436": {
+    "Name": "StackGuardian"
+  },
+  "165736516723": {
+    "Name": "Cloudability"
+  },
+  "166639821150": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "168085023892": {
+    "Name": "RedisCloud"
+  },
+  "173985203412": {
+    "Name": "Plerion"
+  },
+  "174803364771": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "175877067165": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "178123968615": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "178591426237": {
+    "Name": "Xi Frame"
+  },
+  "179619298502": {
+    "Name": "Starburst"
+  },
+  "181328463391": {
+    "Name": "Microsoft Purview"
+  },
+  "183060441923": {
+    "Name": "Quartzy"
+  },
+  "187074758985": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "188461706213": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "188619942792": {
+    "Name": "Redlock - PrismaCloud"
+  },
+  "190560391635": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "190812797848": {
+    "Name": "Monte Carlo"
+  },
+  "192799248640": {
+    "Name": "Nordcloud"
+  },
+  "193415116832": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "193672423079": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "195145609632": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "197857026523": {
+    "Name": "Azure Sentinel"
+  },
+  "198361731867": {
+    "Name": "Snyk"
+  },
+  "200235630647": {
+    "Name": "VManage"
+  },
+  "202279780353": {
+    "Name": "nOps"
+  },
+  "202754554539": {
+    "Name": "Archera"
+  },
+  "203796963081": {
+    "Name": "MadKudu"
+  },
+  "205499583182": {
+    "Name": "ProsperOps"
+  },
+  "205767712438": {
+    "Name": "Qualys Cloud View"
+  },
+  "210876761215": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "213217834095": {
+    "Name": "Sonrai Security"
+  },
+  "216624486486": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "216690786812": {
+    "Name": "Rockset"
+  },
+  "217452466226": {
+    "Name": "Mackerel"
+  },
+  "218546966473": {
+    "Name": "Stitch"
+  },
+  "219670896067": {
+    "Name": "Red Hat Enterprise Linux AMIs"
+  },
+  "220197662125": {
+    "Name": "Testable"
+  },
+  "225965583551": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "226283551151": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "226300430612": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "226609089145": {
+    "Name": "sst.dev"
+  },
+  "230378978437": {
+    "Name": "AlertLogic"
+  },
+  "232482882421": {
+    "Name": "Cloudinary"
+  },
+  "232771856781": {
+    "Name": "sst.dev"
+  },
+  "239734009475": {
+    "Name": "AlertLogic"
+  },
+  "241254095402": {
+    "Name": "Kustomer"
+  },
+  "242987662583": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "243001516183": {
+    "Name": "Snotra"
+  },
+  "246478207311": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "247460962669": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "249472122084": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "253602268883": {
+    "Name": "RunReveal"
+  },
+  "255798382450": {
+    "Name": "Turbot"
+  },
+  "258201882842": {
+    "Name": "Postman"
+  },
+  "262260360010": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "262312530599": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "263844535661": {
+    "Name": "Sysdig"
+  },
+  "264756907367": {
+    "Name": "FireEye"
+  },
+  "265975144233": {
+    "Name": "SignifAI"
+  },
+  "269135526815": {
+    "Name": "Drata"
+  },
+  "270852171095": {
+    "Name": "CloudWisdom, metricly"
+  },
+  "279843869311": {
+    "Name": "DoIt"
+  },
+  "281013829959": {
+    "Name": "hava"
+  },
+  "282025262664": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "282028653949": {
+    "Name": "LogicMonitor"
+  },
+  "283769539786": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "284668455005": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "287228555773": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "287590803701": {
+    "Name": "Turbot"
+  },
+  "292230061137": {
+    "Name": "CrowdStrike"
+  },
+  "296578399912": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "297058826802": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "297986523463": {
+    "Name": "McAfee"
+  },
+  "299900769157": {
+    "Name": "Doppler"
+  },
+  "305753120797": {
+    "Name": "EDB Postgres"
+  },
+  "307160386991": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "307185671274": {
+    "Name": "Scale"
+  },
+  "307653271100": {
+    "Name": "MVision ePO"
+  },
+  "309956199498": {
+    "Name": "Red Hat Enterprise Linux AMIs"
+  },
+  "310125036783": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "310957700191": {
+    "Name": "CloudYali"
+  },
+  "312892722078": {
+    "Name": "Descope"
+  },
+  "314658760392": {
+    "Name": "StackDriver"
+  },
+  "316881668097": {
+    "Name": "Steampipe Cloud"
+  },
+  "318212636800": {
+    "Name": "Rockset"
+  },
+  "322919613312": {
+    "Name": "Common Room"
+  },
+  "324264561773": {
+    "Name": "Guardicore"
+  },
+  "324528010823": {
+    "Name": "Hightouch"
+  },
+  "324880187172": {
+    "Name": "Spacelift"
+  },
+  "328067584297": {
+    "Name": "globus"
+  },
+  "328676173091": {
+    "Name": "orbitera"
+  },
+  "336818582268": {
+    "Name": "Rapid7"
+  },
+  "337853574888": {
+    "Name": "Tableau"
+  },
+  "338661164609": {
+    "Name": "mParticle"
+  },
+  "339405024189": {
+    "Name": "Domo"
+  },
+  "340457201789": {
+    "Name": "Upwind"
+  },
+  "340481513670": {
+    "Name": "Anodot"
+  },
+  "341876425553": {
+    "Name": "Census"
+  },
+  "345084742485": {
+    "Name": "Marketplace",
+    "IsProvider": true
+  },
+  "345186984524": {
+    "Name": "Armor Anywhere"
+  },
+  "349070092441": {
+    "Name": "Tableau"
+  },
+  "351456651185": {
+    "Name": "Ox"
+  },
+  "352813966189": {
+    "Name": "CloudCheckr"
+  },
+  "353360065216": {
+    "Name": "Workato"
+  },
+  "353488359550": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "354116250941": {
+    "Name": "Temporal Technologies, Inc."
+  },
+  "359345898052": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "361669875840": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "365761988620": {
+    "Name": "Forcepoint"
+  },
+  "368064434614": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "370134896156": {
+    "Name": "Fugue"
+  },
+  "371444783282": {
+    "Name": "SendSafely"
+  },
+  "376248598259": {
+    "Name": "Weave Cloud"
+  },
+  "378365507264": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "380873608913": {
+    "Name": "Sonrai Security"
+  },
+  "381031177744": {
+    "Name": "AttackIQ"
+  },
+  "383009515534": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "383597477331": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "386209384616": {
+    "Name": "Billing",
+    "IsProvider": true
+  },
+  "386705975570": {
+    "Name": "mParticle"
+  },
+  "387553343826": {
+    "Name": "Cloudera"
+  },
+  "388731089494": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "391106570357": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "391854517948": {
+    "Name": "Cloudflare"
+  },
+  "392220576650": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "392442076723": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "393309748692": {
+    "Name": "Hevo"
+  },
+  "393649089167": {
+    "Name": "Spotinst"
+  },
+  "393727464233": {
+    "Name": "Summit Route"
+  },
+  "394634713161": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "395540211253": {
+    "Name": "Zencoder"
+  },
+  "398671365691": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "398997493752": {
+    "Name": "unusd.cloud"
+  },
+  "404001805210": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "404641285394": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "405773942477": {
+    "Name": "Axonius.com"
+  },
+  "406095609952": {
+    "Name": "Logz.io"
+  },
+  "408097707231": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "414351767826": {
+    "Name": "Databricks"
+  },
+  "414502572119": {
+    "Name": "rev.com"
+  },
+  "420376844563": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "422074288268": {
+    "Name": "RudderStack"
+  },
+  "422820575223": {
+    "Name": "Tenable"
+  },
+  "423155938983": {
+    "Name": "SSLMate"
+  },
+  "427812963091": {
+    "Name": "NixOS"
+  },
+  "428641199958": {
+    "Name": "Upsolver"
+  },
+  "429269239926": {
+    "Name": "QRadar"
+  },
+  "429538831549": {
+    "Name": "Slack EKM"
+  },
+  "430639793359": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "432263259397": {
+    "Name": "Azure Billing Management"
+  },
+  "434091160558": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "434813966438": {
+    "Name": "Lacework"
+  },
+  "436163563069": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "438908802199": {
+    "Name": "Qualys"
+  },
+  "440082503234": {
+    "Name": "KubeCost"
+  },
+  "445632894446": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "447226417196": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "448721096076": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "451234325714": {
+    "Name": "Flexera"
+  },
+  "452118225523": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "452565589796": {
+    "Name": "Commerce Analytics Service",
+    "IsProvider": true
+  },
+  "453052556044": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "453761072151": {
+    "Name": "Turbot"
+  },
+  "454464851268": {
+    "Name": "Cloudhealth"
+  },
+  "455263428931": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "457424274508": {
+    "Name": "Codeshield"
+  },
+  "457615622431": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "461305247324": {
+    "Name": "SafeGraph"
+  },
+  "463932680998": {
+    "Name": "Orca Security"
+  },
+  "464168911255": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "464622532012": {
+    "Name": "Datadog"
+  },
+  "473191095985": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "474240146802": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "475085895292": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "476299211833": {
+    "Name": "StackGuardian"
+  },
+  "476419727788": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "478299826944": {
+    "Name": "skeddly"
+  },
+  "480864352451": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "485438090326": {
+    "Name": "Mixpanel"
+  },
+  "485979073181": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "490991382221": {
+    "Name": "Contrast Security"
+  },
+  "491585149902": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "492519147666": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "496947949261": {
+    "Name": "Redlock - PrismaCloud"
+  },
+  "506403581195": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "507069717855": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "507241528517": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "507897595701": {
+    "Name": "Rackspace"
+  },
+  "509560245411": {
+    "Name": "dynatrace"
+  },
+  "513442679011": {
+    "Name": "Canonical"
+  },
+  "515570774723": {
+    "Name": "ChaosSearch"
+  },
+  "517716713836": {
+    "Name": "CrowdStrike"
+  },
+  "525041748188": {
+    "Name": "Turbot"
+  },
+  "525325868955": {
+    "Name": "Anyscale"
+  },
+  "525921808201": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "526464060896": {
+    "Name": "mParticle"
+  },
+  "529900636122": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "530014582677": {
+    "Name": "Rackspace"
+  },
+  "535002876703": {
+    "Name": "Determinate Systems"
+  },
+  "536727724300": {
+    "Name": "MongoDB Atlas"
+  },
+  "540339316802": {
+    "Name": "CenturyLinkCloud"
+  },
+  "544388816663": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "545334166883": {
+    "Name": "CloudHiro"
+  },
+  "546914126324": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "552740612889": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "553461782468": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "553950354547": {
+    "Name": "Orca Security"
+  },
+  "554582317989": {
+    "Name": "LaunchDarkly"
+  },
+  "557690616787": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "558211695259": {
+    "Name": "Cloud Ranger"
+  },
+  "558608220178": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "561602220360": {
+    "Name": "DoIt"
+  },
+  "568526795995": {
+    "Name": "Cisco Umbrella"
+  },
+  "582318560864": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "582488909970": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "583371261087": {
+    "Name": "mParticle"
+  },
+  "585459848136": {
+    "Name": "SecureCloudDB"
+  },
+  "585772288577": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "588158338731": {
+    "Name": "Plerion"
+  },
+  "589173575009": {
+    "Name": "Red Hat Hybrid Cloud"
+  },
+  "589379963580": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "590381155156": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "595013617770": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "595280932656": {
+    "Name": "SegmentIO"
+  },
+  "595653072700": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "600734575887": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "601306020600": {
+    "Name": "Databricks"
+  },
+  "602401143452": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "607237235771": {
+    "Name": "TrendMicro"
+  },
+  "608710470296": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "612791702201": {
+    "Name": "JupiterOne"
+  },
+  "614065512851": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "615915377779": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "617935088040": {
+    "Name": "Twingate"
+  },
+  "618708667954": {
+    "Name": "freshservice"
+  },
+  "619233833001": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "622384692065": {
+    "Name": "Domo"
+  },
+  "623102672691": {
+    "Name": "Tableau"
+  },
+  "623197973179": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "624537489435": {
+    "Name": "instaclustr"
+  },
+  "627743545735": {
+    "Name": "Spotinst"
+  },
+  "631144002099": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "631402103377": {
+    "Name": "Caveonix"
+  },
+  "634729597623": {
+    "Name": "Checkpoint Cloudguard"
+  },
+  "635005593121": {
+    "Name": "Prophetstor Federator.ai"
+  },
+  "635144173025": {
+    "Name": "redline13"
+  },
+  "635631232127": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "638102146993": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "644042651268": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "646602203151": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "651179539253": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "652050842985": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "652364314486": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "652711504416": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "654654195764": {
+    "Name": "Vanta"
+  },
+  "660998842044": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "665986001363": {
+    "Name": "Convox"
+  },
+  "667498515984": {
+    "Name": "Tableau"
+  },
+  "668912161003": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "669213148797": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "669305197877": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "672188301118": {
+    "Name": "Zesty"
+  },
+  "675003682462": {
+    "Name": "Tableau"
+  },
+  "675479154635": {
+    "Name": "ThingSpace"
+  },
+  "675681123645": {
+    "Name": "TrendMicro"
+  },
+  "679593333241": {
+    "Name": "Marketplace",
+    "IsProvider": true
+  },
+  "679703615338": {
+    "Name": "Armor Anywhere"
+  },
+  "681348832753": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "682251015962": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "687132894031": {
+    "Name": "Domo"
+  },
+  "691523222388": {
+    "Name": "Ottertune"
+  },
+  "693780578038": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "694668203235": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "695990169366": {
+    "Name": "CloudManager for CloudVolumes"
+  },
+  "703715109447": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "710019948333": {
+    "Name": "Red Hat"
+  },
+  "710193521658": {
+    "Name": "ylastic"
+  },
+  "713597048934": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "716309063777": {
+    "Name": "Improvado"
+  },
+  "717025312494": {
+    "Name": "Sonrai Security"
+  },
+  "717210094962": {
+    "Name": "CloudConformity"
+  },
+  "718504428378": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "718770453195": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "719465667078": {
+    "Name": "kochava"
+  },
+  "720226181253": {
+    "Name": "k9 security"
+  },
+  "726941830086": {
+    "Name": "TheGlobalSolutions.net"
+  },
+  "727378841472": {
+    "Name": "nOps"
+  },
+  "727815099310": {
+    "Name": "Orca Security"
+  },
+  "733251395267": {
+    "Name": "AlertLogic"
+  },
+  "736689547456": {
+    "Name": "Plerion"
+  },
+  "737318609257": {
+    "Name": "Trend Micro Cloud One"
+  },
+  "741172661024": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "746108190720": {
+    "Name": "OpsLevel"
+  },
+  "749430749651": {
+    "Name": "CyberArk"
+  },
+  "749779118921": {
+    "Name": "Brightcove"
+  },
+  "753362059629": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "753542375798": {
+    "Name": "ParkMyCloud"
+  },
+  "754237914691": {
+    "Name": "Symantec Cloud Workload Protection"
+  },
+  "754344448648": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "754728514883": {
+    "Name": "New Relic"
+  },
+  "755047402263": {
+    "Name": "cloudbreak"
+  },
+  "755778135062": {
+    "Name": "Snyk"
+  },
+  "757211635381": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "757913464184": {
+    "Name": "Tealium"
+  },
+  "758245563457": {
+    "Name": "Check Point"
+  },
+  "759879836304": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "759994998399": {
+    "Name": "cloudsqueeze"
+  },
+  "760740231472": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "761931097553": {
+    "Name": "Sysdig"
+  },
+  "762762565011": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "763284681916": {
+    "Name": "Contrast Security"
+  },
+  "764870610256": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "765225791966": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "765628985471": {
+    "Name": "Genys"
+  },
+  "781965151837": {
+    "Name": "Rafay"
+  },
+  "782774275127": {
+    "Name": "GitLab"
+  },
+  "783225319266": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "784971140435": {
+    "Name": "Orca Security"
+  },
+  "787223699828": {
+    "Name": "HYCU"
+  },
+  "787461962774": {
+    "Name": "Rezonate"
+  },
+  "790110701330": {
+    "Name": "Databricks"
+  },
+  "790247189693": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "792479604904": {
+    "Name": "Tableau"
+  },
+  "793525387755": {
+    "Name": "Salesforce"
+  },
+  "793733611312": {
+    "Name": "Snowplow"
+  },
+  "794878508631": {
+    "Name": "MediaMath"
+  },
+  "796887884028": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "797873946194": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "798376113853": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "799803075172": {
+    "Name": "Lucidchart"
+  },
+  "800184023465": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "802587217904": {
+    "Name": "Serverless"
+  },
+  "802876684602": {
+    "Name": "Axonius.com"
+  },
+  "805246085872": {
+    "Name": "qubole"
+  },
+  "805950163170": {
+    "Name": "Qualys AWS EC2 Connector"
+  },
+  "806199016981": {
+    "Name": "AWS IP address ranges notifications",
+    "IsProvider": true
+  },
+  "809336252980": {
+    "Name": "Drata"
+  },
+  "810369035479": {
+    "Name": "Fugue"
+  },
+  "811620960246": {
+    "Name": "TrendMicro"
+  },
+  "814021343637": {
+    "Name": "Cloudaware"
+  },
+  "814480443879": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "815843069303": {
+    "Name": "Atlassian"
+  },
+  "817364327683": {
+    "Name": "Axonius.com"
+  },
+  "819232936619": {
+    "Name": "Temporal Technologies, Inc."
+  },
+  "819402241893": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "819814149250": {
+    "Name": "StarTree"
+  },
+  "820923007224": {
+    "Name": "Claroty"
+  },
+  "823104324086": {
+    "Name": "Red Canary"
+  },
+  "825838939522": {
+    "Name": "Tines"
+  },
+  "826182721854": {
+    "Name": "Usage AI"
+  },
+  "826438284864": {
+    "Name": "k9 security"
+  },
+  "828603743433": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "829095311197": {
+    "Name": "Transcend"
+  },
+  "829690693026": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "829909441867": {
+    "Name": "Temporal Technologies, Inc."
+  },
+  "834469178297": {
+    "Name": "Fivetran"
+  },
+  "835822366011": {
+    "Name": "ADC Application Deployment, ADM Delivery Management"
+  },
+  "837727238323": {
+    "Name": "Canonical"
+  },
+  "842447150064": {
+    "Name": "ServiceNow"
+  },
+  "842984801698": {
+    "Name": "Onelogin"
+  },
+  "843529240033": {
+    "Name": "FoxPass"
+  },
+  "849137399833": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "850507053895": {
+    "Name": "Vanta"
+  },
+  "854209929931": {
+    "Name": "Fortinet"
+  },
+  "855262394183": {
+    "Name": "GitLab"
+  },
+  "855739686837": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "857223745291": {
+    "Name": "Tines"
+  },
+  "857795874556": {
+    "Name": "AlertLogic"
+  },
+  "859597730677": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "862820443276": {
+    "Name": "Trend Micro deepsecurity"
+  },
+  "863002038009": {
+    "Name": "CloudPhysics"
+  },
+  "863518437308": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "865078226113": {
+    "Name": "Datadog"
+  },
+  "865932855811": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "866607715269": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "867642063380": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "868324285112": {
+    "Name": "TrendMicro"
+  },
+  "874540850173": {
+    "Name": "SailPoint"
+  },
+  "874749492622": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "877085696533": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "883241448326": {
+    "Name": "Claroty"
+  },
+  "884047677700": {
+    "Name": "Emnify"
+  },
+  "884866656237": {
+    "Name": "Spotinst"
+  },
+  "885798887673": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "886388586500": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "890234264427": {
+    "Name": "Bridgecrew"
+  },
+  "891612552178": {
+    "Name": "Tailscale"
+  },
+  "892386869973": {
+    "Name": "Tableau"
+  },
+  "894794104037": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "896126563706": {
+    "Name": "Threat Stack"
+  },
+  "897822967062": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "900612956339": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "900889452093": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "902366379725": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "902500896138": {
+    "Name": "wpengine"
+  },
+  "902542641901": {
+    "Name": "Temporal Technologies, Inc."
+  },
+  "902917483333": {
+    "Name": "InfoBlox"
+  },
+  "903692715234": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "907379612154": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "910226215634": {
+    "Name": "StrongDM"
+  },
+  "913057016266": {
+    "Name": "Scalyr"
+  },
+  "913128560467": {
+    "Name": "env0"
+  },
+  "913179291432": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "915173422425": {
+    "Name": "Redshift logs",
+    "IsProvider": true
+  },
+  "918309763551": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "919814621061": {
+    "Name": "Scalr"
+  },
+  "922761411349": {
+    "Name": "Spotinst"
+  },
+  "926226587429": {
+    "Name": "Sumo Logic"
+  },
+  "926826061926": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "934957504740": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "936182149045": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "943538517075": {
+    "Name": "Tableau"
+  },
+  "944830124550": {
+    "Name": "Fugue"
+  },
+  "945512339897": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "949680696695": {
+    "Name": "IBM"
+  },
+  "949777495771": {
+    "Name": "site24x7"
+  },
+  "951887872838": {
+    "Name": "Auth0"
+  },
+  "955633302743": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "956491294349": {
+    "Name": "GitLab"
+  },
+  "956882708938": {
+    "Name": "Sumo Logic"
+  },
+  "956993596390": {
+    "Name": "Vanta"
+  },
+  "957664736811": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "958145178466": {
+    "Name": "Cloudera"
+  },
+  "960118270566": {
+    "Name": "Redshift logging",
+    "IsProvider": true
+  },
+  "961992271922": {
+    "Name": "EKS ECR Repositories",
+    "IsProvider": true
+  },
+  "962727799805": {
+    "Name": "Atlas DataLake"
+  },
+  "965013871422": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "966208727603": {
+    "Name": "Atmosphere IOT"
+  },
+  "967800896805": {
+    "Name": "Archera"
+  },
+  "968246515281": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "968898580625": {
+    "Name": "CloudCraft"
+  },
+  "969236854626": {
+    "Name": "API Gateway",
+    "IsProvider": true
+  },
+  "973841112453": {
+    "Name": "GuardDuty Announcements",
+    "IsProvider": true
+  },
+  "976280145156": {
+    "Name": "Orca Security"
+  },
+  "977081816279": {
+    "Name": "CloudTrail",
+    "IsProvider": true
+  },
+  "977238331021": {
+    "Name": "GuardDuty service accounts",
+    "IsProvider": true
+  },
+  "978540733285": {
+    "Name": "Aqua"
+  },
+  "978576646331": {
+    "Name": "Vectra"
+  },
+  "983328018169": {
+    "Name": "UiPath"
+  },
+  "983530947477": {
+    "Name": "Qleet"
+  },
+  "985666609251": {
+    "Name": "ELB logs",
+    "IsProvider": true
+  },
+  "992382785633": {
+    "Name": "Praetorian Chariot"
+  }
+}

@@ -102,6 +102,7 @@ func callListWebFunctionEndpoints(client *sdk.Client) engine.Call {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListWebFunctionEndpointsInput{
 			FunctionName: in.Text("functionName"),
+			MaxResults:   in.Int32("maxResults"),
 			NextToken:    engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
@@ -121,6 +122,7 @@ func callListWebFunctionRevisions(client *sdk.Client) engine.Call {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListWebFunctionRevisionsInput{
 			FunctionName: in.Text("functionName"),
+			MaxResults:   in.Int32("maxResults"),
 			NextToken:    engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
@@ -139,7 +141,8 @@ func callListWebFunctions(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListWebFunctionsInput{
-			NextToken: engine.Token(token),
+			MaxResults: in.Int32("maxResults"),
+			NextToken:  engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err

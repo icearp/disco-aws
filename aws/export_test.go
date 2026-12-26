@@ -24,6 +24,18 @@ func Kept(plans map[string]*plan.Plan, resourceType string, one engine.Listed) e
 	return newFamily(plans).needs[resourceType].part(one)
 }
 
+// Named returns the IDs that a plan reads by, when one resource of each type was listed. cut is
+// the type whose unit did not list all, or empty.
+func Named(plans map[string]*plan.Plan, byId *plan.ById, listed map[string]engine.Listed, cut string) (ids []string, whole bool) {
+	f, unit := newFamily(plans), plugin.Unit{RegionId: "us-east-1"}
+	for resourceType, one := range listed {
+		found := listing{whole: resourceType != cut}
+		f.needs[resourceType].take(&found, one)
+		f.put(unit, resourceType, found)
+	}
+	return f.named(unit, byId)
+}
+
 // Policies returns the policy documents that allow some actions.
 func Policies(actions []string) []string { return policies(actions) }
 

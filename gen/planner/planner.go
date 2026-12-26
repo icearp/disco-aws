@@ -58,6 +58,9 @@ type Inputs struct {
 
 	Hints  []hints.Hint
 	Denied []hints.Denied
+
+	// Accounts are the known AWS accounts by their ID. No plan depends on them.
+	Accounts map[string]plan.Account
 }
 
 // generator holds what the rules look up while they plan.
@@ -243,6 +246,7 @@ func (g *generator) plan() {
 		g.bindList(d)
 		g.identify(d)
 		planById(d)
+		planPageSize(d)
 	}
 	// Whether a type has an ARN is known for each type before the first one is placed.
 	for _, d := range active {

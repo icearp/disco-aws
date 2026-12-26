@@ -14,6 +14,8 @@ import (
 	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/ec2"
+	ec2types "github.com/aws/aws-sdk-go-v2/service/ec2/types"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
 	"github.com/aws/aws-sdk-go-v2/service/lambda"
@@ -39,7 +41,7 @@ import (
 // clients returns a client of the SDK for each service. It is the one thing here that a new
 // service needs.
 func clients() map[string]any {
-	return map[string]any{"iam": iam.NewFromConfig(aws.Config{}), "kms": kms.NewFromConfig(aws.Config{}), "lambda": lambda.NewFromConfig(aws.Config{}), "lambdacore": lambdacore.NewFromConfig(aws.Config{}), "lambdamicrovms": lambdamicrovms.NewFromConfig(aws.Config{}), "lambdaweb": lambdaweb.NewFromConfig(aws.Config{}), "rds": rds.NewFromConfig(aws.Config{}), "s3": s3.NewFromConfig(aws.Config{}), "s3control": s3control.NewFromConfig(aws.Config{})}
+	return map[string]any{"ec2": ec2.NewFromConfig(aws.Config{}), "iam": iam.NewFromConfig(aws.Config{}), "kms": kms.NewFromConfig(aws.Config{}), "lambda": lambda.NewFromConfig(aws.Config{}), "lambdacore": lambdacore.NewFromConfig(aws.Config{}), "lambdamicrovms": lambdamicrovms.NewFromConfig(aws.Config{}), "lambdaweb": lambdaweb.NewFromConfig(aws.Config{}), "rds": rds.NewFromConfig(aws.Config{}), "s3": s3.NewFromConfig(aws.Config{}), "s3control": s3control.NewFromConfig(aws.Config{})}
 }
 
 // stub is a generated stub with what a test needs to run it.
@@ -263,8 +265,12 @@ func TestRequests(t *testing.T) {
 				switch empty.FieldByName(exported(name)).Type() {
 				case reflect.TypeFor[bool]():
 					given[name] = true
-				case reflect.TypeFor[*int64]():
+				case reflect.TypeFor[*int64](), reflect.TypeFor[*int32](), reflect.TypeFor[int32]():
 					given[name] = int64(7)
+				case reflect.TypeFor[[]string]():
+					given[name] = []engine.Value{"the " + name}
+				case reflect.TypeFor[[]ec2types.Filter]():
+					given[name] = []engine.Value{engine.Object{"Name": "the " + name}}
 				}
 			}
 			_, _, request := one.run(t, given, "the page", answer)
@@ -274,6 +280,10 @@ func TestRequests(t *testing.T) {
 			}
 			got := []string{}
 			for field, value := range request.Fields() {
+				if field.Type == reflect.TypeFor[[]ec2types.Filter]() && value.Len() == 1 {
+					filters, _ := reflect.TypeAssert[[]ec2types.Filter](value)
+					value = reflect.ValueOf([]engine.Object{{"Name": aws.ToString(filters[0].Name)}})
+				}
 				if field.IsExported() && !value.IsZero() {
 					got = append(got, fmt.Sprint(reflect.Indirect(value)))
 				}

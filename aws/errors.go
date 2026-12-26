@@ -59,10 +59,11 @@ func classify(_ string, err error) (engine.Outcome, error) {
 		return engine.Fatal, known
 	case strings.Contains(code, "NoSuch"), strings.Contains(code, "NotFound"):
 		return engine.Gone, known
-	case strings.HasPrefix(code, "UnsupportedOperation"), statusOf(err) == http.StatusMethodNotAllowed && code != "MethodNotAllowed":
+	case errors.Is(known, plugin.ErrUnsupported), statusOf(err) == http.StatusMethodNotAllowed && code != "MethodNotAllowed":
 		// The code can be about an input or about the resource. A read sends only what its plan
 		// takes for this resource, so either way the call is not for a resource of this kind. A
-		// KMS key in a custom key store, for one, has no rotation status. HTTP has the status 405
+		// KMS key in a custom key store, for one, has no rotation status. Where the Region lacks
+		// the operation, the resource has no such value there. HTTP has the status 405
 		// for the same: S3 gives it for an operation that has a second version. It gives it also
 		// to an identity of another account, for any operation, with the code MethodNotAllowed.
 		// That says nothing about the resource.
@@ -106,10 +107,19 @@ func kindOf(err error) error {
 	case code == "AccessDenied", code == "AccessDeniedException", atSignIn && code == "ForbiddenException":
 		// IAM Identity Center has the last one for a role that the user may not take.
 		return plugin.ErrAccessDenied
+	case statusOf(err) == http.StatusForbidden && code == "UnknownError":
+		// The SDK has this code where the answer names none. S3 Control answers so to
+		// ListStorageLensConfigurations in ap-northeast-3. Measured on December 26, 2026.
+		return plugin.ErrAccessDenied
 	case code == "ExpiredToken", code == "ExpiredTokenException":
 		return plugin.ErrCredentialsExpired
 	case throttled:
 		return plugin.ErrThrottled
+	case strings.HasPrefix(code, "UnsupportedOperation"), code == "InvalidAction":
+		// EC2 gives both for a list call in a Region that lacks what the call lists. Measured on
+		// December 26, 2026 in the 17 Regions of one account: UnsupportedOperation for carrier
+		// gateways, for one, and InvalidAction for Verified Access.
+		return plugin.ErrUnsupported
 	case unavailable(err):
 		return plugin.ErrUnavailable
 	case atSignIn:

@@ -26,6 +26,9 @@ type Listed struct {
 
 	// Inputs are those of the list call that returned it.
 	Inputs Object
+
+	// Read holds the answer of each read, by its operation.
+	Read Object
 }
 
 // place is one list call: which it is, its inputs, and the parent that it is about, or nil for a
@@ -42,7 +45,7 @@ type place struct {
 
 // places returns the list calls that the plan makes, for each parent in turn.
 func (r *runner) places(ctx context.Context) ([]place, error) {
-	sets, err := listInputs(r.plan.List.Inputs)
+	sets, err := listInputs(&r.plan.List)
 	if err != nil {
 		return nil, err
 	}
@@ -104,6 +107,24 @@ func (r *runner) under(list *plan.List, kind plan.Parent, input string) []place 
 			at.inputs[input] = parent.Item[kind.Path]
 		}
 		places = append(places, at)
+	}
+	return places
+}
+
+// namedPlaces returns a place for each item that another resource names and the list calls did
+// not return. AWS refuses a whole call for one ID that it does not find, so each has its own.
+func (r *runner) namedPlaces() []place {
+	byId := r.plan.List.ById
+	if byId == nil {
+		return nil
+	}
+	ids, complete := r.env.Named(byId)
+	r.part = r.part || !complete
+	var places []place
+	for _, id := range slices.Compact(slices.Sorted(slices.Values(ids))) {
+		if !r.ids[id] {
+			places = append(places, place{list: &r.plan.List, inputs: Object{byId.Input: []Value{id}}, ofOne: true})
+		}
 	}
 	return places
 }

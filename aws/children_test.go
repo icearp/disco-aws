@@ -2,6 +2,7 @@ package aws_test
 
 import (
 	"reflect"
+	"slices"
 	"testing"
 
 	"github.com/icearp/disco-aws/aws"
@@ -33,5 +34,28 @@ func TestKept(t *testing.T) {
 	want := engine.Listed{Id: "h", Item: engine.Object{"Place": place, "Size": "big", "Name": "north", "Door": "d"}, Inputs: engine.Object{"Zoo": "z"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("the session keeps %+v, want %+v", got, want)
+	}
+}
+
+// TestNamed covers "Reading by ID what another record names" in the design: a record names an
+// item where it holds the ID as the whole value of a member with the ID's own name.
+func TestNamed(t *testing.T) {
+	t.Parallel()
+
+	byId := &plan.ById{Member: "FilmId", NamedBy: []string{"AWS::Zoo::Cage", "AWS::Zoo::Barn"}}
+	plans := map[string]*plan.Plan{"film": {List: plan.List{ById: byId}}}
+	listed := map[string]engine.Listed{
+		"AWS::Zoo::Cage": {
+			Item: engine.Object{"FilmId": "f1", "Notes": "f0", "Cameras": []engine.Value{engine.Object{"FilmId": "f2"}, engine.Object{"FilmId": ""}, "f3"}},
+			Read: engine.Object{"GetCage": engine.Object{"Last": engine.Object{"FilmId": "f4"}}},
+		},
+		"AWS::Zoo::Barn": {Item: engine.Object{"FilmId": "f5"}},
+	}
+	for cut, whole := range map[string]bool{"": true, "AWS::Zoo::Cage": false, "AWS::Zoo::Barn": false} {
+		got, all := aws.Named(plans, byId, listed, cut)
+		slices.Sort(got)
+		if want := []string{"f1", "f2", "f4", "f5"}; !slices.Equal(got, want) || all != whole {
+			t.Errorf("with %q cut short, the films %q are named, and these are all: %t, want %q and %t", cut, got, all, want, whole)
+		}
 	}
 }

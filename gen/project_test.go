@@ -51,7 +51,7 @@ func newProject(t *testing.T) project {
 	}
 	p := project{root: t.TempDir(), services: []planner.Service{{Namespace: "AWS::Zoo::", Prefix: "zoo"}}}
 	inputs := map[string]string{
-		"CloudformationSchema.zip": archive.String(), "endpoints.json": zooEndpoints, "models/zoo.json": zooModel, "service-reference/zoo.json": zooReference,
+		"CloudformationSchema.zip": archive.String(), "accounts.yaml": "- name: 'Pets Inc'\n  accounts: ['111122223333']\n", "endpoints.json": zooEndpoints, "models/zoo.json": zooModel, "service-reference/zoo.json": zooReference,
 	}
 	for name, text := range inputs {
 		p.put(t, "gen/inputs/"+name, text)
@@ -168,6 +168,7 @@ func TestRunThatStops(t *testing.T) {
 		{"ABadModel", withInput("models/zoo.json", "{}"), smithy.ErrBadModel},
 		{"ABadReference", withInput("service-reference/zoo.json", "{}"), published.ErrBadFile},
 		{"ABadArchive", withInput("CloudformationSchema.zip", "a"), zip.ErrFormat},
+		{"BadAccounts", withInput("accounts.yaml", "a"), published.ErrBadAccounts},
 		{"BadEndpoints", withInput("endpoints.json", "{}"), published.ErrBadFile},
 		{"BadHints", withFile("gen/hints/hints.json", "{}"), hints.ErrBadHints},
 		{"ABadDenyList", withFile("gen/hints/deny-reads-that-write.json", "{}"), hints.ErrBadHints},

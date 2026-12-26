@@ -13,7 +13,11 @@
       },
       "Items": [
         "Buckets"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxBuckets",
+        "Size": 100
+      }
     },
     "Reads": [
       {

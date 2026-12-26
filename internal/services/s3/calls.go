@@ -469,6 +469,7 @@ func callListBuckets(client *sdk.Client) engine.Call {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListBucketsInput{
 			BucketRegion:      in.Text("BucketRegion"),
+			MaxBuckets:        in.Int32("MaxBuckets"),
 			ContinuationToken: engine.Token(token),
 		}
 		if err := in.Err(); err != nil {

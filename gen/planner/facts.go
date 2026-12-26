@@ -329,15 +329,16 @@ func zonePaths(shape *smithy.Shape, below string, within []*smithy.Shape) []stri
 	return paths
 }
 
-// uniqueId returns the member that holds the ID which AWS gives to one resource only. The
-// rule holds beside an ARN that the API returns: a member named after the type, or after what
-// the list call lists, with Id or ResourceId after it.
+// uniqueId returns the member that holds the ID which AWS gives to one resource only: a member
+// named after the type, or after what the list call lists, with Id or ResourceId after it. It
+// can be a part of the ResourceId, as a VpcId is, and other resources then name the resource
+// by it. A derived ResourceId means that AWS gives the resource no ID.
 func (g *generator) uniqueId(d *draft) string {
 	if hinted, has := hints.Lookup[string](g.hints, hints.UniqueIdField, d.Type); has {
 		g.checkMembers(d, hints.UniqueIdField, memberNames(d.item), []string{hinted})
 		return hinted
 	}
-	if d.ResourceId.Rule != plan.Member {
+	if d.ResourceId.Rule == plan.Derived {
 		return ""
 	}
 	var found []string
@@ -424,6 +425,24 @@ func planById(d *draft) {
 	input, has := d.lister.Input.Member(member + "s")
 	if has && input.Shape.Kind == smithy.List && input.Shape.Element.Kind == smithy.String {
 		d.List.ById = &plan.ById{Input: input.Name, Member: member}
+	}
+}
+
+// mostInAPage is the largest page that a list call asks for. The API model gives larger ones
+// for most calls, and AWS refuses them for some. Measured on December 26, 2026: 13 list calls of
+// EC2 whose model says 1000 answer InvalidMaxResults or InvalidParameterValue to it, with a limit
+// of 100, 200 or 255 in the message.
+const mostInAPage = 100
+
+// planPageSize asks for a page size where the API model has one. EC2 gives everything in one
+// answer to some calls that ask for none, and DescribeVpcBlockPublicAccessExclusions answers only
+// a call that asks: without a page size or IDs, its error is MissingParameter, as measured on
+// December 26, 2026. Where the model names no member for the size, the member MaxResults is it.
+func planPageSize(d *draft) {
+	name := cmp.Or(d.lister.SizeInput, "MaxResults")
+	size, has := d.lister.Input.Member(name)
+	if has && size.Shape.Max > 0 {
+		d.List.PageSize = &plan.PageSize{Input: name, Size: min(size.Shape.Max, mostInAPage)}
 	}
 }
 

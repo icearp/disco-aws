@@ -31,10 +31,14 @@ var (
 
 // The places of the files, below the root of the repository.
 const (
-	listPath    = "gen/inputs.lock"
-	inputsPath  = "gen/inputs"
-	hintsPath   = "gen/hints"
-	reportPath  = "gen/report.json"
+	listPath   = "gen/inputs.lock"
+	inputsPath = "gen/inputs"
+	hintsPath  = "gen/hints"
+	reportPath = "gen/report.json"
+
+	// accountsPath is next to services.go, which embeds it.
+	accountsPath = "internal/services/accounts.json"
+
 	plansFolder = "internal/services"
 	plansName   = "plans.json"
 )
@@ -94,7 +98,7 @@ func (p project) generate(ctx context.Context) ([]file, error) {
 	for _, one := range plans {
 		byService[one.List.Service] = append(byService[one.List.Service], one)
 	}
-	values := map[string]any{reportPath: report}
+	values := map[string]any{reportPath: report, accountsPath: in.Accounts}
 	for service, some := range byService {
 		values[path.Join(plansFolder, service, plansName)] = some
 	}

@@ -182,7 +182,14 @@ func (r *reading) valuesOf(binding plan.Binding) (values []Value, known bool, er
 			err = fmt.Errorf("%w: the list call takes no %s of an earlier call", ErrPlan, binding.Path)
 		}
 		return []Value{value}, has, err
-	case plan.FromParents, plan.FromValue, plan.FromEachValue, plan.FromEachSet:
+	case plan.FromEachValue:
+		for at := 0; err == nil && at < len(binding.Values); at++ {
+			var value Value
+			value, err = planned(binding.Path, binding, at)
+			values = append(values, value)
+		}
+		return values, err == nil, err
+	case plan.FromParents, plan.FromValue, plan.FromEachSet:
 	}
 	return nil, false, fmt.Errorf("%w: a read takes a value from %s", ErrPlan, binding.From)
 }

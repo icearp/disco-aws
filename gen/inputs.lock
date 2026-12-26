@@ -6,6 +6,12 @@
     "Sha256": "c85c6faa5bb9c41a46be31841067501644095acdd75ff0f8bffbcbbd001ce59f"
   },
   {
+    "Name": "accounts.yaml",
+    "Source": "https://raw.githubusercontent.com/fwdcloudsec/known_aws_accounts/0fb0065655d629bf6d057c604e80c891c9d902ba/accounts.yaml",
+    "Fetched": "2026-12-11",
+    "Sha256": "5f63c9de6372eb04d6a0edfa2596b7a3a91667327b10803603d049d258554bda"
+  },
+  {
     "Name": "endpoints.json",
     "Source": "https://raw.githubusercontent.com/aws/aws-sdk-go-v2/v1.49.1/codegen/smithy-aws-go-codegen/src/main/resources/software/amazon/smithy/aws/go/codegen/endpoints.json",
     "Module": "github.com/aws/aws-sdk-go-v2",

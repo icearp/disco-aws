@@ -320,7 +320,8 @@ func callListGroups(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListGroupsInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -357,7 +358,8 @@ func callListInstanceProfiles(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListInstanceProfilesInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -409,6 +411,7 @@ func callListPolicies(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListPoliciesInput{
+			MaxItems:     in.Int32("MaxItems"),
 			OnlyAttached: in.Bool("OnlyAttached"),
 			Scope:        engine.EnumInput[types.PolicyScopeType](in, "Scope"),
 			Marker:       engine.Token(token),
@@ -448,7 +451,8 @@ func callListRoles(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListRolesInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -481,7 +485,8 @@ func callListServerCertificates(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListServerCertificatesInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -518,7 +523,8 @@ func callListUsers(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListUsersInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err
@@ -536,7 +542,8 @@ func callListVirtualMFADevices(client *sdk.Client) engine.Call {
 	return func(ctx context.Context, given engine.Object, token string) (engine.Object, string, error) {
 		in := engine.ReadInputs(given)
 		request := &sdk.ListVirtualMFADevicesInput{
-			Marker: engine.Token(token),
+			MaxItems: in.Int32("MaxItems"),
+			Marker:   engine.Token(token),
 		}
 		if err := in.Err(); err != nil {
 			return nil, "", err

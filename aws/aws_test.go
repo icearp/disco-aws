@@ -126,8 +126,8 @@ func TestDescriptor(t *testing.T) {
 	if len(got.Options) != 1 || got.Options[0].Name != "profile" || !got.Options[0].Identity || got.Options[0].Help == "" {
 		t.Errorf("the options are %+v, want profile, which selects the identity", got.Options)
 	}
-	if len(got.Collectors) == 0 || len(got.Policies) != 1 {
-		t.Errorf("there are %d collectors and %d policies, want some and one", len(got.Collectors), len(got.Policies))
+	if len(got.Collectors) == 0 || len(got.Policies) == 0 {
+		t.Errorf("there are %d collectors and %d policies, want some of each", len(got.Collectors), len(got.Policies))
 	}
 }
 
@@ -162,14 +162,17 @@ func TestPolicies(t *testing.T) {
 	t.Parallel()
 
 	descriptor := aws.New().Descriptor()
-	actions := allowed(t, descriptor.Policies[0])
+	var actions []string
+	for _, document := range descriptor.Policies {
+		actions = append(actions, allowed(t, document)...)
+	}
 	want := []string{"account:GetAccountInformation", "account:ListRegions"}
 	for _, collector := range descriptor.Collectors {
 		want = append(want, collector.Permissions...)
 	}
 	slices.Sort(want)
 	if want = slices.Compact(want); !slices.Equal(actions, want) {
-		t.Errorf("the policy allows %q, want %q", actions, want)
+		t.Errorf("the policies allow %q, want %q", actions, want)
 	}
 
 	var many []string
@@ -470,6 +473,11 @@ func TestClassify(t *testing.T) {
 	coded := func(code string) error {
 		return fmt.Errorf("call AWS: %w", &smithy.GenericAPIError{Code: code, Message: "made up"})
 	}
+	answered := func(status int, code string) error {
+		return &awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
+			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: status}}, Err: coded(code),
+		}}
+	}
 	for _, one := range []struct {
 		err     error
 		outcome engine.Outcome
@@ -480,19 +488,17 @@ func TestClassify(t *testing.T) {
 		{coded("NoSuchEntity"), engine.Gone, "Internal"},
 		{coded("NotFoundException"), engine.Gone, "Internal"},
 		{coded("InvalidVolume.NotFound"), engine.Gone, "Internal"},
-		{coded("UnsupportedOperationException"), engine.NotConfigured, "Internal"},
-		{coded("UnsupportedOperation"), engine.NotConfigured, "Internal"},
+		{coded("UnsupportedOperationException"), engine.NotConfigured, "Unsupported"},
+		{coded("UnsupportedOperation"), engine.NotConfigured, "Unsupported"},
+		{coded("InvalidAction"), engine.NotConfigured, "Unsupported"},
 		{coded("NoSuchBucket"), engine.Gone, "Internal"},
-		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
-			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusMethodNotAllowed}}, Err: coded("V1APIsNotAllowed"),
-		}}, engine.NotConfigured, "Internal"},
-		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
-			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusMethodNotAllowed}}, Err: coded("MethodNotAllowed"),
-		}}, engine.Fatal, "Internal"},
+		{answered(http.StatusMethodNotAllowed, "V1APIsNotAllowed"), engine.NotConfigured, "Internal"},
+		{answered(http.StatusMethodNotAllowed, "MethodNotAllowed"), engine.Fatal, "Internal"},
+		{answered(http.StatusForbidden, "UnknownError"), engine.Denied, "AccessDenied"},
+		{answered(http.StatusForbidden, "SignatureDoesNotMatch"), engine.Fatal, "Internal"},
+		{answered(http.StatusBadRequest, "UnknownError"), engine.Fatal, "Internal"},
 		{coded("UnsupportedMediaTypeException"), engine.Fatal, "Internal"},
-		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
-			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusServiceUnavailable}}, Err: coded("NotFoundException"),
-		}}, engine.Fatal, "Unavailable"},
+		{answered(http.StatusServiceUnavailable, "NotFoundException"), engine.Fatal, "Unavailable"},
 		{coded("ExpiredToken"), engine.Fatal, "CredentialsExpired"},
 		{coded("ExpiredTokenException"), engine.Fatal, "CredentialsExpired"},
 		{coded("Throttling"), engine.Fatal, "Throttled"},

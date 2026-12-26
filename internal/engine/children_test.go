@@ -203,7 +203,7 @@ func TestKeep(t *testing.T) {
 		Parents: func(string) ([]engine.Listed, bool) { return houses(), true },
 		Keep:    func(one engine.Listed) { kept = append(kept, one) },
 	})
-	want := []engine.Listed{{Id: leoArn, Item: leo(), Inputs: engine.Object{"House": "north"}}}
+	want := []engine.Listed{{Id: leoArn, Item: leo(), Inputs: engine.Object{"House": "north"}, Read: engine.Object{}}}
 	if err != nil || !reflect.DeepEqual(kept, want) {
 		t.Errorf("Run kept %+v and gave the error %v, want %+v", kept, err, want)
 	}

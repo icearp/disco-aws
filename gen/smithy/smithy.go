@@ -59,6 +59,9 @@ type Shape struct {
 	// Pattern is the regular expression that the model gives for a String, or empty.
 	Pattern string
 
+	// Max is the largest value that the model allows for a number, or zero where it says none.
+	Max int64
+
 	// Sensitive says that the model marks the shape as one whose value is not to be shown.
 	Sensitive bool
 }
@@ -69,7 +72,8 @@ type Member struct {
 	Shape    *Shape
 	Required bool
 
-	// Default says that the model gives a value for a member that is left out.
+	// Default says that a member that is left out is zero, false or empty by the model. The SDK
+	// has a plain value for such a member, and a pointer for one with any other default.
 	Default bool
 }
 
@@ -100,6 +104,10 @@ type Operation struct {
 	// TokenInput and TokenOutput are the members that hold the token of a page, where the
 	// model says that the operation answers in pages. They are empty otherwise.
 	TokenInput, TokenOutput string
+
+	// SizeInput is the member that says how many items a page has, or empty where the model
+	// names none.
+	SizeInput string
 
 	// Deprecated says that the model marks the operation as one not to use.
 	Deprecated bool
@@ -239,6 +247,8 @@ type traitValue struct {
 	Items       string `json:"items"`
 	InputToken  string `json:"inputToken"`
 	OutputToken string `json:"outputToken"`
+	PageSize    string `json:"pageSize"`
+	Max         int64  `json:"max"`
 }
 
 // reader turns the shapes of a file into Shapes, each once.
@@ -276,6 +286,7 @@ func (r *reader) operation(service, id string) *Operation {
 		}
 		operation.TokenInput = cmp.Or(pages.InputToken, r.pages.InputToken)
 		operation.TokenOutput = cmp.Or(pages.OutputToken, r.pages.OutputToken)
+		operation.SizeInput = cmp.Or(pages.PageSize, r.pages.PageSize)
 	}
 	return operation
 }
@@ -320,18 +331,21 @@ func (r *reader) shape(id string) *Shape {
 		shape.Key, shape.Value = r.shape(file.Key.Target), r.shape(file.Value.Target)
 	case String:
 		shape.Enum = r.enum(file)
-	case Timestamp, Boolean, Integer, Long, Double, Blob:
+	case Integer:
+		shape.Max = r.trait(file, "smithy.api#range").Max
+	case Timestamp, Boolean, Long, Double, Blob:
 		// They hold no other shape, like every kind that has no name here.
 	}
 	return shape
 }
 
-// hasDefault reports whether the traits of a member give it a value for when it is left out.
+// hasDefault reports whether the traits of a member give it an empty value for when it is left
+// out.
 // The trait clientOptional tells a client to act as if they did not.
 func hasDefault(traits map[string]jsontext.Value) bool {
 	value, has := traits["smithy.api#default"]
 	_, optional := traits["smithy.api#clientOptional"]
-	return has && !optional && value.Kind() != 'n'
+	return has && !optional && slices.Contains([]string{"0", "false", `""`, "[]", "{}"}, string(value))
 }
 
 // enum returns the values of an enumeration of text, in the order of the model.

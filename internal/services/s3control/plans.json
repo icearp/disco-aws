@@ -14,7 +14,11 @@
       "Items": [
         "AccessGrantsList"
       ],
-      "EmptyWhen": "AccessGrantsInstanceNotExistsError"
+      "EmptyWhen": "AccessGrantsInstanceNotExistsError",
+      "PageSize": {
+        "Input": "MaxResults",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -73,7 +77,11 @@
       },
       "Items": [
         "AccessGrantsInstancesList"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxResults",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -128,7 +136,11 @@
       "Items": [
         "AccessGrantsLocationsList"
       ],
-      "EmptyWhen": "AccessGrantsInstanceNotExistsError"
+      "EmptyWhen": "AccessGrantsInstanceNotExistsError",
+      "PageSize": {
+        "Input": "MaxResults",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -187,7 +199,11 @@
       },
       "Items": [
         "AccessPointList"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxResults",
+        "Size": 100
+      }
     },
     "Reads": [
       {
@@ -262,7 +278,11 @@
       },
       "Items": [
         "AccessPoints"
-      ]
+      ],
+      "PageSize": {
+        "Input": "MaxResults",
+        "Size": 100
+      }
     },
     "Reads": [
       {

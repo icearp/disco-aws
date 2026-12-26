@@ -75,9 +75,6 @@ func servicesOf(plans []plan.Plan) map[string]inputs {
 				filled[name] = true
 			}
 		}
-		if byId := one.List.ById; byId != nil {
-			services[one.List.Service][one.List.Operation][byId.Input] = true
-		}
 	}
 	return services
 }
@@ -103,7 +100,7 @@ const modulePath = "github.com/aws/aws-sdk-go-v2/service"
 // listOfServices returns the start of services.go, down to the list of the services.
 func listOfServices(names []string) string {
 	var text strings.Builder
-	text.WriteString("// Package services holds the generated code of each API service, and the catalog of what\n// disco-aws collects.\npackage services\n\nimport (\n")
+	text.WriteString("// Package services holds the generated code of each API service, and the catalog of what\n// disco-aws collects.\npackage services\n\nimport (\n_ \"embed\"\n\n")
 	text.WriteString("\"github.com/aws/aws-sdk-go-v2/aws\"\n\"github.com/icearp/disco/plugin\"\n\n\"github.com/icearp/disco-aws/internal/engine\"\n")
 	for _, name := range names {
 		fmt.Fprintf(&text, "%q\n", path.Join("github.com/icearp/disco-aws/internal/services", name))
@@ -122,6 +119,12 @@ type Service struct {
 	// the credentials of the configuration.
 	Calls func(aws.Config) map[string]engine.Call
 }
+
+//go:embed accounts.json
+var accounts []byte
+
+// Accounts returns the text of the known AWS accounts.
+func Accounts() []byte { return accounts }
 
 // All returns every service, in the order of the names.
 func All() []Service {

@@ -8,7 +8,11 @@
       "Items": [
         "Aliases"
       ],
-      "OnlyWith": "TargetKeyId"
+      "OnlyWith": "TargetKeyId",
+      "PageSize": {
+        "Input": "Limit",
+        "Size": 100
+      }
     },
     "ResourceId": {
       "Rule": "Member",
@@ -27,7 +31,11 @@
       "Action": "kms:ListKeys",
       "Items": [
         "Keys"
-      ]
+      ],
+      "PageSize": {
+        "Input": "Limit",
+        "Size": 100
+      }
     },
     "Reads": [
       {
