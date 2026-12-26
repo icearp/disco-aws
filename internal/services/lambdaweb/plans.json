@@ -12,22 +12,22 @@
     "Reads": [
       {
         "Service": "lambdaweb",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "resource": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "lambdaweb",
         "Operation": "GetWebFunction",
         "Action": "lambda:GetWebFunction",
         "Inputs": {
           "functionName": {
             "From": "Item",
             "Path": "functionName"
-          }
-        }
-      },
-      {
-        "Service": "lambdaweb",
-        "Operation": "ListTags",
-        "Action": "lambda:ListTags",
-        "Inputs": {
-          "resource": {
-            "From": "ResourceId"
           }
         }
       }

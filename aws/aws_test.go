@@ -338,8 +338,8 @@ func TestCollect(t *testing.T) {
 	if !is {
 		t.Fatalf("the first record is a %T, want a resource", records[0])
 	}
-	// GetGroup is not among them: a later read was answered, so the group is there.
-	unread := []plugin.Unread{{Operation: "ListAttachedGroupPolicies", Code: "AccessDenied"}}
+	// GetGroup is asked last, and no read is answered after it, so the group can be gone.
+	unread := []plugin.Unread{{Operation: "ListAttachedGroupPolicies", Code: "AccessDenied"}, {Operation: "GetGroup", Code: "NotFound"}}
 	if group.ResourceName != "keepers" || group.UniqueId != "G1" || group.SubAccountId != accountId || !slices.Equal(group.Unread, unread) {
 		t.Errorf("the group is %+v, want keepers with the ID G1, unread %+v", group, unread)
 	}

@@ -30,8 +30,12 @@ type reading struct {
 
 // ask makes one read and keeps its answer. The answers of a read that is made once for each of
 // several values are kept as a list. Nothing is kept where it is not known what to ask for,
-// because an earlier read gave no answer, or the item lacks the value.
+// because an earlier read gave no answer, or the item lacks the value. Nor is it where the item
+// lacks the member without which the plan does not ask.
 func (r *reading) ask(ctx context.Context, call *plan.Call) error {
+	if call.AskedOnlyWith != "" && r.item[call.AskedOnlyWith] == nil {
+		return nil
+	}
 	sets, known, err := r.inputs(call)
 	if err != nil || !known {
 		return err
@@ -172,7 +176,13 @@ func (r *reading) valuesOf(binding plan.Binding) (values []Value, known bool, er
 	case plan.FromParent:
 		value, has := r.fromParent(binding)
 		return []Value{value}, has, nil
-	case plan.FromParents, plan.FromValue, plan.FromEachValue, plan.FromEachSet, plan.FromCall:
+	case plan.FromCall:
+		value, has := r.fromCall(binding)
+		if !has {
+			err = fmt.Errorf("%w: the list call takes no %s of an earlier call", ErrPlan, binding.Path)
+		}
+		return []Value{value}, has, err
+	case plan.FromParents, plan.FromValue, plan.FromEachValue, plan.FromEachSet:
 	}
 	return nil, false, fmt.Errorf("%w: a read takes a value from %s", ErrPlan, binding.From)
 }

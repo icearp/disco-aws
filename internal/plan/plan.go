@@ -68,8 +68,8 @@ type Plan struct {
 	MoreActions []string `json:"MoreActions,omitempty"`
 }
 
-// Calls returns every call that the plan can make: the list call, those that its inputs need,
-// and the reads.
+// Calls returns every call that the plan can make, each with all inputs that it is given: the
+// list call, those that its inputs need, and the reads.
 func (p *Plan) Calls() []Call {
 	calls := []Call{p.List.Call}
 	for _, name := range slices.Sorted(maps.Keys(p.List.Inputs)) {
@@ -79,7 +79,13 @@ func (p *Plan) Calls() []Call {
 		}
 		for _, parent := range binding.Parents {
 			if parent.Call != nil {
-				calls = append(calls, parent.Call.Call)
+				call := parent.Call.Call
+				call.Inputs = maps.Clone(call.Inputs)
+				if call.Inputs == nil {
+					call.Inputs = map[string]Binding{}
+				}
+				call.Inputs[parent.Input] = Binding{From: FromParents, Parents: []Parent{parent}}
+				calls = append(calls, call)
 			}
 		}
 	}
@@ -103,6 +109,9 @@ type Call struct {
 	// Secret are the paths, in the operation's whole answer, whose value the API model
 	// marks sensitive.
 	Secret []string `json:"Secret,omitempty"`
+
+	// AskedOnlyWith is a member of the listed item without which a read is not asked, or empty.
+	AskedOnlyWith string `json:"AskedOnlyWith,omitempty"`
 
 	// NotSaved are the paths in the operation's whole answer that are never stored.
 	NotSaved []string `json:"NotSaved,omitempty"`

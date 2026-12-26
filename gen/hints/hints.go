@@ -84,6 +84,10 @@ const (
 	// action.
 	NotSaved Kind = "not_saved"
 
+	// AskedOnlyWith gives the member that a listed item must have for a read to be asked. Its
+	// target is the IAM action of the read.
+	AskedOnlyWith Kind = "asked_only_with"
+
 	// ItemIsParent gives the values of members that tell an item which is the parent itself.
 	ItemIsParent Kind = "item_is_parent"
 
@@ -184,7 +188,7 @@ func (h Hint) check() error {
 // value returns a place for a value of the kind, or nil for a kind that there is not.
 func (k Kind) value() any {
 	switch k {
-	case FieldFor, BelongsTo, SameResourceAs, IamResource, ResourceIdField, ParentField, UniqueIdField, OnlyItemsWith, EmptyWhen, CallRegion:
+	case FieldFor, BelongsTo, SameResourceAs, IamResource, ResourceIdField, ParentField, UniqueIdField, OnlyItemsWith, AskedOnlyWith, EmptyWhen, CallRegion:
 		return new(string)
 	case ItemsPath, ChildKey, MoreParents, Volatile, NotSaved:
 		return new([]string)

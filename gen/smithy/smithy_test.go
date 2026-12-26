@@ -24,7 +24,8 @@ const zoo = `{"smithy": "2.0", "shapes": {
 	"zoo#Cages": {"type": "list", "member": {"target": "zoo#Cage"}},
 	"zoo#Cage": {"type": "structure", "members": {"Inner": {"target": "zoo#Cages"}, "Code": {"target": "zoo#Code"}, "Built": {"target": "smithy.api#Timestamp"},
 		"Open": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": false}}, "Clean": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": null}},
-		"Dry": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": false, "smithy.api#clientOptional": {}}}, "Food": {"target": "zoo#Food"}}},
+		"Dry": {"target": "smithy.api#Boolean", "traits": {"smithy.api#default": false, "smithy.api#clientOptional": {}}}, "Food": {"target": "zoo#Food"}, "Doors": {"target": "zoo#Doors"}}},
+	"zoo#Doors": {"type": "intEnum", "members": {"ONE": {"target": "smithy.api#Unit", "traits": {"smithy.api#enumValue": 1}}}},
 	"zoo#Food": {"type": "union", "members": {"Meat": {"target": "smithy.api#String"}, "Fish": {"target": "smithy.api#String"}}},
 	"zoo#Notes": {"type": "map", "key": {"target": "smithy.api#String"}, "value": {"target": "zoo#Code"}},
 	"zoo#Code": {"type": "string", "traits": {"smithy.api#sensitive": {}}},
@@ -82,6 +83,9 @@ func TestRead(t *testing.T) {
 	}
 	if food, _ := cage.Member("Food"); !food.Shape.Union || food.Shape.Kind != smithy.Structure || cage.Union {
 		t.Errorf("the food is %+v, want a union, and the cage none", food.Shape)
+	}
+	if doors, _ := cage.Member("Doors"); doors.Shape.Kind != smithy.Integer || len(doors.Shape.Enum) != 0 {
+		t.Errorf("the doors are %+v, want a whole number", doors.Shape)
 	}
 	notes, _ := list.Output.Members[0].Shape.Member("Notes")
 	if notes.Shape.Kind != smithy.Map || notes.Shape.Value != code.Shape {

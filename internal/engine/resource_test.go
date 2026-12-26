@@ -245,13 +245,16 @@ func TestCheck(t *testing.T) {
 		t.Errorf("Check gave the error %v for a plan that the engine carries out", err)
 	}
 	for name, change := range map[string]func(*plan.Plan){
-		"no rule for the ID":        func(p *plan.Plan) { p.ResourceId.Rule = "" },
-		"an owner":                  func(p *plan.Plan) { p.Owner = "Owner" },
-		"more items":                func(p *plan.Plan) { p.List.MoreItems = []string{"Dens"} },
-		"items that are the parent": func(p *plan.Plan) { p.List.ParentWhere = map[string]string{"Name": "x"} },
-		"items by ID":               func(p *plan.Plan) { p.List.ById = &plan.ById{} },
-		"an input from any parent":  func(p *plan.Plan) { p.List.Inputs["House"] = plan.Binding{From: plan.FromParents} },
-		"what is not saved":         func(p *plan.Plan) { p.Reads = []plan.Call{{NotSaved: []string{"Code"}}} },
+		"no rule for the ID":    func(p *plan.Plan) { p.ResourceId.Rule = "" },
+		"an owner":              func(p *plan.Plan) { p.Owner = "Owner" },
+		"more items":            func(p *plan.Plan) { p.List.MoreItems = []string{"Dens"} },
+		"items by ID":           func(p *plan.Plan) { p.List.ById = &plan.ById{} },
+		"an input of one value": func(p *plan.Plan) { p.List.Inputs["House"] = plan.Binding{From: plan.FromValue} },
+		"a read with a value of a call that the list call does not make": func(p *plan.Plan) {
+			call := &plan.List{Operation: "ListKinds"}
+			p.List.Inputs["Kind"] = plan.Binding{From: plan.FromCall, Path: "Kind", Call: call}
+			p.Reads = []plan.Call{read("GetCage", map[string]plan.Binding{"A": {From: plan.FromCall, Path: "Size", Call: call}})}
+		},
 		"a read for each value": func(p *plan.Plan) {
 			p.Reads = []plan.Call{read("GetCage", map[string]plan.Binding{"A": {From: plan.FromEachValue}})}
 		},

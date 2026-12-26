@@ -24,6 +24,9 @@ func ReadInputs(given Object) *Inputs { return &Inputs{given: given} }
 // Text returns an input that is text, or nil where the call has none of that name.
 func (in *Inputs) Text(name string) *string { return input[string](in, name) }
 
+// Whole returns an input that is a whole number, or nil where the call has none of that name.
+func (in *Inputs) Whole(name string) *int64 { return input[int64](in, name) }
+
 // Bool returns an input that is a truth value, or false where the call has none of that name.
 // The SDK's requests leave false out, so false and no value are the same call.
 func (in *Inputs) Bool(name string) bool {

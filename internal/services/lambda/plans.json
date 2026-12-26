@@ -19,22 +19,6 @@
     "Reads": [
       {
         "Service": "lambda",
-        "Operation": "GetAlias",
-        "Action": "lambda:GetAlias",
-        "Inputs": {
-          "FunctionName": {
-            "From": "Parent",
-            "Type": "AWS::Lambda::Function",
-            "Path": "FunctionName"
-          },
-          "Name": {
-            "From": "Item",
-            "Path": "Name"
-          }
-        }
-      },
-      {
-        "Service": "lambda",
         "Operation": "GetProvisionedConcurrencyConfig",
         "Action": "lambda:GetProvisionedConcurrencyConfig",
         "Inputs": {
@@ -47,6 +31,22 @@
             "From": "Item",
             "Path": "Name",
             "Pattern": "^(|[a-zA-Z0-9$_-]+)$"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetAlias",
+        "Action": "lambda:GetAlias",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Parent",
+            "Type": "AWS::Lambda::Function",
+            "Path": "FunctionName"
+          },
+          "Name": {
+            "From": "Item",
+            "Path": "Name"
           }
         }
       }
@@ -72,20 +72,20 @@
     "Reads": [
       {
         "Service": "lambda",
-        "Operation": "GetCapacityProvider",
-        "Action": "lambda:GetCapacityProvider",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
         "Inputs": {
-          "CapacityProviderName": {
+          "Resource": {
             "From": "ResourceId"
           }
         }
       },
       {
         "Service": "lambda",
-        "Operation": "ListTags",
-        "Action": "lambda:ListTags",
+        "Operation": "GetCapacityProvider",
+        "Action": "lambda:GetCapacityProvider",
         "Inputs": {
-          "Resource": {
+          "CapacityProviderName": {
             "From": "ResourceId"
           }
         }
@@ -113,6 +113,16 @@
     "Reads": [
       {
         "Service": "lambda",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
         "Operation": "GetCodeSigningConfig",
         "Action": "lambda:GetCodeSigningConfig",
         "Inputs": {
@@ -120,16 +130,6 @@
             "From": "Item",
             "Path": "CodeSigningConfigArn",
             "Pattern": "^arn:(aws[a-zA-Z-]*)?:lambda:(eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:\\d{12}:code-signing-config:csc-[a-z0-9]{17}$"
-          }
-        }
-      },
-      {
-        "Service": "lambda",
-        "Operation": "ListTags",
-        "Action": "lambda:ListTags",
-        "Inputs": {
-          "Resource": {
-            "From": "ResourceId"
           }
         }
       }
@@ -198,22 +198,22 @@
     "Reads": [
       {
         "Service": "lambda",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "lambda",
         "Operation": "GetEventSourceMapping",
         "Action": "lambda:GetEventSourceMapping",
         "Inputs": {
           "UUID": {
             "From": "Item",
             "Path": "UUID"
-          }
-        }
-      },
-      {
-        "Service": "lambda",
-        "Operation": "ListTags",
-        "Action": "lambda:ListTags",
-        "Inputs": {
-          "Resource": {
-            "From": "ResourceId"
           }
         }
       }
@@ -244,28 +244,6 @@
       ]
     },
     "Reads": [
-      {
-        "Service": "lambda",
-        "Operation": "GetFunction",
-        "Action": "lambda:GetFunction",
-        "Inputs": {
-          "FunctionName": {
-            "From": "Item",
-            "Path": "FunctionName",
-            "Pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_\\.]+)(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?$"
-          }
-        },
-        "Secret": [
-          "Configuration.Environment.Variables",
-          "Configuration.Environment.Error.Message",
-          "Configuration.ImageConfigResponse.Error.Message",
-          "Configuration.RuntimeVersionConfig.Error.Message",
-          "Code.Error.Message"
-        ],
-        "NotSaved": [
-          "Code.Location"
-        ]
-      },
       {
         "Service": "lambda",
         "Operation": "GetFunctionCodeSigningConfig",
@@ -317,7 +295,30 @@
             "Path": "Version",
             "Pattern": "^(\\$LATEST\\.PUBLISHED|[0-9]+)$"
           }
-        }
+        },
+        "AskedOnlyWith": "CapacityProviderConfig"
+      },
+      {
+        "Service": "lambda",
+        "Operation": "GetFunction",
+        "Action": "lambda:GetFunction",
+        "Inputs": {
+          "FunctionName": {
+            "From": "Item",
+            "Path": "FunctionName",
+            "Pattern": "^(arn:(aws[a-zA-Z-]*)?:lambda:)?((eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:)?(\\d{12}:)?(function:)?([a-zA-Z0-9-_\\.]+)(:(\\$LATEST(\\.PUBLISHED)?|[a-zA-Z0-9-_]+))?$"
+          }
+        },
+        "Secret": [
+          "Configuration.Environment.Variables",
+          "Configuration.Environment.Error.Message",
+          "Configuration.ImageConfigResponse.Error.Message",
+          "Configuration.RuntimeVersionConfig.Error.Message",
+          "Code.Error.Message"
+        ],
+        "NotSaved": [
+          "Code.Location"
+        ]
       }
     ],
     "ResourceId": {
@@ -613,7 +614,8 @@
             "Path": "Version",
             "Pattern": "^(\\$LATEST\\.PUBLISHED|[0-9]+)$"
           }
-        }
+        },
+        "AskedOnlyWith": "CapacityProviderConfig"
       }
     ],
     "ResourceId": {

@@ -12,18 +12,6 @@
     "Reads": [
       {
         "Service": "iam",
-        "Operation": "GetGroup",
-        "Action": "iam:GetGroup",
-        "Inputs": {
-          "GroupName": {
-            "From": "Item",
-            "Path": "GroupName",
-            "Pattern": "^[\\w+=,.@-]+$"
-          }
-        }
-      },
-      {
-        "Service": "iam",
         "Operation": "ListGroupPolicies",
         "Action": "iam:ListGroupPolicies",
         "Inputs": {
@@ -58,6 +46,18 @@
         "Service": "iam",
         "Operation": "ListAttachedGroupPolicies",
         "Action": "iam:ListAttachedGroupPolicies",
+        "Inputs": {
+          "GroupName": {
+            "From": "Item",
+            "Path": "GroupName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
+      },
+      {
+        "Service": "iam",
+        "Operation": "GetGroup",
+        "Action": "iam:GetGroup",
         "Inputs": {
           "GroupName": {
             "From": "Item",
@@ -248,21 +248,6 @@
     "Reads": [
       {
         "Service": "iam",
-        "Operation": "GetRole",
-        "Action": "iam:GetRole",
-        "Inputs": {
-          "RoleName": {
-            "From": "Item",
-            "Path": "RoleName",
-            "Pattern": "^[\\w+=,.@-]+$"
-          }
-        },
-        "Documents": [
-          "Role.AssumeRolePolicyDocument"
-        ]
-      },
-      {
-        "Service": "iam",
         "Operation": "ListAttachedRolePolicies",
         "Action": "iam:ListAttachedRolePolicies",
         "Inputs": {
@@ -303,6 +288,21 @@
         },
         "Documents": [
           "PolicyDocument"
+        ]
+      },
+      {
+        "Service": "iam",
+        "Operation": "GetRole",
+        "Action": "iam:GetRole",
+        "Inputs": {
+          "RoleName": {
+            "From": "Item",
+            "Path": "RoleName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        },
+        "Documents": [
+          "Role.AssumeRolePolicyDocument"
         ]
       }
     ],
@@ -438,18 +438,6 @@
       },
       {
         "Service": "iam",
-        "Operation": "GetUser",
-        "Action": "iam:GetUser",
-        "Inputs": {
-          "UserName": {
-            "From": "Item",
-            "Path": "UserName",
-            "Pattern": "^[\\w+=,.@-]+$"
-          }
-        }
-      },
-      {
-        "Service": "iam",
         "Operation": "GetUserPolicy",
         "Action": "iam:GetUserPolicy",
         "Inputs": {
@@ -467,6 +455,18 @@
         "Documents": [
           "PolicyDocument"
         ]
+      },
+      {
+        "Service": "iam",
+        "Operation": "GetUser",
+        "Action": "iam:GetUser",
+        "Inputs": {
+          "UserName": {
+            "From": "Item",
+            "Path": "UserName",
+            "Pattern": "^[\\w+=,.@-]+$"
+          }
+        }
       }
     ],
     "ResourceId": {

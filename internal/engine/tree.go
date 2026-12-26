@@ -172,16 +172,35 @@ func zoneOf(object Object, paths []string) string {
 // holds. IAM percent-encodes such text. Text that holds no object stays as it is: the metadata
 // of a SAML provider is XML.
 func decodeDocuments(answer Object, paths []string) error {
+	return atEach(answer, paths, func(holder Object, name string) error {
+		text, err := textAt(holder, name)
+		if document := documentIn(text); document != nil {
+			holder[name] = document
+		}
+		return err
+	})
+}
+
+// removeAt removes what is at some paths of an answer.
+func removeAt(answer Object, paths []string) error {
+	return atEach(answer, paths, func(holder Object, name string) error {
+		delete(holder, name)
+		return nil
+	})
+}
+
+// atEach calls a function for each member that some paths lead to, with the object that holds it.
+func atEach(answer Object, paths []string, do func(holder Object, name string) error) error {
 	for _, path := range paths {
-		if err := decodeAt(answer, path); err != nil {
-			return fmt.Errorf("the document at %s: %w", path, err)
+		if err := atPath(answer, path, do); err != nil {
+			return fmt.Errorf("the member at %s: %w", path, err)
 		}
 	}
 	return nil
 }
 
-// decodeAt decodes the documents at one path. "[*]" after a name is every element of a list.
-func decodeAt(object Object, path string) error {
+// atPath is atEach for one path. "[*]" after a name is every element of a list.
+func atPath(object Object, path string, do func(holder Object, name string) error) error {
 	first, rest, more := strings.Cut(path, ".")
 	name, isList := strings.CutSuffix(first, "[*]")
 	value, has := object[name]
@@ -189,22 +208,18 @@ func decodeAt(object Object, path string) error {
 		return nil
 	}
 	if !more {
-		text, err := textAt(object, name)
-		if document := documentIn(text); document != nil {
-			object[name] = document
-		}
-		return err
+		return do(object, name)
 	}
 	inner, isObject := value.(Object)
 	if isObject {
-		return decodeAt(inner, rest)
+		return atPath(inner, rest, do)
 	}
 	if !isList {
 		return fmt.Errorf("%w: %s is no structure", ErrPlan, name)
 	}
 	elements, err := appendObjects(nil, object, name)
 	for _, element := range elements {
-		err = errors.Join(err, decodeAt(element, rest))
+		err = errors.Join(err, atPath(element, rest, do))
 	}
 	return err
 }

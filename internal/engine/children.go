@@ -1,9 +1,12 @@
 package engine
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"maps"
+	"slices"
+	"strings"
 
 	"github.com/icearp/disco/plugin"
 
@@ -25,45 +28,134 @@ type Listed struct {
 	Inputs Object
 }
 
-// place is what one list call is asked: its inputs, and the parent that they are about, or nil
-// for a call about no parent.
+// place is one list call: which it is, its inputs, and the parent that it is about, or nil for a
+// call about no parent.
 type place struct {
+	list   *plan.List
 	inputs Object
 	parent *Listed
+
+	// ofOne says that the call is about one thing that an earlier call listed. That can be gone
+	// meanwhile, or not be the identity's to read, and says nothing about the others.
+	ofOne bool
 }
 
-// places returns what the list calls of the plan are asked, for each parent in turn.
-func (r *runner) places() ([]place, error) {
+// places returns the list calls that the plan makes, for each parent in turn.
+func (r *runner) places(ctx context.Context) ([]place, error) {
 	sets, err := listInputs(r.plan.List.Inputs)
 	if err != nil {
 		return nil, err
 	}
-	parents := []*Listed{nil}
-	if parentType := parentType(r.plan.List.Inputs); parentType != "" {
-		parents = nil
-		for _, parent := range r.parents(parentType) {
-			parents = append(parents, &parent)
-		}
-	}
 	var places []place
-	for _, parent := range parents {
+	for _, under := range r.parentPlaces() {
 		for _, inputs := range sets {
-			at := place{inputs: maps.Clone(inputs), parent: parent}
-			if err := r.fill(at); err != nil {
+			at := under
+			at.inputs = maps.Clone(inputs)
+			maps.Copy(at.inputs, under.inputs)
+			if err = r.fill(at); err != nil {
 				return nil, err
 			}
 			places = append(places, at)
 		}
 	}
+	for _, name := range slices.Sorted(maps.Keys(r.plan.List.Inputs)) {
+		if binding := r.plan.List.Inputs[name]; binding.From == plan.FromCall {
+			if places, err = r.forEachOf(ctx, places, name, binding); err != nil {
+				return nil, err
+			}
+		}
+	}
 	return places, nil
 }
 
-// fill sets the inputs that take a value from the parent or from the scan unit.
+// parentPlaces returns a place for each parent, with the inputs that only a parent of its type
+// gives. Without any kind of parent it returns the one place of the plan's list call.
+func (r *runner) parentPlaces() []place {
+	list := &r.plan.List
+	for name, binding := range list.Inputs {
+		switch binding.From { //nolint:exhaustive // the other sources are about no parent
+		case plan.FromParent:
+			return r.under(list, plan.Parent{Type: binding.Type}, "")
+		case plan.FromParents:
+			var places []place
+			for _, parent := range binding.Parents {
+				if parent.Call != nil {
+					places = append(places, r.under(parent.Call, parent, parent.Input)...)
+				} else {
+					places = append(places, r.under(list, parent, name)...)
+				}
+			}
+			return places
+		}
+	}
+	return []place{{list: list}}
+}
+
+// under returns a place for each parent of one type. The input of the name takes the parent's
+// ResourceId, or the member of it that the parent's Path says. It can be empty for none.
+func (r *runner) under(list *plan.List, kind plan.Parent, input string) []place {
+	var places []place
+	for _, parent := range r.parents(kind.Type) {
+		at := place{list: list, inputs: Object{}, parent: &parent, ofOne: true}
+		if input != "" {
+			at.inputs[input] = parent.Id
+		}
+		if input != "" && kind.Path != "" {
+			at.inputs[input] = parent.Item[kind.Path]
+		}
+		places = append(places, at)
+	}
+	return places
+}
+
+// forEachOf returns each place once for each item that another list call returns, with the
+// value that an input takes from the item.
+func (r *runner) forEachOf(ctx context.Context, places []place, name string, binding plan.Binding) ([]place, error) {
+	var longer []place
+	for page, err := range r.pages(ctx, &binding.Call.Call, Object{}) {
+		if err != nil {
+			_, err = r.env.Classify(binding.Call.Operation, err)
+			return nil, fmt.Errorf("list with %s: %w", binding.Call.Operation, err)
+		}
+		values, err := membersAt(page, strings.Join(binding.Call.Items, "."), binding.Path)
+		if err != nil {
+			return nil, fmt.Errorf("list with %s: %w", binding.Call.Operation, err)
+		}
+		for _, value := range values {
+			for _, at := range places {
+				at.inputs, at.ofOne = maps.Clone(at.inputs), true
+				at.inputs[name] = value
+				longer = append(longer, at)
+			}
+		}
+	}
+	return longer, nil
+}
+
+// fromCall returns the value that the list call took from an item of another list call.
+func (r *reading) fromCall(binding plan.Binding) (value Value, has bool) {
+	value, has = r.place.inputs[inputLike(r.plan, binding)]
+	return value, has
+}
+
+// inputLike returns the name of the input of the list call that takes the same value of the same
+// other call as a binding, or empty text.
+func inputLike(p *plan.Plan, binding plan.Binding) string {
+	for name, one := range p.List.Inputs {
+		if one.From == plan.FromCall && binding.Call != nil && one.Path == binding.Path && one.Call.Operation == binding.Call.Operation {
+			return name
+		}
+	}
+	return ""
+}
+
+// fill sets the inputs that take a value from the one parent or from the scan unit. A list call
+// of another kind of parent has inputs of its own.
 func (r *runner) fill(at place) error {
-	for name, binding := range r.plan.List.Inputs {
+	for name, binding := range at.list.Inputs {
 		var value Value
 		var has bool
-		switch binding.From { //nolint:exhaustive // Check lets no other source through but EachSet, whose values are set.
+		switch binding.From { //nolint:exhaustive // the inputs of the other sources are set elsewhere, and Check knows them
 		case plan.FromParent:
 			value, has = at.fromParent(binding)
 		case plan.FromScanUnit:
@@ -97,16 +189,6 @@ func (p place) fromParent(binding plan.Binding) (value Value, has bool) {
 	default:
 		return valueAt(p.parent.Item, binding.Path)
 	}
-}
-
-// parentType returns the type that the inputs of a call take a value from, or empty text.
-func parentType(bindings map[string]plan.Binding) string {
-	for _, binding := range bindings {
-		if binding.From == plan.FromParent {
-			return binding.Type
-		}
-	}
-	return ""
 }
 
 // parents returns the resources of a type that the earlier units listed. The unit does not claim

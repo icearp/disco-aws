@@ -16,6 +16,11 @@ import (
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/aws-sdk-go-v2/service/kms"
+	"github.com/aws/aws-sdk-go-v2/service/lambda"
+	"github.com/aws/aws-sdk-go-v2/service/lambdacore"
+	coretypes "github.com/aws/aws-sdk-go-v2/service/lambdacore/types"
+	"github.com/aws/aws-sdk-go-v2/service/lambdamicrovms"
+	"github.com/aws/aws-sdk-go-v2/service/lambdaweb"
 	"github.com/aws/aws-sdk-go-v2/service/rds"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	s3types "github.com/aws/aws-sdk-go-v2/service/s3/types"
@@ -34,7 +39,7 @@ import (
 // clients returns a client of the SDK for each service. It is the one thing here that a new
 // service needs.
 func clients() map[string]any {
-	return map[string]any{"iam": iam.NewFromConfig(aws.Config{}), "kms": kms.NewFromConfig(aws.Config{}), "rds": rds.NewFromConfig(aws.Config{}), "s3": s3.NewFromConfig(aws.Config{}), "s3control": s3control.NewFromConfig(aws.Config{})}
+	return map[string]any{"iam": iam.NewFromConfig(aws.Config{}), "kms": kms.NewFromConfig(aws.Config{}), "lambda": lambda.NewFromConfig(aws.Config{}), "lambdacore": lambdacore.NewFromConfig(aws.Config{}), "lambdamicrovms": lambdamicrovms.NewFromConfig(aws.Config{}), "lambdaweb": lambdaweb.NewFromConfig(aws.Config{}), "rds": rds.NewFromConfig(aws.Config{}), "s3": s3.NewFromConfig(aws.Config{}), "s3control": s3control.NewFromConfig(aws.Config{})}
 }
 
 // stub is a generated stub with what a test needs to run it.
@@ -255,8 +260,11 @@ func TestRequests(t *testing.T) {
 			given := engine.Object{}
 			for name := range one.inputs {
 				given[name] = "the " + name
-				if empty.FieldByName(exported(name)).Kind() == reflect.Bool {
+				switch empty.FieldByName(exported(name)).Type() {
+				case reflect.TypeFor[bool]():
 					given[name] = true
+				case reflect.TypeFor[*int64]():
+					given[name] = int64(7)
 				}
 			}
 			_, _, request := one.run(t, given, "the page", answer)
@@ -308,8 +316,9 @@ func exported(name string) string { return strings.ToUpper(name[:1]) + name[1:] 
 // SDK has for it. Go cannot list the types of an interface.
 func unions() map[reflect.Type]any {
 	return map[reflect.Type]any{
-		reflect.TypeFor[s3types.AnalyticsFilter](): &s3types.AnalyticsFilterMemberAnd{},
-		reflect.TypeFor[s3types.MetricsFilter]():   &s3types.MetricsFilterMemberTag{},
+		reflect.TypeFor[coretypes.NetworkConnectorConfiguration](): &coretypes.NetworkConnectorConfigurationMemberVpcEgressConfiguration{},
+		reflect.TypeFor[s3types.AnalyticsFilter]():                 &s3types.AnalyticsFilterMemberAnd{},
+		reflect.TypeFor[s3types.MetricsFilter]():                   &s3types.MetricsFilterMemberTag{},
 	}
 }
 

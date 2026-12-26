@@ -32,17 +32,6 @@
     "Reads": [
       {
         "Service": "kms",
-        "Operation": "DescribeKey",
-        "Action": "kms:DescribeKey",
-        "Inputs": {
-          "KeyId": {
-            "From": "Item",
-            "Path": "KeyId"
-          }
-        }
-      },
-      {
-        "Service": "kms",
         "Operation": "GetKeyPolicy",
         "Action": "kms:GetKeyPolicy",
         "Inputs": {
@@ -70,6 +59,17 @@
         "Service": "kms",
         "Operation": "ListResourceTags",
         "Action": "kms:ListResourceTags",
+        "Inputs": {
+          "KeyId": {
+            "From": "Item",
+            "Path": "KeyId"
+          }
+        }
+      },
+      {
+        "Service": "kms",
+        "Operation": "DescribeKey",
+        "Action": "kms:DescribeKey",
         "Inputs": {
           "KeyId": {
             "From": "Item",

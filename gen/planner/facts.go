@@ -78,8 +78,36 @@ func (g *generator) planRead(d *draft, operation *smithy.Operation) bool {
 	g.notePatterns(d, operation, inputs)
 	call := g.call(operation)
 	call.Inputs = inputs
+	if with, has := hints.Lookup[string](g.hints, hints.AskedOnlyWith, call.Action); has {
+		g.checkMembers(d, hints.AskedOnlyWith, memberNames(d.item), []string{with})
+		call.AskedOnlyWith = with
+	}
 	d.Reads = append(d.Reads, call)
 	return true
+}
+
+// ownReadLast moves the read that is named after the type behind the others, unless one of them
+// takes values from it. AWS answers it for every resource that is there, so it shows that what
+// an earlier read did not find is a setting that the resource does not have.
+func ownReadLast(d *draft) {
+	at := slices.IndexFunc(d.Reads, func(read plan.Call) bool {
+		return squash(listVerb.ReplaceAllString(read.Operation, "")) == squash(ownName(d.Type))
+	})
+	if at < 0 || slices.ContainsFunc(d.Reads, func(read plan.Call) bool { return takesFrom(read, d.Reads[at].Operation) }) {
+		return
+	}
+	own := d.Reads[at]
+	d.Reads = append(slices.Delete(d.Reads, at, at+1), own)
+}
+
+// takesFrom reports whether a read takes a value from the answer of an operation.
+func takesFrom(read plan.Call, operation string) bool {
+	for _, binding := range read.Inputs {
+		if binding.From == plan.FromRead && binding.Operation == operation {
+			return true
+		}
+	}
+	return false
 }
 
 // atHome returns the operation of the same name in the API model that has the type's list
@@ -174,6 +202,7 @@ func (g *generator) places(d *draft) []place {
 func (g *generator) planFacts(d *draft) {
 	places := g.places(d)
 	g.planTags(d, places)
+	ownReadLast(d)
 	d.Name = nameOf(d)
 	d.Zones = slices.Sorted(slices.Values(zonePaths(d.item, "", nil)))
 	for _, at := range places {

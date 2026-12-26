@@ -11,21 +11,21 @@
     },
     "Reads": [
       {
-        "Service": "lambdacore",
-        "Operation": "GetNetworkConnector",
-        "Action": "lambda:GetNetworkConnector",
-        "Inputs": {
-          "Identifier": {
-            "From": "ResourceId"
-          }
-        }
-      },
-      {
         "Service": "lambda",
         "Operation": "ListTags",
         "Action": "lambda:ListTags",
         "Inputs": {
           "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
+        "Service": "lambdacore",
+        "Operation": "GetNetworkConnector",
+        "Action": "lambda:GetNetworkConnector",
+        "Inputs": {
+          "Identifier": {
             "From": "ResourceId"
           }
         }
@@ -52,6 +52,16 @@
     },
     "Reads": [
       {
+        "Service": "lambda",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
+        "Inputs": {
+          "Resource": {
+            "From": "ResourceId"
+          }
+        }
+      },
+      {
         "Service": "lambdacore",
         "Operation": "GetRuntime",
         "Action": "lambda:GetRuntime",
@@ -60,16 +70,6 @@
             "From": "Item",
             "Path": "Name",
             "Pattern": "^(arn:(aws[a-zA-Z-]*):lambda:(eusc-)?[a-z]{2}((-gov)|(-iso([a-z]?)))?-[a-z]+-\\d{1}:\\d{12}:runtime/)?[a-z0-9]([a-z0-9_.-]{0,126})?[a-z0-9]$"
-          }
-        }
-      },
-      {
-        "Service": "lambda",
-        "Operation": "ListTags",
-        "Action": "lambda:ListTags",
-        "Inputs": {
-          "Resource": {
-            "From": "ResourceId"
           }
         }
       }
