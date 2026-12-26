@@ -1,0 +1,84 @@
+// Package aws is the plugin's own part of disco-aws: signing in, finding the account and its
+// Regions, and running the plan of a scan unit with the generated stubs.
+package aws
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	sdk "github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/config"
+	"github.com/icearp/disco/plugin"
+
+	"github.com/icearp/disco-aws/internal/services"
+)
+
+// contractVersion is the version of the contract with the core that this build speaks.
+const contractVersion = "0.1"
+
+// profileOption is the option that names a profile of AWS's configuration files.
+const profileOption = "profile"
+
+// errOption is the error of an option that the descriptor does not have.
+var errOption = errors.New("disco-aws has no such option")
+
+// provider is the plugin's [plugin.Provider].
+type provider struct {
+	// load returns the SDK's configuration for a profile, or for the default one where the
+	// name is empty.
+	load func(ctx context.Context, profile string) (sdk.Config, error)
+}
+
+// New returns the provider of AWS. Its sessions sign in as AWS's own tools do: from the
+// environment, the configuration files or the machine's role.
+func New() plugin.Provider { return provider{load: loadConfig} }
+
+func loadConfig(ctx context.Context, profile string) (sdk.Config, error) {
+	options := []func(*config.LoadOptions) error{config.WithSharedConfigProfile(profile), config.WithDefaultRegion(homeRegion)}
+	loaded, err := config.LoadDefaultConfig(ctx, options...)
+	if err != nil {
+		loaded, err = loadRoleOfLogin(ctx, err, options...)
+	}
+	if err != nil {
+		return sdk.Config{}, fmt.Errorf("read AWS's configuration: %w", err)
+	}
+	return loaded, nil
+}
+
+// Descriptor returns what this build can collect.
+func (provider) Descriptor() plugin.Descriptor {
+	catalog := services.Catalog()
+	return plugin.Descriptor{
+		Key: "aws",
+		// What AWS's exports have as ProviderName, the column that FOCUS had before this one, in
+		// the sample data of the FinOps Foundation, read on December 24, 2026.
+		ServiceProviderName: "AWS",
+		ContractVersion:     contractVersion,
+		Options: []plugin.Option{{
+			Name: profileOption, Help: "the profile of AWS's configuration files to sign in with", Identity: true,
+		}},
+		Collectors: catalog,
+		Transports: []string{"jsonl"},
+		Policies:   policies(actionsOf(catalog)),
+	}
+}
+
+// Open signs in and returns a session for the account that the credentials belong to.
+func (p provider) Open(ctx context.Context, opts map[string]string) (plugin.Session, error) {
+	for name := range opts {
+		if name != profileOption {
+			return nil, fmt.Errorf("%w: %s", errOption, name)
+		}
+	}
+	loaded, err := p.load(ctx, opts[profileOption])
+	if err != nil {
+		return nil, err
+	}
+	// A nil *session in the interface would not be nil to the core.
+	opened, err := newSession(ctx, loaded)
+	if err != nil {
+		return nil, err
+	}
+	return opened, nil
+}
