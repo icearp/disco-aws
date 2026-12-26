@@ -211,6 +211,24 @@ func TestAListThatIsAProperty(t *testing.T) {
 	same(t, "the rule", plans["Menu"].ResourceId, plan.ResourceId{Rule: plan.Derived, Parents: []string{"AWS::Zoo::Cage"}})
 }
 
+// TestADerivedIdLeavesNoUniqueId covers "Unique ID and creation time" under "Resource identity"
+// in the design: a resource whose ResourceId disco makes has no ID of its own at AWS, whatever
+// the member that is named after its type.
+func TestADerivedIdLeavesNoUniqueId(t *testing.T) {
+	t.Parallel()
+
+	in := zoo(
+		[]published.Schema{schema("Cage", "ListCages", ""), schema("CageDoor", "ListCageDoors", "")},
+		operation("ListCages", nil, members(listOf("Cages", arn(), text("CageId")))),
+		operation("ListCageDoors", members(needs(text("CageId"))), members(listOf("CageDoors", text("CageDoorId")))),
+	)
+	addHint(t, &in, hints.ChildKey, "AWS::Zoo::CageDoor", []string{"CageDoorId"})
+	plans, _ := run(t, in)
+	if got := plans["CageDoor"]; got.ResourceId.Rule != plan.Derived || got.UniqueId != "" {
+		t.Errorf("the plan has the ResourceId %+v and the unique ID %q, want a derived one and none", got.ResourceId, got.UniqueId)
+	}
+}
+
 // TestTypesThatAreOneResource covers "types that name the same resource" in the design: they
 // share one plan, which is named after what the list call lists, and a plan that refers to
 // one of them has the new name.
