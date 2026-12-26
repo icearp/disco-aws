@@ -44,8 +44,9 @@ func (e signInError) Unwrap() error { return e.cause }
 
 // classify returns what an error of a scan's call means, and the error of the contract that it
 // is. What AWS does not find is taken as gone, though it can also be a setting that the
-// resource does not have: the first is noted on the record, so nothing is hidden. An error
-// that classify does not know ends the scan unit.
+// resource does not have. For a read it is noted on the record, so nothing is hidden. For a
+// list call under a parent, both mean that the parent has no children. An error that classify
+// does not know ends the scan unit.
 func classify(_ string, err error) (engine.Outcome, error) {
 	known, code := inSession(err), codeOf(err)
 	_, atSignIn := errors.AsType[signInError](err)

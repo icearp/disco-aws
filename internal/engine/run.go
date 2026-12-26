@@ -1,7 +1,6 @@
 package engine
 
 import (
-	"cmp"
 	"context"
 	json "encoding/json/v2"
 	"errors"
@@ -47,7 +46,7 @@ type Env struct {
 
 	// Classify returns what an error of a stub means for a call about one resource, and the
 	// error of the contract that it is. The second is used where the first is [Fatal], and for
-	// every error of a list call.
+	// an error of a list call, unless its parent is gone or has nothing of the kind.
 	Classify func(operation string, err error) (Outcome, error)
 
 	// Parents returns the resources of a type that the earlier units of the same scope listed,
@@ -60,8 +59,8 @@ type Env struct {
 
 // Run lists the resources of a plan's type in one scan unit, and yields a record for each. It
 // makes one call at a time. It yields a [plugin.Complete] last, and only when every list call
-// returned its last page and the parents it listed under are all there are. An error is the last
-// thing it yields.
+// returned its last page, or said that its parent is gone or has nothing of the kind, and the
+// parents are all there are. An error is the last thing it yields.
 func Run(ctx context.Context, p *plan.Plan, env Env) iter.Seq2[plugin.Record, error] {
 	return func(yield func(plugin.Record, error) bool) {
 		r := &runner{plan: p, env: env}
@@ -88,14 +87,37 @@ type runner struct {
 	// part says that the resources are not all there are.
 	part bool
 
-	// later is the first error about one parent or one item. The others are listed all the
-	// same, and the unit ends with it.
-	later error
+	// named holds the ResourceId of each parent by its name, for a plan whose items name their
+	// parent. It is nil for any other.
+	named map[string]string
+
+	// held is the first error about one parent or one item, and more the count of those after
+	// it. The others are listed all the same, and the unit ends with the error.
+	held error
+	more int
+}
+
+// hold keeps an error for the end of the unit.
+func (r *runner) hold(err error) {
+	if r.held != nil {
+		r.more++
+		return
+	}
+	r.held = err
+}
+
+// heldError returns the error that was kept for the end of the unit, or nil.
+func (r *runner) heldError() error {
+	if r.more == 0 {
+		return r.held
+	}
+	return fmt.Errorf("%w (and %d more parents or items had an error)", r.held, r.more)
 }
 
 // records yields the record of each listed resource, as soon as its reads are made.
 func (r *runner) records(ctx context.Context) iter.Seq2[plugin.Resource, error] {
 	return func(yield func(plugin.Resource, error) bool) {
+		r.nameParents()
 		places, err := r.places()
 		for i := 0; err == nil && i < len(places); i++ {
 			var more bool
@@ -103,7 +125,7 @@ func (r *runner) records(ctx context.Context) iter.Seq2[plugin.Resource, error] 
 				return
 			}
 		}
-		if err = cmp.Or(err, r.later); err != nil {
+		if err = errors.Join(err, r.heldError()); err != nil {
 			yield(plugin.Resource{}, err)
 		}
 	}
@@ -119,7 +141,7 @@ func (r *runner) recordsAt(ctx context.Context, at place, yield func(plugin.Reso
 		for _, item := range items {
 			resource, err := r.resource(ctx, at, item)
 			if errors.Is(err, ErrNoParent) {
-				r.later = cmp.Or(r.later, err)
+				r.hold(err)
 				continue
 			}
 			if err != nil {
@@ -153,7 +175,7 @@ func (r *runner) itemsOf(at place, page Object, err error) ([]Object, error) {
 		case at.parent == nil || outcome == Fatal:
 			return nil, err
 		case outcome == Denied:
-			r.later = cmp.Or(r.later, err)
+			r.hold(err)
 		}
 		return nil, nil
 	}

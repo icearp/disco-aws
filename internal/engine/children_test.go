@@ -4,6 +4,7 @@ import (
 	"errors"
 	"reflect"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/icearp/disco/plugin"
@@ -68,6 +69,9 @@ func TestChildren(t *testing.T) {
 		"a parent with no such setting": {north: fails(errNone), south: south, want: []string{mayaArn, southArn}, complete: true},
 		"a parent that is refused":      {north: fails(errDenied), south: south, want: []string{mayaArn, southArn}, err: plugin.ErrAccessDenied},
 		"a broken service":              {north: fails(errOther), south: south, err: plugin.ErrUnavailable},
+		"refused, then broken":          {north: fails(errDenied), south: fails(errOther), err: plugin.ErrAccessDenied},
+		"broken, after a refusal":       {north: fails(errDenied), south: fails(errOther), err: plugin.ErrUnavailable},
+		"two that are refused":          {north: fails(errDenied), south: fails(errDenied), err: plugin.ErrAccessDenied},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -104,6 +108,7 @@ func TestDerivedId(t *testing.T) {
 		id, parent string // empty for an error
 	}{
 		"a key":                 {rule: plan.ResourceId{Parents: under, Key: []string{"Row", "Place.Column"}}, item: engine.Object{"Row": "a;b", "Place": engine.Object{"Column": int64(7)}}, id: "disco:AWS::Zoo::Cage;Row=a%3Bb;Column=7@" + northArn, parent: northArn},
+		"a truth value":         {rule: plan.ResourceId{Parents: under, Key: []string{"Open"}}, item: engine.Object{"Open": true}, id: "disco:AWS::Zoo::Cage;Open=true@" + northArn, parent: northArn},
 		"no key":                {rule: plan.ResourceId{Parents: under}, item: engine.Object{"Row": "a"}, id: "disco:AWS::Zoo::Cage@" + northArn, parent: northArn},
 		"a part left out":       {rule: plan.ResourceId{Parents: under, Key: []string{"Row", "Column"}, MayBeAbsent: []string{"Row", "Column"}}, item: engine.Object{"Row": "a"}, id: "disco:AWS::Zoo::Cage;Row=a;Column=@" + northArn, parent: northArn},
 		"every part left out":   {rule: plan.ResourceId{Parents: under, Key: []string{"Row"}, MayBeAbsent: []string{"Row"}}, item: engine.Object{}},
@@ -132,6 +137,19 @@ func TestDerivedId(t *testing.T) {
 	}
 }
 
+// TestDerivedIdOfAGlobalType covers a setting of the account that no Region has.
+func TestDerivedIdOfAGlobalType(t *testing.T) {
+	t.Parallel()
+
+	p := cages()
+	p.ResourceId = plan.ResourceId{Rule: plan.Derived, Key: []string{"Row"}}
+	s := &service{pages: map[string][]page{"ListCages": answer(listed(engine.Object{"Row": "a"}))}}
+	found, _, err := scanEnv(t, p, engine.Env{Unit: plugin.Unit{PartitionId: "aws", SubAccountId: account}, Calls: s.call, Classify: classify})
+	if want := "disco:AWS::Zoo::Cage;Row=a@arn:aws:iam::" + account + ":root"; err != nil || len(found) != 1 || found[0].ResourceId != want {
+		t.Errorf("Run gave %+v and the error %v, want %s", found, err, want)
+	}
+}
+
 // TestAnItemWithoutItsParent covers a parent that is not among those listed: the other items
 // are recorded, and the unit does not claim to be whole.
 func TestAnItemWithoutItsParent(t *testing.T) {
@@ -141,8 +159,35 @@ func TestAnItemWithoutItsParent(t *testing.T) {
 	p.ResourceId = plan.ResourceId{Rule: plan.Derived, Parents: []string{"AWS::Zoo::House"}, ParentMember: "HouseName", Key: []string{"Row"}}
 	items := answer(listed(engine.Object{"HouseName": "east", "Row": "a"}, engine.Object{"HouseName": "south", "Row": "b"}))
 	found, complete, err := children(t, p, true, &service{pages: map[string][]page{"ListCages": items}})
+	if err != nil && strings.Contains(err.Error(), "east") {
+		t.Errorf("the error %v holds a value of the item", err)
+	}
 	if len(found) != 1 || found[0].ParentResourceId != southArn || complete || !errors.Is(err, engine.ErrNoParent) {
 		t.Errorf("Run gave %+v, complete %t and the error %v, want the cage in the south, false and engine.ErrNoParent", found, complete, err)
+	}
+}
+
+// TestNoItemsAndNotEveryParent covers a unit that lists nothing while its parents are not all
+// listed: the call may leave out items of a parent that is not known.
+func TestNoItemsAndNotEveryParent(t *testing.T) {
+	t.Parallel()
+
+	p := cages()
+	p.ResourceId = plan.ResourceId{Rule: plan.Derived, Parents: []string{"AWS::Zoo::House"}, ParentMember: "HouseName", Key: []string{"Row"}}
+	found, complete, err := children(t, p, false, &service{pages: map[string][]page{"ListCages": answer(listed())}})
+	if len(found) > 0 || complete || err != nil {
+		t.Errorf("Run gave %+v, complete %t and the error %v, want nothing, false and no error", found, complete, err)
+	}
+}
+
+// TestAParentWithoutTheInput covers a parent that lacks what the list call asks with.
+func TestAParentWithoutTheInput(t *testing.T) {
+	t.Parallel()
+
+	p := inHouses()
+	p.List.Inputs["House"] = plan.Binding{From: plan.FromParent, Type: "AWS::Zoo::House", Path: "Number"}
+	if found, complete, err := children(t, p, true, &service{pages: map[string][]page{"ListCages": answer(listed(leo()))}}); len(found) > 0 || complete || !errors.Is(err, engine.ErrPlan) {
+		t.Errorf("Run gave %+v, complete %t and the error %v, want engine.ErrPlan", found, complete, err)
 	}
 }
 

@@ -384,6 +384,13 @@
     "source": "Measured on December 6, 2026: none of the 1,631 versions that AWS offers has the member. That a version of the account has it is not measured; the API model of rds, in gen/inputs.lock, calls it \"The ARN of the custom engine version.\""
   },
   {
+    "kind": "only_items_with",
+    "target": "AWS::RDS::DBClusterEndpoint",
+    "value": "DBClusterEndpointArn",
+    "why": "The call also returns the writer and reader endpoints that each cluster has by itself, which are part of the cluster's own record and have no ARN, and no published file marks them.",
+    "source": "Measured on December 26, 2026: both endpoints of a new Aurora cluster have the members DBClusterIdentifier, Endpoint, EndpointType and Status, and no other. A custom endpoint of the same cluster has an ARN too."
+  },
+  {
     "kind": "owner_in_arn",
     "target": "AWS::IAM::ManagedPolicy",
     "value": true,

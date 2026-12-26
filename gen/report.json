@@ -1561,6 +1561,7 @@
     "not_saved lambda:GetLayerVersion",
     "only_items_with AWS::KMS::Alias",
     "only_items_with AWS::RDS::CustomDBEngineVersion",
+    "only_items_with AWS::RDS::DBClusterEndpoint",
     "owner_in_arn AWS::IAM::ManagedPolicy",
     "parent_field AWS::EC2::SecurityGroupVpcAssociation",
     "resource_id_field AWS::IAM::VirtualMFADevice",

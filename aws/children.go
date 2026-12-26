@@ -25,8 +25,8 @@ type family struct {
 // need is what the children of a type take of it.
 type need struct{ members, inputs []string }
 
-// scope is a resource type in the scope of a scan unit.
-type scope struct{ resourceType, subAccountId, regionId string }
+// scope is what a scan unit covers. The account is that of the session.
+type scope struct{ resourceType, regionId string }
 
 // listing is what a scan unit listed. whole says that it is all there is.
 type listing struct {
@@ -66,7 +66,7 @@ func (f *family) parents(unit plugin.Unit, resourceType string) ([]engine.Listed
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 
-	found := f.listed[scope{resourceType, unit.SubAccountId, unit.RegionId}]
+	found := f.listed[scope{resourceType, unit.RegionId}]
 	return found.resources, found.whole
 }
 
@@ -75,7 +75,7 @@ func (f *family) put(unit plugin.Unit, resourceType string, found listing) {
 	f.mutex.Lock()
 	defer f.mutex.Unlock()
 
-	f.listed[scope{resourceType, unit.SubAccountId, unit.RegionId}] = found
+	f.listed[scope{resourceType, unit.RegionId}] = found
 }
 
 // part returns a listed resource with nothing but what its children take, so that a scan does

@@ -141,12 +141,27 @@ func (r *runner) parentNamed(item Object) (string, error) {
 	if err != nil {
 		return "", err
 	}
+	id, has := r.named[name]
+	if !has {
+		return "", fmt.Errorf("%w: its %s is that of none", ErrNoParent, member)
+	}
+	return id, nil
+}
+
+// nameParents notes the name of each parent, for a plan whose items name their parent. It asks
+// for the parents before anything is listed, so that the unit knows whether they are all there
+// are also where it lists nothing.
+func (r *runner) nameParents() {
+	member := r.plan.ResourceId.ParentMember
+	if member == "" {
+		return
+	}
+	r.named = map[string]string{}
 	for _, parentType := range r.plan.ResourceId.Parents {
 		for _, parent := range r.parents(parentType) {
-			if name != "" && parent.Item[member] == name {
-				return parent.Id, nil
+			if name, isText := parent.Item[member].(string); isText && name != "" {
+				r.named[name] = parent.Id
 			}
 		}
 	}
-	return "", fmt.Errorf("%w: it has the %s %q", ErrNoParent, member, name)
 }
