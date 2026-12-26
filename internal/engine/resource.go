@@ -3,8 +3,10 @@ package engine
 import (
 	"context"
 	json "encoding/json/v2"
+	"errors"
 	"fmt"
 	"maps"
+	"os"
 	"regexp"
 	"strings"
 
@@ -18,10 +20,7 @@ var accountId = regexp.MustCompile(`^[0-9]{12}$`)
 
 // resource reads a listed item and returns its record.
 func (r runner) resource(ctx context.Context, item Object) (plugin.Resource, error) {
-	id, err := textAt(item, r.plan.ResourceId.Path)
-	if err == nil && id == "" {
-		err = fmt.Errorf("%w: a listed item has no %s, which is its ResourceId", ErrPlan, r.plan.ResourceId.Path)
-	}
+	id, err := r.idOf(item)
 	if err != nil {
 		return plugin.Resource{}, err
 	}
@@ -32,6 +31,36 @@ func (r runner) resource(ctx context.Context, item Object) (plugin.Resource, err
 		}
 	}
 	return one.record()
+}
+
+// idOf returns the ResourceId of a listed item, by the plan's rule.
+func (r runner) idOf(item Object) (string, error) {
+	rule := r.plan.ResourceId
+	if rule.Rule == plan.Format {
+		return r.arnOf(item)
+	}
+	id, err := textAt(item, rule.Path)
+	if err == nil && id == "" {
+		err = fmt.Errorf("%w: a listed item has no %s, which is its ResourceId", ErrPlan, rule.Path)
+	}
+	return id, err
+}
+
+// arnOf returns the ARN of a listed item that does not have it, from the plan's ARN format.
+func (r runner) arnOf(item Object) (string, error) {
+	values := map[string]string{"Partition": r.env.Unit.PartitionId, "Region": r.env.Unit.RegionId, "Account": r.env.Unit.SubAccountId}
+	var err error
+	for part, path := range r.plan.ResourceId.Parts {
+		text, problem := textAt(item, path)
+		values[part], err = text, errors.Join(err, problem)
+	}
+	arn := os.Expand(r.plan.ResourceId.Format, func(part string) string {
+		if values[part] == "" {
+			err = errors.Join(err, fmt.Errorf("%w: nothing gives a listed item the part %s of its ARN", ErrPlan, part))
+		}
+		return values[part]
+	})
+	return arn, err
 }
 
 // record builds the record of a resource whose reads are made.
@@ -103,7 +132,7 @@ func Check(p *plan.Plan) error {
 			cannot = append(cannot, what)
 		}
 	}
-	add(p.ResourceId.Rule != plan.Member, "a ResourceId that is no member of the item")
+	add(p.ResourceId.Rule != plan.Member && p.ResourceId.Rule != plan.Format, "a ResourceId under a parent")
 	add(len(p.List.Items) == 0, "an answer that is one item")
 	add(len(p.List.MoreItems) > 0, "several lists of items")
 	add(len(p.List.ParentWhere) > 0, "items that are the parent")
