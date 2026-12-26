@@ -86,6 +86,9 @@
       "EarliestBacktrackTime",
       "EarliestRestorableTime",
       "LatestRestorableTime"
+    ],
+    "Ordered": [
+      "DomainMemberships[*].DnsIps"
     ]
   },
   {

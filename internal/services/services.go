@@ -6948,7 +6948,10 @@ func Catalog() []plugin.Collector {
 			SecretPaths: []string{
 				"PendingModifiedValues.MasterUserPassword",
 			},
-			SchemaHash: "661cc902abba9f21c66d4e2f064615b7f26f761013fb76e6b04360c653b2be44",
+			Ordered: []string{
+				"DomainMemberships[*].DnsIps",
+			},
+			SchemaHash: "2868d9fdb8cd96aff8d7f1ef70f98643eb15595c43cca97c89ac6935e3873a43",
 		},
 		{
 			CollectorId:   "aws.rds.dbclusterendpoint",

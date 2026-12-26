@@ -420,6 +420,9 @@
         "EarliestRestorableTime",
         "LatestRestorableTime"
       ],
+      "Ordered": [
+        "DomainMemberships[*].DnsIps"
+      ],
       "Secret": {
         "DescribeDBClusters": [
           "DBClusters[*].PendingModifiedValues.MasterUserPassword"
@@ -1656,6 +1659,7 @@
     "only_items_with AWS::RDS::CustomDBEngineVersion",
     "only_items_with AWS::RDS::DBClusterEndpoint",
     "ordered AWS::Lambda::Function",
+    "ordered AWS::RDS::DBCluster",
     "ordered AWS::RDS::DBInstance",
     "ordered AWS::S3::Bucket",
     "owner_in_arn AWS::IAM::ManagedPolicy",
