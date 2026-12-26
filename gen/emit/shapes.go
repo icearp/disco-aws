@@ -90,8 +90,8 @@ func (s *service) structure(shape *smithy.Shape) string {
 	return name
 }
 
-// union returns the name of the writer of a union, and writes it once. The writer leaves out a
-// member that the SDK does not know, as the SDK itself does in a structure.
+// union returns the name of the writer of a union, and writes it once. A member that the SDK does
+// not know has the value null: the SDK gives its name, and nothing that can be read.
 func (s *service) union(shape *smithy.Shape) string {
 	name := "write" + exported(shape.Name)
 	if _, written := s.writers[name]; written {
@@ -102,6 +102,6 @@ func (s *service) union(shape *smithy.Shape) string {
 	for _, member := range shape.Members {
 		fmt.Fprintf(&cases, "case *types.%sMember%s:\nout[%q] = %s(&one.Value)\n", exported(shape.Name), exported(member.Name), member.Name, s.writer(member.Shape))
 	}
-	s.writers[name] = fmt.Sprintf("func %s(v types.%s) engine.Value {\nout := engine.Object{}\nswitch one := v.(type) {\n%s}\nreturn out\n}\n\n", name, exported(shape.Name), cases.String())
+	s.writers[name] = fmt.Sprintf("func %s(v types.%s) engine.Value {\nout := engine.Object{}\nswitch one := v.(type) {\n%scase *types.UnknownUnionMember:\nout[one.Tag] = nil\n}\nreturn out\n}\n\n", name, exported(shape.Name), cases.String())
 	return name
 }

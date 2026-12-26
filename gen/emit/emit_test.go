@@ -174,7 +174,7 @@ func TestUnion(t *testing.T) {
 	shapes := fileOf(t, files, "zoo/shapes.go")
 	for _, want := range []string{
 		"if v.Food != nil {", `out["Food"] = writeFood(v.Food)`, "func writeFood(v types.Food) engine.Value {",
-		"case *types.FoodMemberMeat:", `out["Meat"] = engine.Text[string](&one.Value)`, "case *types.FoodMemberFish:", `out["Fish"] = writeFish(&one.Value)`,
+		"case *types.FoodMemberMeat:", `out["Meat"] = engine.Text[string](&one.Value)`, "case *types.FoodMemberFish:", `out["Fish"] = writeFish(&one.Value)`, "case *types.UnknownUnionMember:", "out[one.Tag] = nil",
 	} {
 		if !strings.Contains(shapes, want) {
 			t.Errorf("shapes.go does not hold %s:\n%s", want, shapes)

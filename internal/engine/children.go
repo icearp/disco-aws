@@ -72,7 +72,7 @@ func (r *runner) fill(at place) error {
 			continue
 		}
 		if !has {
-			return fmt.Errorf("%w: the %s has no %s%s for the input %s", ErrPlan, binding.From, binding.Path, binding.Parameter, name)
+			return fmt.Errorf("%w: the %s %s has no %s%s for the input %s", ErrPlan, binding.From, binding.Type, binding.Path, binding.Parameter, name)
 		}
 		at.inputs[name] = value
 	}

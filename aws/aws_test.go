@@ -486,6 +486,9 @@ func TestClassify(t *testing.T) {
 		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
 			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusMethodNotAllowed}}, Err: coded("V1APIsNotAllowed"),
 		}}, engine.NotConfigured, "Internal"},
+		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
+			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusMethodNotAllowed}}, Err: coded("MethodNotAllowed"),
+		}}, engine.Fatal, "Internal"},
 		{coded("UnsupportedMediaTypeException"), engine.Fatal, "Internal"},
 		{&awshttp.ResponseError{ResponseError: &smithyhttp.ResponseError{
 			Response: &smithyhttp.Response{Response: &http.Response{StatusCode: http.StatusServiceUnavailable}}, Err: coded("NotFoundException"),

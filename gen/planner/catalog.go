@@ -86,7 +86,7 @@ func (c *catalog) allowedBy(action string) []*smithy.Operation {
 // corresponding V2 GetBucketMetadataConfiguration", and both need the action of the first.
 func (c *catalog) isVersionOf(prefix string, operation, named *smithy.Operation) bool {
 	_, hasAction := c.actions[strings.ToLower(prefix+":"+operation.Name)]
-	return operation != named && !hasAction && slices.Equal(required(operation), required(named))
+	return !hasAction && slices.Equal(required(operation), required(named))
 }
 
 // allowing returns the IAM actions that allow an operation: the one of its own name, or else

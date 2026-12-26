@@ -232,6 +232,8 @@ func writeAnalyticsFilter(v types.AnalyticsFilter) engine.Value {
 		out["Tag"] = writeTag(&one.Value)
 	case *types.AnalyticsFilterMemberAnd:
 		out["And"] = writeAnalyticsAndOperator(&one.Value)
+	case *types.UnknownUnionMember:
+		out[one.Tag] = nil
 	}
 	return out
 }
@@ -605,6 +607,8 @@ func writeMetricsFilter(v types.MetricsFilter) engine.Value {
 		out["AccessPointArn"] = engine.Text[string](&one.Value)
 	case *types.MetricsFilterMemberAnd:
 		out["And"] = writeMetricsAndOperator(&one.Value)
+	case *types.UnknownUnionMember:
+		out[one.Tag] = nil
 	}
 	return out
 }

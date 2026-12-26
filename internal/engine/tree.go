@@ -65,9 +65,9 @@ func membersAt(object Object, list, path string) ([]Value, error) {
 	}
 	members := make([]Value, 0, len(values))
 	for _, one := range values {
-		structure, isStructure := one.(Object)
+		structure, _ := one.(Object) //nolint:errcheck // what is no structure holds nothing at a path
 		value, has := valueAt(structure, path)
-		if !isStructure || !has {
+		if !has {
 			return nil, fmt.Errorf("%w: an element of %s has no %s", ErrPlan, list, path)
 		}
 		members = append(members, value)
