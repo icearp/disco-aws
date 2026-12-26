@@ -43,13 +43,21 @@ func newFamily(plans map[string]*plan.Plan) *family {
 		}
 		for _, call := range one.Calls() {
 			for _, binding := range call.Inputs {
-				if binding.From == plan.FromParent {
-					f.add(binding.Type, binding.Path, binding.Parameter)
-				}
+				f.addOf(binding)
 			}
 		}
 	}
 	return f
+}
+
+// addOf notes what a binding takes of a parent, if it does.
+func (f *family) addOf(binding plan.Binding) {
+	if binding.From == plan.FromParent {
+		f.add(binding.Type, binding.Path, binding.Parameter)
+	}
+	for _, parent := range binding.Parents {
+		f.add(parent.Type, parent.Path, "")
+	}
 }
 
 // add notes that a child takes the member at a path of its parent, and an input of the

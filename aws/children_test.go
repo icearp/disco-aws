@@ -23,13 +23,14 @@ func TestKept(t *testing.T) {
 	read := &plan.Plan{Reads: []plan.Call{{Inputs: map[string]plan.Binding{"Size": {From: plan.FromParent, Type: parent, Path: "Size"}}}}}
 	plans := map[string]*plan.Plan{
 		"path": list(plan.Binding{Path: "Place.Number"}), "input": list(plan.Binding{Parameter: "Zoo"}), "read": read,
+		"any":   {List: plan.List{Call: plan.Call{Inputs: map[string]plan.Binding{"Of": {From: plan.FromParents, Parents: []plan.Parent{{Type: parent, Path: "Door"}, {Type: "AWS::Zoo::Tent"}}}}}}},
 		"named": {ResourceId: plan.ResourceId{Parents: []string{parent}, ParentMember: "Name"}},
 	}
 	place := engine.Object{"Number": int64(1)}
 	got := aws.Kept(plans, parent, engine.Listed{
-		Id: "h", Item: engine.Object{"Place": place, "Size": "big", "Name": "north", "Notes": "long"}, Inputs: engine.Object{"Zoo": "z", "Page": "p"},
+		Id: "h", Item: engine.Object{"Place": place, "Size": "big", "Name": "north", "Door": "d", "Notes": "long"}, Inputs: engine.Object{"Zoo": "z", "Page": "p"},
 	})
-	want := engine.Listed{Id: "h", Item: engine.Object{"Place": place, "Size": "big", "Name": "north"}, Inputs: engine.Object{"Zoo": "z"}}
+	want := engine.Listed{Id: "h", Item: engine.Object{"Place": place, "Size": "big", "Name": "north", "Door": "d"}, Inputs: engine.Object{"Zoo": "z"}}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("the session keeps %+v, want %+v", got, want)
 	}

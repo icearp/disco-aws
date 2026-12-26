@@ -10,6 +10,10 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/account v1.43.0
 	github.com/aws/aws-sdk-go-v2/service/iam v1.71.0
 	github.com/aws/aws-sdk-go-v2/service/kms v1.64.0
+	github.com/aws/aws-sdk-go-v2/service/lambda v1.120.0
+	github.com/aws/aws-sdk-go-v2/service/lambdacore v1.15.0
+	github.com/aws/aws-sdk-go-v2/service/lambdamicrovms v1.14.0
+	github.com/aws/aws-sdk-go-v2/service/lambdaweb v1.3.0
 	github.com/aws/aws-sdk-go-v2/service/rds v1.137.0
 	github.com/aws/aws-sdk-go-v2/service/s3 v1.118.0
 	github.com/aws/aws-sdk-go-v2/service/s3control v1.83.0

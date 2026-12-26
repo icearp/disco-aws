@@ -172,7 +172,13 @@ func (r *reading) valuesOf(binding plan.Binding) (values []Value, known bool, er
 	case plan.FromParent:
 		value, has := r.fromParent(binding)
 		return []Value{value}, has, nil
-	case plan.FromParents, plan.FromValue, plan.FromEachValue, plan.FromEachSet, plan.FromCall:
+	case plan.FromCall:
+		value, has := r.fromCall(binding)
+		if !has {
+			err = fmt.Errorf("%w: the list call takes no %s of an earlier call", ErrPlan, binding.Path)
+		}
+		return []Value{value}, has, err
+	case plan.FromParents, plan.FromValue, plan.FromEachValue, plan.FromEachSet:
 	}
 	return nil, false, fmt.Errorf("%w: a read takes a value from %s", ErrPlan, binding.From)
 }

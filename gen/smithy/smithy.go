@@ -364,6 +364,9 @@ func kindOf(smithyType string) Kind {
 		return List
 	case "enum":
 		return String
+	case "intEnum":
+		// The SDK has a plain int32 for it.
+		return Integer
 	default:
 		return Kind(smithyType)
 	}

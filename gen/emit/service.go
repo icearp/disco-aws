@@ -208,6 +208,8 @@ func (s *service) input(operation *smithy.Operation, name string) string {
 		return fmt.Sprintf("engine.EnumInput[types.%s](in, %q)", exported(member.Shape.Name), name)
 	case member.Shape.Kind == smithy.String:
 		return fmt.Sprintf("in.Text(%q)", name)
+	case member.Shape.Kind == smithy.Long && !member.Default:
+		return fmt.Sprintf("in.Whole(%q)", name)
 	case member.Shape.Kind == smithy.Boolean && member.Default:
 		return fmt.Sprintf("in.Bool(%q)", name)
 	default:

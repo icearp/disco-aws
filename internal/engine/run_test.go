@@ -172,6 +172,8 @@ func TestList(t *testing.T) {
 	nested.List.Items = []string{"Houses", "Cages"}
 	named := cages()
 	named.List.OnlyWith = "Name"
+	notItself := cages()
+	notItself.List.ParentWhere = map[string]string{"Name": "leo", "Arn": leoArn}
 	noZoo := cages()
 	noZoo.List.EmptyWhen = "NoSuchZoo"
 	cases := []struct {
@@ -188,6 +190,7 @@ func TestList(t *testing.T) {
 		{name: "None", pages: answer(listed()), complete: true},
 		{name: "AListThatIsLeftOut", pages: answer(engine.Object{}), complete: true},
 		{name: "AListInAList", plan: nested, pages: answer(engine.Object{"Houses": []engine.Value{listed(leo()), engine.Object{}, listed(maya())}}), want: []string{leoArn, mayaArn}, complete: true},
+		{name: "WithoutTheParentItself", plan: notItself, pages: answer(listed(leo(), maya())), want: []string{mayaArn}, complete: true},
 		{name: "AnErrorThatSaysNone", plan: noZoo, pages: fails(codedError("NoSuchZoo")), complete: true},
 		{name: "AnotherErrorWithACode", plan: noZoo, pages: fails(codedError("NoSuchCage")), err: plugin.ErrUnavailable},
 		{name: "AnErrorWithoutACode", pages: fails(codedError("")), err: plugin.ErrUnavailable},
@@ -253,6 +256,8 @@ func TestReads(t *testing.T) {
 	short := read("GetCage", map[string]plan.Binding{"Name": {From: plan.FromItem, Path: "Name", Pattern: "|[a-z]{2}"}})
 	lockById := read("GetLock", map[string]plan.Binding{"Lock": {From: plan.FromRead, Operation: "ListLocks", Items: "Locks", Path: "Id"}})
 	inUnit := plan.Call{Service: "zoo", Operation: "GetCage", Inputs: map[string]plan.Binding{"Account": {From: plan.FromScanUnit, Path: "Account"}, "Region": {From: plan.FromScanUnit, Path: "Region"}}}
+	unsaved := read("GetCage", nil)
+	unsaved.NotSaved = []string{"Code.Link", "Doors[*].Key", "Notes"}
 	twoLocks := answer(engine.Object{"Locks": []engine.Value{"a", "b"}})
 	denied := []plugin.Unread{{Operation: "GetCage", Code: "AccessDenied"}}
 	cases := []struct {
@@ -269,6 +274,7 @@ func TestReads(t *testing.T) {
 		{name: "OnceForEachValue", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": twoLocks, "GetLock Lock=a Name=leo": answer(engine.Object{"Code": "1"}), "GetLock Lock=b Name=leo": answer(engine.Object{"Code": "2"})}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{"a", "b"}}, "GetLock": []any{map[string]any{"Code": "1"}, map[string]any{"Code": "2"}}}},
 		{name: "OnceForAMemberOfEach", reads: []plan.Call{names, lockById}, pages: map[string][]page{"ListLocks Name=leo": answer(engine.Object{"Locks": []engine.Value{engine.Object{"Id": "a"}}}), "GetLock Lock=a Name=leo": answer(engine.Object{"Code": "1"})}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{map[string]any{"Id": "a"}}}, "GetLock": []any{map[string]any{"Code": "1"}}}},
 		{name: "InTheScanUnit", reads: []plan.Call{inUnit}, pages: map[string][]page{"GetCage Account=" + account + " Region=us-east-1": answer(engine.Object{"Size": "big"})}, want: map[string]any{"GetCage": map[string]any{"Size": "big"}}},
+		{name: "WithoutWhatIsNotSaved", reads: []plan.Call{unsaved}, pages: map[string][]page{"GetCage Name=leo": answer(engine.Object{"Code": engine.Object{"Link": "https", "Size": "big"}, "Doors": []engine.Value{engine.Object{"Key": "k", "Id": "d"}, engine.Object{"Id": "e"}}})}, want: map[string]any{"GetCage": map[string]any{"Code": map[string]any{"Size": "big"}, "Doors": []any{map[string]any{"Id": "d"}, map[string]any{"Id": "e"}}}}},
 		{name: "ForNoValue", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": answer(engine.Object{}), "GetLock": nil}, want: map[string]any{"ListLocks": map[string]any{}, "GetLock": []any{}}},
 		{name: "ForValuesThatAreNotKnown", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": fails(errDenied), "GetLock": nil}, want: map[string]any{}, unread: []plugin.Unread{{Operation: "ListLocks", Code: "AccessDenied"}}},
 		{name: "DeniedForEachValue", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": twoLocks, "GetLock Lock=a Name=leo": fails(errDenied), "GetLock Lock=b Name=leo": fails(errDenied)}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{"a", "b"}}, "GetLock": []any{}}, unread: []plugin.Unread{{Operation: "GetLock", Code: "AccessDenied"}}},

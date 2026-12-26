@@ -118,7 +118,7 @@ func (r *runner) heldError() error {
 func (r *runner) records(ctx context.Context) iter.Seq2[plugin.Resource, error] {
 	return func(yield func(plugin.Resource, error) bool) {
 		r.nameParents()
-		places, err := r.places()
+		places, err := r.places(ctx)
 		for i := 0; err == nil && i < len(places); i++ {
 			var more bool
 			if more, err = r.recordsAt(ctx, places[i], yield); !more {
@@ -133,7 +133,7 @@ func (r *runner) records(ctx context.Context) iter.Seq2[plugin.Resource, error] 
 
 // recordsAt yields the records of one list call. more is false where the reader has stopped.
 func (r *runner) recordsAt(ctx context.Context, at place, yield func(plugin.Resource, error) bool) (more bool, err error) {
-	for page, problem := range r.pages(ctx, &r.plan.List.Call, at.inputs) {
+	for page, problem := range r.pages(ctx, &at.list.Call, at.inputs) {
 		items, err := r.itemsOf(at, page, problem)
 		if err != nil {
 			return true, err
@@ -168,26 +168,26 @@ func (r *runner) keep(one Listed) {
 // of the kind, has no items. One whose items the identity may not list is an error for later.
 func (r *runner) itemsOf(at place, page Object, err error) ([]Object, error) {
 	if err != nil {
-		if r.saysNone(err) {
+		if saysNone(at.list, err) {
 			return nil, nil
 		}
 		var outcome Outcome
-		outcome, err = r.env.Classify(r.plan.List.Operation, err)
-		err = fmt.Errorf("list with %s: %w", r.plan.List.Operation, err)
+		outcome, err = r.env.Classify(at.list.Operation, err)
+		err = fmt.Errorf("list with %s: %w", at.list.Operation, err)
 		switch {
-		case at.parent == nil || outcome == Fatal:
+		case !at.ofOne || outcome == Fatal:
 			return nil, err
 		case outcome == Denied:
 			r.hold(err)
 		}
 		return nil, nil
 	}
-	if len(r.plan.List.Items) == 0 && holdsNothing(page) {
+	if len(at.list.Items) == 0 && holdsNothing(page) {
 		// S3 answers so for a Multi-Region Access Point without a policy.
 		return nil, nil
 	}
 	found := []Object{page}
-	for _, name := range r.plan.List.Items {
+	for _, name := range at.list.Items {
 		var inner []Object
 		for i := 0; err == nil && i < len(found); i++ {
 			inner, err = appendObjects(inner, found[i], name)
@@ -195,10 +195,13 @@ func (r *runner) itemsOf(at place, page Object, err error) ([]Object, error) {
 		found = inner
 	}
 	if err != nil {
-		return nil, fmt.Errorf("list with %s: %w", r.plan.List.Operation, err)
+		return nil, fmt.Errorf("list with %s: %w", at.list.Operation, err)
 	}
-	if with := r.plan.List.OnlyWith; with != "" {
+	if with := at.list.OnlyWith; with != "" {
 		found = slices.DeleteFunc(found, func(item Object) bool { return item[with] == nil })
+	}
+	if where := at.list.ParentWhere; len(where) > 0 {
+		found = slices.DeleteFunc(found, func(item Object) bool { return isLike(item, where) })
 	}
 	return found, nil
 }
@@ -211,9 +214,19 @@ type coded interface {
 
 // saysNone reports whether an error of the list call is the one with which AWS says that there
 // is nothing to list.
-func (r *runner) saysNone(err error) bool {
+func saysNone(list *plan.List, err error) bool {
 	answered, is := errors.AsType[coded](err)
-	return is && r.plan.List.EmptyWhen != "" && answered.ErrorCode() == r.plan.List.EmptyWhen
+	return is && list.EmptyWhen != "" && answered.ErrorCode() == list.EmptyWhen
+}
+
+// isLike reports whether an item has each member of where, with that text.
+func isLike(item Object, where map[string]string) bool {
+	for name, text := range where {
+		if item[name] != text {
+			return false
+		}
+	}
+	return true
 }
 
 // pages yields the pages of one call's answer. An error of the stub is yielded as it is, and is
@@ -231,7 +244,7 @@ func (r *runner) pages(ctx context.Context, call *plan.Call, inputs Object) iter
 				yield(nil, err)
 				return
 			}
-			err = decodeDocuments(page, call.Documents)
+			err = errors.Join(removeAt(page, call.NotSaved), decodeDocuments(page, call.Documents))
 			if !yield(page, err) || err != nil || next == "" {
 				return
 			}

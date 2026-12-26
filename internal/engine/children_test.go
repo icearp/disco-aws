@@ -273,3 +273,71 @@ func TestOneAnswer(t *testing.T) {
 		t.Errorf("a global unit gave the error %v for the input Region, want engine.ErrPlan", err)
 	}
 }
+
+// TestSeveralKindsOfParent covers a type whose resources are listed under a parent of any of
+// several types, one of which has a list call of its own.
+func TestSeveralKindsOfParent(t *testing.T) {
+	t.Parallel()
+
+	p := cages()
+	p.List.Items = nil
+	p.ResourceId = plan.ResourceId{Rule: plan.Derived, Parents: []string{"AWS::Zoo::House", "AWS::Zoo::Tent", "AWS::Zoo::Pond"}}
+	p.List.Inputs = map[string]plan.Binding{
+		"Account": {From: plan.FromScanUnit, Path: "Account"},
+		"Of": {From: plan.FromParents, Parents: []plan.Parent{
+			{Type: "AWS::Zoo::House"},
+			{Type: "AWS::Zoo::Tent", Path: "Number"},
+			{Type: "AWS::Zoo::Pond", Input: "pond", Call: &plan.List{Service: "zoo", Operation: "ListFish", Items: []string{"Fish"}}},
+		}},
+	}
+	parents := func(resourceType string) ([]engine.Listed, bool) {
+		return map[string][]engine.Listed{
+			"AWS::Zoo::House": {{Id: northArn, Item: engine.Object{}}},
+			"AWS::Zoo::Tent":  {{Id: "tent", Item: engine.Object{"Number": "7"}}},
+			"AWS::Zoo::Pond":  {{Id: "pond", Item: engine.Object{}}},
+		}[resourceType], resourceType != "AWS::Zoo::Tent"
+	}
+	s := &service{pages: map[string][]page{
+		"ListCages Account=" + account + " Of=" + northArn: answer(leo()), "ListCages Account=" + account + " Of=7": fails(errGone), "ListFish pond=pond": answer(engine.Object{"Fish": []engine.Value{maya()}}),
+	}}
+	found, complete, err := scanEnv(t, p, engine.Env{Unit: plugin.Unit{SubAccountId: account}, Parents: parents, Calls: s.call, Classify: classify})
+	if err != nil || complete || len(found) != 2 || found[0].ParentResourceId != northArn || found[1].ParentResourceId != "pond" {
+		t.Errorf("Run gave %+v, complete %t and the error %v, want one under the house and one under the pond, and no claim, because the tents are not all", found, complete, err)
+	}
+	if want := []string{"ListCages Account=" + account + " Of=" + northArn, "ListCages Account=" + account + " Of=7", "ListFish pond=pond"}; !slices.Equal(s.asked, want) {
+		t.Errorf("the engine asked for %q, want %q", s.asked, want)
+	}
+}
+
+// TestValuesOfACall covers a list call that is made once for each item of another list call,
+// whose items are no resources of their own, and a read that takes the same value.
+func TestValuesOfACall(t *testing.T) {
+	t.Parallel()
+
+	from := plan.Binding{From: plan.FromCall, Path: "Kind", Call: &plan.List{Service: "zoo", Operation: "ListKinds", Items: []string{"Kinds"}}}
+	p := cages(read("GetCage", map[string]plan.Binding{"OfKind": from}))
+	p.List.Inputs = map[string]plan.Binding{"Kind": from}
+	kinds := []page{{out: engine.Object{"Kinds": []engine.Value{engine.Object{"Kind": "cat"}}}}, {out: engine.Object{"Kinds": []engine.Value{engine.Object{"Kind": "owl"}, engine.Object{"Kind": "bat"}}}}}
+	got := func(pages map[string][]page) ([]plugin.Resource, bool, error) {
+		return scan(t, p, &service{pages: pages})
+	}
+	found, complete, err := got(map[string][]page{
+		"ListKinds": kinds, "ListCages Kind=cat": answer(listed(leo())), "ListCages Kind=owl": answer(listed(maya())), "ListCages Kind=bat": fails(errGone),
+		"GetCage Name=leo OfKind=cat": answer(engine.Object{"Size": "big"}), "GetCage Name=maya OfKind=owl": answer(engine.Object{"Size": "small"}),
+	})
+	if err != nil || !complete || len(found) != 2 || properties(t, found[1])["GetCage"] == nil || found[0].ParentResourceId != "" {
+		t.Errorf("Run gave %+v, complete %t and the error %v, want two cages, each with its read and no parent", found, complete, err)
+	}
+	for name, one := range map[string]struct {
+		pages []page
+		want  error
+	}{
+		"a refused call":           {fails(errDenied), plugin.ErrAccessDenied},
+		"an item without the path": {answer(engine.Object{"Kinds": []engine.Value{engine.Object{"Name": "cat"}}}), engine.ErrPlan},
+		"a list that is none":      {answer(engine.Object{"Kinds": "cat"}), engine.ErrPlan},
+	} {
+		if found, complete, err := got(map[string][]page{"ListKinds": one.pages, "ListCages": nil}); len(found) > 0 || complete || !errors.Is(err, one.want) {
+			t.Errorf("%s: Run gave %+v, complete %t and the error %v, want %v", name, found, complete, err, one.want)
+		}
+	}
+}
