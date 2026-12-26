@@ -7,6 +7,10 @@ GOLANGCI_LINT_VERSION := 2.16.0
 GOVULNCHECK_VERSION := v1.11.0
 GO_LICENSES_VERSION := v2.0.1
 
+# The most bytes that the plugin's executable may have: 25817248, the first measured size of the six
+# services with quotas, plus 10%. Digits only: `size` fails for anything else.
+SIZE_BUDGET := 28398972
+
 # The licences a dependency may carry, each by the name go-licenses gives it. That is
 # the SPDX name, except BSD-0-Clause: SPDX calls that licence 0BSD.
 # The design, under Threat model and release integrity, has the list. The
@@ -16,7 +20,7 @@ ALLOWED_LICENCES := MIT,BSD-0-Clause,BSD-2-Clause,BSD-3-Clause,ISC,Apache-2.0,MP
 
 # What every pull request must pass, and what a developer runs before a commit.
 .PHONY: check
-check: mod-check lint build test vuln licences
+check: mod-check lint build size test vuln licences
 
 # Changes nothing: fails when go.mod or go.sum is not tidy, or a downloaded module does
 # not match go.sum.
@@ -32,6 +36,21 @@ lint: golangci-lint-is-pinned
 .PHONY: build
 build:
 	go build ./...
+
+# Fails when the plugin's executable is larger than its budget. The core's design, under Binary size,
+# says why there is one. The build is for one system on every machine, because the size differs from
+# one system to another.
+.PHONY: size
+size:
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -ldflags "-s -w" -o bin/disco-aws-linux-amd64 .
+	@size=$$(wc -c < bin/disco-aws-linux-amd64) || exit 1; \
+	echo "bin/disco-aws-linux-amd64 has $$size bytes, and the budget is $(SIZE_BUDGET)."; \
+	if ! [ "$$size" -le "$(SIZE_BUDGET)" ]; then \
+		echo "error: the plugin is larger than its budget, or SIZE_BUDGET is not a number in digits alone."; \
+		echo "A new service adds its part of the SDK, and that is a reason to raise the budget on purpose."; \
+		echo "Where no service was added, the linker may keep unused methods: look for a new import of text/template."; \
+		exit 1; \
+	fi
 
 # The race detector needs cgo and a C compiler.
 .PHONY: test
