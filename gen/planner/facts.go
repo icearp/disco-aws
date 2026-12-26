@@ -261,10 +261,8 @@ func isTags(shape *smithy.Shape) bool {
 	if shape.Kind != smithy.List || len(shape.Element.Members) != 2 {
 		return false
 	}
-	endsIn := func(ending string) bool {
-		return slices.ContainsFunc(memberNames(shape.Element), func(name string) bool { return strings.HasSuffix(strings.ToLower(name), ending) })
-	}
-	return endsIn("key") && endsIn("value")
+	names := memberNames(shape.Element)
+	return slices.ContainsFunc(names, plan.IsTagKey) && slices.ContainsFunc(names, plan.IsTagValue)
 }
 
 // nameOf returns where a resource's name comes from: the item's text member Name, else the

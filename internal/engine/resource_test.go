@@ -66,6 +66,39 @@ func TestColumns(t *testing.T) {
 	}
 }
 
+// TestTags covers the shapes that the generator takes for tags: a list of structures whose
+// members end in key and in value, and a map. It is the row "Tags" of the generation table of the
+// design. Measured on December 26, 2026: KMS gives TagKey and TagValue.
+func TestTags(t *testing.T) {
+	t.Parallel()
+
+	for name, one := range map[string]struct {
+		tags  engine.Value
+		wrong bool
+	}{
+		"Key and Value":       {tags: []engine.Value{engine.Object{"Key": "wing", "Value": "east"}}},
+		"TagKey and TagValue": {tags: []engine.Value{engine.Object{"TagKey": "wing", "TagValue": "east"}}},
+		"a map":               {tags: engine.Object{"wing": "east"}},
+		"a map of numbers":    {tags: engine.Object{"wing": int64(1)}, wrong: true},
+		"no value":            {tags: []engine.Value{engine.Object{"TagKey": "wing"}}, wrong: true},
+	} {
+		item := leo()
+		item["Tags"] = one.tags
+		p := cages()
+		p.Tags = "Tags"
+		found, _, err := scan(t, p, &service{pages: map[string][]page{"ListCages": answer(listed(item))}})
+		if one.wrong {
+			if !errors.Is(err, engine.ErrPlan) {
+				t.Errorf("tags as %s gave the error %v, want engine.ErrPlan", name, err)
+			}
+			continue
+		}
+		if err != nil || len(found) != 1 || !maps.Equal(found[0].Tags, map[string]string{"wing": "east"}) {
+			t.Errorf("tags as %s gave %+v and the error %v, want the tag wing", name, found, err)
+		}
+	}
+}
+
 // TestOwner covers "ManagedBy" among the decisions of the design, for a type whose ARN names the
 // owner.
 func TestOwner(t *testing.T) {

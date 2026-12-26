@@ -11,6 +11,8 @@ import (
 	"strings"
 
 	"github.com/icearp/disco/plugin"
+
+	"github.com/icearp/disco-aws/internal/plan"
 )
 
 // arnParts is the number of parts of an ARN. The last one can hold more colons.
@@ -69,20 +71,43 @@ func appendObjects(to []Object, object Object, path string) ([]Object, error) {
 	return to, nil
 }
 
-// tagsAt returns the tags that an object holds at a path: a list of structures with a Key and a
-// Value.
+// tagsAt returns the tags that an object holds at a path. It reads the shapes that the generator
+// takes for tags: a map, or a list of structures with a key and a value, which most services
+// name Key and Value, and KMS TagKey and TagValue.
 func tagsAt(object Object, path string) (map[string]string, error) {
-	pairs, err := appendObjects(nil, object, path)
 	tags := map[string]string{}
+	at, _ := valueAt(object, path)
+	if byKey, isMap := at.(Object); isMap {
+		for key, value := range byKey {
+			text, isText := value.(string)
+			if !isText {
+				return nil, fmt.Errorf("%w: %s is no map of tags", ErrPlan, path)
+			}
+			tags[key] = text
+		}
+		return tags, nil
+	}
+	pairs, err := appendObjects(nil, object, path)
 	for _, pair := range pairs {
-		key, hasKey := pair["Key"].(string)
-		value, hasValue := pair["Value"].(string)
+		key, hasKey := textWhere(pair, plan.IsTagKey)
+		value, hasValue := textWhere(pair, plan.IsTagValue)
 		if !hasKey || !hasValue {
 			return nil, fmt.Errorf("%w: %s is no list of tags", ErrPlan, path)
 		}
 		tags[key] = value
 	}
 	return tags, err
+}
+
+// textWhere returns the text of the member of an object whose name is the wanted one.
+func textWhere(object Object, wanted func(name string) bool) (text string, has bool) {
+	for name, value := range object {
+		if wanted(name) {
+			text, has = value.(string)
+			return text, has
+		}
+	}
+	return "", false
 }
 
 // decodeDocuments replaces the text at some paths of an answer by the JSON object that it
