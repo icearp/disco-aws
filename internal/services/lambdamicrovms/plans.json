@@ -12,20 +12,20 @@
     "Reads": [
       {
         "Service": "lambdamicrovms",
-        "Operation": "GetMicrovmImage",
-        "Action": "lambda:GetMicrovmImage",
+        "Operation": "ListTags",
+        "Action": "lambda:ListTags",
         "Inputs": {
-          "imageIdentifier": {
+          "Resource": {
             "From": "ResourceId"
           }
         }
       },
       {
         "Service": "lambdamicrovms",
-        "Operation": "ListTags",
-        "Action": "lambda:ListTags",
+        "Operation": "GetMicrovmImage",
+        "Action": "lambda:GetMicrovmImage",
         "Inputs": {
-          "Resource": {
+          "imageIdentifier": {
             "From": "ResourceId"
           }
         }
@@ -35,7 +35,7 @@
       "Rule": "Member",
       "Path": "imageArn"
     },
-    "Tags": "GetMicrovmImage.tags",
+    "Tags": "ListTags.Tags",
     "Name": {
       "Tag": "Name"
     }

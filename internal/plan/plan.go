@@ -104,6 +104,9 @@ type Call struct {
 	// marks sensitive.
 	Secret []string `json:"Secret,omitempty"`
 
+	// AskedOnlyWith is a member of the listed item without which a read is not asked, or empty.
+	AskedOnlyWith string `json:"AskedOnlyWith,omitempty"`
+
 	// NotSaved are the paths in the operation's whole answer that are never stored.
 	NotSaved []string `json:"NotSaved,omitempty"`
 

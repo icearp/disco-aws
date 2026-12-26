@@ -1516,6 +1516,7 @@
   "Hints": [
     "accepts_arn lambdacore:GetNetworkConnector:Identifier",
     "accepts_arn lambdamicrovms:GetMicrovmImage:imageIdentifier",
+    "asked_only_with lambda:GetFunctionScalingConfig",
     "belongs_to AWS::EC2::FcaPolicyAssociation",
     "belongs_to AWS::EC2::SecurityGroupVpcAssociation",
     "belongs_to AWS::EC2::SqlHaStandbyDetectedInstance",

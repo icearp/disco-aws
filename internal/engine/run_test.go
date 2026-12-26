@@ -258,6 +258,11 @@ func TestReads(t *testing.T) {
 	inUnit := plan.Call{Service: "zoo", Operation: "GetCage", Inputs: map[string]plan.Binding{"Account": {From: plan.FromScanUnit, Path: "Account"}, "Region": {From: plan.FromScanUnit, Path: "Region"}}}
 	unsaved := read("GetCage", nil)
 	unsaved.NotSaved = []string{"Code.Link", "Doors[*].Key", "Notes"}
+	onlyWith := func(member string) plan.Call {
+		call := read("GetCage", nil)
+		call.AskedOnlyWith = member
+		return call
+	}
 	twoLocks := answer(engine.Object{"Locks": []engine.Value{"a", "b"}})
 	denied := []plugin.Unread{{Operation: "GetCage", Code: "AccessDenied"}}
 	cases := []struct {
@@ -275,6 +280,8 @@ func TestReads(t *testing.T) {
 		{name: "OnceForAMemberOfEach", reads: []plan.Call{names, lockById}, pages: map[string][]page{"ListLocks Name=leo": answer(engine.Object{"Locks": []engine.Value{engine.Object{"Id": "a"}}}), "GetLock Lock=a Name=leo": answer(engine.Object{"Code": "1"})}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{map[string]any{"Id": "a"}}}, "GetLock": []any{map[string]any{"Code": "1"}}}},
 		{name: "InTheScanUnit", reads: []plan.Call{inUnit}, pages: map[string][]page{"GetCage Account=" + account + " Region=us-east-1": answer(engine.Object{"Size": "big"})}, want: map[string]any{"GetCage": map[string]any{"Size": "big"}}},
 		{name: "WithoutWhatIsNotSaved", reads: []plan.Call{unsaved}, pages: map[string][]page{"GetCage Name=leo": answer(engine.Object{"Code": engine.Object{"Link": "https", "Size": "big"}, "Doors": []engine.Value{engine.Object{"Key": "k", "Id": "d"}, engine.Object{"Id": "e"}}})}, want: map[string]any{"GetCage": map[string]any{"Code": map[string]any{"Size": "big"}, "Doors": []any{map[string]any{"Id": "d"}, map[string]any{"Id": "e"}}}}},
+		{name: "WithTheMemberItIsAskedFor", reads: []plan.Call{onlyWith("Name")}, pages: map[string][]page{"GetCage Name=leo": answer(engine.Object{"Size": "big"})}, want: map[string]any{"GetCage": map[string]any{"Size": "big"}}},
+		{name: "WithoutTheMemberItIsAskedFor", reads: []plan.Call{onlyWith("Lock")}, pages: map[string][]page{"GetCage Name=leo": fails(errDenied)}, want: map[string]any{}},
 		{name: "ForNoValue", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": answer(engine.Object{}), "GetLock": nil}, want: map[string]any{"ListLocks": map[string]any{}, "GetLock": []any{}}},
 		{name: "ForValuesThatAreNotKnown", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": fails(errDenied), "GetLock": nil}, want: map[string]any{}, unread: []plugin.Unread{{Operation: "ListLocks", Code: "AccessDenied"}}},
 		{name: "DeniedForEachValue", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": twoLocks, "GetLock Lock=a Name=leo": fails(errDenied), "GetLock Lock=b Name=leo": fails(errDenied)}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{"a", "b"}}, "GetLock": []any{}}, unread: []plugin.Unread{{Operation: "GetLock", Code: "AccessDenied"}}},

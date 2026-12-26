@@ -146,6 +146,50 @@ func TestDocuments(t *testing.T) {
 	same(t, "the documents of the read", plans["Cage"].Reads[0].Documents, []string{"policy", "Rules.RuleDocument"})
 }
 
+// TestReadOrder covers "Reads" in part 1 of "Provider plugin code structure" in the design: the read
+// named after the type comes last, unless another takes values from it.
+func TestReadOrder(t *testing.T) {
+	t.Parallel()
+
+	for name, one := range map[string]struct {
+		getRoom smithy.Member // the second input of GetCageRoom
+		want    []string
+	}{
+		"behind the others":        {text("Size"), []string{"GetCageRoom", "GetCage"}},
+		"before one that needs it": {needs(text("Room")), []string{"GetCage", "GetCageRoom"}},
+	} {
+		in := zoo(
+			[]published.Schema{schema("Cage", "ListCages", "GetCage GetCageRoom")}, operation("ListCages", nil, members(listOf("Cages", arn()))),
+			operation("GetCage", members(needs(arn())), members(listOf("Rooms", text("RoomId")))), operation("GetCageRoom", members(needs(arn()), one.getRoom), members(text("Code"))),
+		)
+		plans, _ := run(t, in)
+		var got []string
+		for _, read := range plans["Cage"].Reads {
+			got = append(got, read.Operation)
+		}
+		same(t, name, got, one.want)
+	}
+}
+
+// TestAskedOnlyWith covers the kind asked_only_with in the design.
+func TestAskedOnlyWith(t *testing.T) {
+	t.Parallel()
+
+	in := zoo(
+		[]published.Schema{schema("Cage", "ListCages", "GetCageLock")}, operation("ListCages", nil, members(listOf("Cages", arn(), text("Lock")))),
+		operation("GetCageLock", members(needs(arn())), members(text("Code"))),
+	)
+	addHint(t, &in, hints.AskedOnlyWith, "zoo:GetCageLock", "Lock")
+	plans, _ := run(t, in)
+	if reads := plans["Cage"].Reads; len(reads) != 1 || reads[0].AskedOnlyWith != "Lock" {
+		t.Errorf("the plan makes the reads %+v, want one that is asked only with a Lock", reads)
+	}
+
+	in.Hints = nil
+	addHint(t, &in, hints.AskedOnlyWith, "zoo:GetCageLock", "Bolt")
+	refused(t, in, planner.ErrHint)
+}
+
 // TestNotSaved covers the kind not_saved in the design.
 func TestNotSaved(t *testing.T) {
 	t.Parallel()

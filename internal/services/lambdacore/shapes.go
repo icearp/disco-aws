@@ -121,6 +121,8 @@ func writeNetworkConnectorConfiguration(v types.NetworkConnectorConfiguration) e
 	switch one := v.(type) {
 	case *types.NetworkConnectorConfigurationMemberVpcEgressConfiguration:
 		out["VpcEgressConfiguration"] = writeNetworkConnectorVpcEgressConfiguration(&one.Value)
+	case *types.UnknownUnionMember:
+		out[one.Tag] = nil
 	}
 	return out
 }
