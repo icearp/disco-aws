@@ -27,6 +27,7 @@ func one(t *testing.T, p *plan.Plan, item, answered engine.Object) (plugin.Resou
 
 // TestColumns covers "The paths of the tags, the unique ID, the creation time and the owner" in
 // the table of "Provider plugin code structure" in the design, and "ResourceName" in part 3.
+// Measured on December 26, 2026: KMS sends the empty value of a tag as empty text.
 func TestColumns(t *testing.T) {
 	t.Parallel()
 
@@ -133,6 +134,38 @@ func TestOwner(t *testing.T) {
 	}
 }
 
+// TestBuiltId covers the row "ResourceId" of the generation table of the design, for an item with
+// no ARN.
+func TestBuiltId(t *testing.T) {
+	t.Parallel()
+
+	for name, one := range map[string]struct {
+		format string
+		item   engine.Object
+		want   string
+	}{
+		"every part":         {format: "arn:${Partition}:zoo:${Region}:${Account}:cage/${CageId}", item: engine.Object{"Id": "C1"}, want: "arn:aws-cn:zoo:us-east-1:" + account + ":cage/C1"},
+		"no account":         {format: "arn:${Partition}:zoo:${Region}::cage/${CageId}", item: engine.Object{"Id": "C1"}, want: "arn:aws-cn:zoo:us-east-1::cage/C1"},
+		"an item without it": {format: "arn:${Partition}:zoo:::cage/${CageId}", item: engine.Object{"Name": "leo"}},
+		"a part of no text":  {format: "arn:${Partition}:zoo:::cage/${CageId}", item: engine.Object{"Id": int64(1)}},
+		"a part not planned": {format: "arn:${Partition}:zoo:::cage/${CageId}/${Lock}", item: engine.Object{"Id": "C1"}},
+	} {
+		p := cages()
+		p.ResourceId = plan.ResourceId{Rule: plan.Format, Format: one.format, Parts: map[string]string{"CageId": "Id"}}
+		unit := plugin.Unit{PartitionId: "aws-cn", SubAccountId: account, RegionId: "us-east-1"}
+		found, _, err := scanUnit(t, p, unit, &service{pages: map[string][]page{"ListCages": answer(listed(one.item))}})
+		if one.want == "" {
+			if !errors.Is(err, engine.ErrPlan) {
+				t.Errorf("%s: Run gave the error %v, want engine.ErrPlan", name, err)
+			}
+			continue
+		}
+		if err != nil || len(found) != 1 || found[0].ResourceId != one.want {
+			t.Errorf("%s: Run gave %+v and the error %v, want %q", name, found, err, one.want)
+		}
+	}
+}
+
 // TestDocuments covers "Embedded documents are decoded" in the design.
 func TestDocuments(t *testing.T) {
 	t.Parallel()
@@ -212,12 +245,13 @@ func TestCheck(t *testing.T) {
 		t.Errorf("Check gave the error %v for a plan that the engine carries out", err)
 	}
 	for name, change := range map[string]func(*plan.Plan){
-		"an ID that is built":       func(p *plan.Plan) { p.ResourceId.Rule = plan.Format },
+		"an ID under a parent":      func(p *plan.Plan) { p.ResourceId.Rule = plan.Derived },
+		"no rule for the ID":        func(p *plan.Plan) { p.ResourceId.Rule = "" },
+		"an owner":                  func(p *plan.Plan) { p.Owner = "Owner" },
 		"no items":                  func(p *plan.Plan) { p.List.Items = nil },
 		"more items":                func(p *plan.Plan) { p.List.MoreItems = []string{"Dens"} },
 		"items that are the parent": func(p *plan.Plan) { p.List.ParentWhere = map[string]string{"Name": "x"} },
 		"items by ID":               func(p *plan.Plan) { p.List.ById = &plan.ById{} },
-		"an owner":                  func(p *plan.Plan) { p.Owner = "Owner" },
 		"zones":                     func(p *plan.Plan) { p.Zones = []string{"Zone"} },
 		"a Region for the calls":    func(p *plan.Plan) { p.CallRegion = "us-west-2" },
 		"an input from a parent":    func(p *plan.Plan) { p.List.Inputs["House"] = plan.Binding{From: plan.FromParent} },
