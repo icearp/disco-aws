@@ -86,6 +86,9 @@
       "EarliestBacktrackTime",
       "EarliestRestorableTime",
       "LatestRestorableTime"
+    ],
+    "Ordered": [
+      "DomainMemberships[*].DnsIps"
     ]
   },
   {
@@ -191,6 +194,9 @@
     "CreatedTime": "InstanceCreateTime",
     "Volatile": [
       "LatestRestorableTime"
+    ],
+    "Ordered": [
+      "DomainMemberships[*].DnsIps"
     ]
   },
   {

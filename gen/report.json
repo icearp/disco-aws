@@ -420,6 +420,9 @@
         "EarliestRestorableTime",
         "LatestRestorableTime"
       ],
+      "Ordered": [
+        "DomainMemberships[*].DnsIps"
+      ],
       "Secret": {
         "DescribeDBClusters": [
           "DBClusters[*].PendingModifiedValues.MasterUserPassword"
@@ -429,6 +432,9 @@
     "AWS::RDS::DBInstance": {
       "Volatile": [
         "LatestRestorableTime"
+      ],
+      "Ordered": [
+        "DomainMemberships[*].DnsIps"
       ],
       "Secret": {
         "DescribeDBInstances": [
@@ -1653,6 +1659,8 @@
     "only_items_with AWS::RDS::CustomDBEngineVersion",
     "only_items_with AWS::RDS::DBClusterEndpoint",
     "ordered AWS::Lambda::Function",
+    "ordered AWS::RDS::DBCluster",
+    "ordered AWS::RDS::DBInstance",
     "ordered AWS::S3::Bucket",
     "owner_in_arn AWS::IAM::ManagedPolicy",
     "parent_field AWS::EC2::SecurityGroupVpcAssociation",
