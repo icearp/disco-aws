@@ -247,6 +247,17 @@
       },
       {
         "Service": "s3",
+        "Operation": "GetBucketMetadataConfiguration",
+        "Action": "s3:GetBucketMetadataTableConfiguration",
+        "Inputs": {
+          "Bucket": {
+            "From": "Item",
+            "Path": "Name"
+          }
+        }
+      },
+      {
+        "Service": "s3",
         "Operation": "GetBucketDefaultStorageClass",
         "Action": "s3:GetBucketDefaultStorageClass",
         "Inputs": {

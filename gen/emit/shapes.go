@@ -35,6 +35,9 @@ func (s *service) member(member smithy.Member) string {
 		return fmt.Sprintf("engine.PutMap(out, %q, %s, %s)\n", member.Name, field, s.writer(shape.Value))
 	case slices.Contains([]smithy.Kind{smithy.Boolean, smithy.Integer, smithy.Long, smithy.Double}, shape.Kind):
 		return fmt.Sprintf("engine.PutScalar(out, %q, %s)\n", member.Name, field)
+	case shape.Union:
+		// The SDK has an interface for a union, and so no pointer to one.
+		return fmt.Sprintf("if %[2]s != nil {\nout[%[1]q] = %[3]s(%[2]s)\n}\n", member.Name, field, s.union(shape))
 	}
 	return fmt.Sprintf("engine.Put(out, %q, %s, %s)\n", member.Name, field, s.writer(shape))
 }
@@ -79,10 +82,26 @@ func (s *service) structure(shape *smithy.Shape) string {
 		return name
 	}
 	if shape.Union {
-		s.fail("the shape %s is a union", shape.Name)
+		s.fail("the shape %s is a union, and not a member of a structure", shape.Name)
 	}
 	// A structure can hold itself, so it is noted before its members are written.
 	s.writers[name] = ""
 	s.writers[name] = fmt.Sprintf("func %s(v *types.%s) engine.Value {\n%s}\n\n", name, exported(shape.Name), s.members(shape, nil))
+	return name
+}
+
+// union returns the name of the writer of a union, and writes it once. A member that the SDK does
+// not know has the value null: the SDK gives its name, and nothing that can be read.
+func (s *service) union(shape *smithy.Shape) string {
+	name := "write" + exported(shape.Name)
+	if _, written := s.writers[name]; written {
+		return name
+	}
+	s.writers[name] = ""
+	var cases strings.Builder
+	for _, member := range shape.Members {
+		fmt.Fprintf(&cases, "case *types.%sMember%s:\nout[%q] = %s(&one.Value)\n", exported(shape.Name), exported(member.Name), member.Name, s.writer(member.Shape))
+	}
+	s.writers[name] = fmt.Sprintf("func %s(v types.%s) engine.Value {\nout := engine.Object{}\nswitch one := v.(type) {\n%scase *types.UnknownUnionMember:\nout[one.Tag] = nil\n}\nreturn out\n}\n\n", name, exported(shape.Name), cases.String())
 	return name
 }

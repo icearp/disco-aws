@@ -38,39 +38,52 @@ func (r *runner) places() ([]place, error) {
 	if err != nil {
 		return nil, err
 	}
-	var places []place
-	parentType := parentType(r.plan.List.Inputs)
-	if parentType == "" {
-		for _, inputs := range sets {
-			places = append(places, place{inputs: inputs})
+	parents := []*Listed{nil}
+	if parentType := parentType(r.plan.List.Inputs); parentType != "" {
+		parents = nil
+		for _, parent := range r.parents(parentType) {
+			parents = append(parents, &parent)
 		}
-		return places, nil
 	}
-	for _, parent := range r.parents(parentType) {
+	var places []place
+	for _, parent := range parents {
 		for _, inputs := range sets {
-			under := place{inputs: maps.Clone(inputs), parent: &parent}
-			if err := under.fill(r.plan.List.Inputs); err != nil {
+			at := place{inputs: maps.Clone(inputs), parent: parent}
+			if err := r.fill(at); err != nil {
 				return nil, err
 			}
-			places = append(places, under)
+			places = append(places, at)
 		}
 	}
 	return places, nil
 }
 
-// fill sets the inputs that take a value from the parent.
-func (p place) fill(bindings map[string]plan.Binding) error {
-	for name, binding := range bindings {
-		if binding.From != plan.FromParent {
+// fill sets the inputs that take a value from the parent or from the scan unit.
+func (r *runner) fill(at place) error {
+	for name, binding := range r.plan.List.Inputs {
+		var value Value
+		var has bool
+		switch binding.From { //nolint:exhaustive // Check lets no other source through but EachSet, whose values are set.
+		case plan.FromParent:
+			value, has = at.fromParent(binding)
+		case plan.FromScanUnit:
+			value, has = r.fromUnit(binding)
+		default:
 			continue
 		}
-		value, has := p.fromParent(binding)
 		if !has {
-			return fmt.Errorf("%w: a parent of the type %s has nothing for the input %s", ErrPlan, binding.Type, name)
+			return fmt.Errorf("%w: the %s %s has no %s%s for the input %s", ErrPlan, binding.From, binding.Type, binding.Path, binding.Parameter, name)
 		}
-		p.inputs[name] = value
+		at.inputs[name] = value
 	}
 	return nil
+}
+
+// fromUnit returns the value that a binding takes from the scan unit. A global unit has no
+// Region.
+func (r *runner) fromUnit(binding plan.Binding) (value Value, has bool) {
+	text := map[string]string{"Account": r.env.Unit.SubAccountId, "Region": r.env.Unit.RegionId}[binding.Path]
+	return text, text != ""
 }
 
 // fromParent returns the value that a binding takes from the parent.

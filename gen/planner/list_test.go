@@ -147,6 +147,39 @@ func TestADeniedOperationWithAnotherAction(t *testing.T) {
 	}
 }
 
+// TestASecondVersion covers "Which reads the type needs" in the generation table of the design,
+// where an operation has a second version: AWS can refuse the first, and has no action for the second.
+// An operation that needs other inputs, or has an action of its own, is none.
+func TestASecondVersion(t *testing.T) {
+	t.Parallel()
+
+	for _, one := range []struct {
+		name      string
+		input     smithy.Member
+		ownAction bool
+		reads     int
+	}{
+		{name: "WithTheSameInputs", input: arn(), reads: 2},
+		{name: "WithAnotherInput", input: text("Number"), reads: 1},
+		{name: "WithAnActionOfItsOwn", input: arn(), ownAction: true, reads: 1},
+	} {
+		in := zoo(
+			[]published.Schema{schema("Cage", "ListCages", "GetCageLock")}, operation("ListCages", nil, members(listOf("Cages", arn(), text("Number")))),
+			operation("GetCageLock", members(needs(arn())), members(text("Code"))), operation("GetCageLockV2", members(needs(one.input)), members(text("Code"))),
+		)
+		actions := []published.Action{{Name: "zoo:ListCages"}, {Name: "zoo:GetCageLock", Operations: []string{"GetCageLock", "GetCageLockV2"}}}
+		if one.ownAction {
+			actions = append(actions, published.Action{Name: "zoo:GetCageLockV2", Operations: []string{"GetCageLockV2"}})
+		}
+		in.References[0].Actions = actions
+		plans, _ := run(t, in)
+		reads := plans["Cage"].Reads
+		if len(reads) != one.reads || reads[len(reads)-1].Action != "zoo:GetCageLock" {
+			t.Errorf("%s: the plan makes the reads %+v, want %d that zoo:GetCageLock allows", one.name, reads, one.reads)
+		}
+	}
+}
+
 // TestAWildcardAndActions covers the same for a handler that names its actions with a wildcard:
 // the action of each operation is the one that the Service Reference has for it.
 func TestAWildcardAndActions(t *testing.T) {
@@ -244,6 +277,7 @@ func TestItems(t *testing.T) {
 		{name: "TheOnlyList", list: operation("ListCages", nil, members(text("Next"), listOf("Cages", arn()))), want: plan.List{Items: []string{"Cages"}}},
 		{name: "TwoListsOfOneShape", list: twins, want: plan.List{Items: []string{"Indoor"}, MoreItems: []string{"Outdoor"}}},
 		{name: "AHintedPath", list: nested, kind: hints.ItemsPath, value: []string{"Houses", "Cages"}, want: plan.List{Items: []string{"Houses", "Cages"}}},
+		{name: "NoneWhenAnErrorSaysSo", list: twins, kind: hints.EmptyWhen, value: "NoSuchZoo", want: plan.List{Items: []string{"Indoor"}, MoreItems: []string{"Outdoor"}, EmptyWhen: "NoSuchZoo"}},
 		{name: "OnlyThoseWithAMember", list: twins, kind: hints.OnlyItemsWith, value: "Kind", want: plan.List{Items: []string{"Indoor"}, MoreItems: []string{"Outdoor"}, OnlyWith: "Kind"}},
 		{
 			name: "NotTheParentItself", list: twins, kind: hints.ItemIsParent, value: map[string]string{"Kind": "zoo"},

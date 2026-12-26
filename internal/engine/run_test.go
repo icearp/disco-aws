@@ -34,6 +34,13 @@ var (
 	errOther  = errors.New("the service is broken")
 )
 
+// codedError is an error with a code of the service.
+type codedError string
+
+func (e codedError) Error() string { return "the service says " + string(e) }
+
+func (e codedError) ErrorCode() string { return string(e) }
+
 // classify sorts the errors of the made-up service.
 func classify(_ string, err error) (engine.Outcome, error) {
 	switch {
@@ -165,6 +172,8 @@ func TestList(t *testing.T) {
 	nested.List.Items = []string{"Houses", "Cages"}
 	named := cages()
 	named.List.OnlyWith = "Name"
+	noZoo := cages()
+	noZoo.List.EmptyWhen = "NoSuchZoo"
 	cases := []struct {
 		name     string
 		plan     *plan.Plan
@@ -179,6 +188,9 @@ func TestList(t *testing.T) {
 		{name: "None", pages: answer(listed()), complete: true},
 		{name: "AListThatIsLeftOut", pages: answer(engine.Object{}), complete: true},
 		{name: "AListInAList", plan: nested, pages: answer(engine.Object{"Houses": []engine.Value{listed(leo()), engine.Object{}, listed(maya())}}), want: []string{leoArn, mayaArn}, complete: true},
+		{name: "AnErrorThatSaysNone", plan: noZoo, pages: fails(codedError("NoSuchZoo")), complete: true},
+		{name: "AnotherErrorWithACode", plan: noZoo, pages: fails(codedError("NoSuchCage")), err: plugin.ErrUnavailable},
+		{name: "AnErrorWithoutACode", pages: fails(codedError("")), err: plugin.ErrUnavailable},
 		{name: "OnlyItemsWithAMember", plan: named, pages: answer(listed(engine.Object{"Arn": mayaArn}, leo())), want: []string{leoArn}, complete: true},
 		{name: "NoItemWithTheMember", plan: named, pages: answer(listed(engine.Object{"Arn": mayaArn})), complete: true},
 		{name: "AnErrorOnTheSecondPage", pages: []page{{out: listed(leo())}, {err: errOther}}, want: []string{leoArn}, err: plugin.ErrUnavailable},
@@ -239,6 +251,8 @@ func TestReads(t *testing.T) {
 	noSize := read("GetCage", map[string]plan.Binding{"Size": {From: plan.FromItem, Path: "Size"}})
 	fitting := read("GetCage", map[string]plan.Binding{"Name": {From: plan.FromItem, Path: "Name", Pattern: "|[a-z]{3}"}})
 	short := read("GetCage", map[string]plan.Binding{"Name": {From: plan.FromItem, Path: "Name", Pattern: "|[a-z]{2}"}})
+	lockById := read("GetLock", map[string]plan.Binding{"Lock": {From: plan.FromRead, Operation: "ListLocks", Items: "Locks", Path: "Id"}})
+	inUnit := plan.Call{Service: "zoo", Operation: "GetCage", Inputs: map[string]plan.Binding{"Account": {From: plan.FromScanUnit, Path: "Account"}, "Region": {From: plan.FromScanUnit, Path: "Region"}}}
 	twoLocks := answer(engine.Object{"Locks": []engine.Value{"a", "b"}})
 	denied := []plugin.Unread{{Operation: "GetCage", Code: "AccessDenied"}}
 	cases := []struct {
@@ -253,6 +267,8 @@ func TestReads(t *testing.T) {
 		{name: "OnTwoPages", reads: []plan.Call{names}, pages: map[string][]page{"ListLocks Name=leo": {{out: engine.Object{"Of": "leo", "Locks": []engine.Value{"a"}}}, {out: engine.Object{"Of": "leo", "Locks": []engine.Value{"b"}, "Keys": "1"}}}}, want: map[string]any{"ListLocks": map[string]any{"Of": "leo", "Keys": "1", "Locks": []any{"a", "b"}}}},
 		{name: "OnThreePages", reads: []plan.Call{names}, pages: map[string][]page{"ListLocks Name=leo": {{out: engine.Object{"House": engine.Object{"Id": "h"}, "Locks": []engine.Value{"a"}}}, {out: engine.Object{"House": engine.Object{"Id": "h"}, "Locks": []engine.Value{"b"}}}, {out: engine.Object{"Locks": []engine.Value{"c"}}}}}, want: map[string]any{"ListLocks": map[string]any{"House": map[string]any{"Id": "h"}, "Locks": []any{"a", "b", "c"}}}},
 		{name: "OnceForEachValue", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": twoLocks, "GetLock Lock=a Name=leo": answer(engine.Object{"Code": "1"}), "GetLock Lock=b Name=leo": answer(engine.Object{"Code": "2"})}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{"a", "b"}}, "GetLock": []any{map[string]any{"Code": "1"}, map[string]any{"Code": "2"}}}},
+		{name: "OnceForAMemberOfEach", reads: []plan.Call{names, lockById}, pages: map[string][]page{"ListLocks Name=leo": answer(engine.Object{"Locks": []engine.Value{engine.Object{"Id": "a"}}}), "GetLock Lock=a Name=leo": answer(engine.Object{"Code": "1"})}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{map[string]any{"Id": "a"}}}, "GetLock": []any{map[string]any{"Code": "1"}}}},
+		{name: "InTheScanUnit", reads: []plan.Call{inUnit}, pages: map[string][]page{"GetCage Account=" + account + " Region=us-east-1": answer(engine.Object{"Size": "big"})}, want: map[string]any{"GetCage": map[string]any{"Size": "big"}}},
 		{name: "ForNoValue", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": answer(engine.Object{}), "GetLock": nil}, want: map[string]any{"ListLocks": map[string]any{}, "GetLock": []any{}}},
 		{name: "ForValuesThatAreNotKnown", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": fails(errDenied), "GetLock": nil}, want: map[string]any{}, unread: []plugin.Unread{{Operation: "ListLocks", Code: "AccessDenied"}}},
 		{name: "DeniedForEachValue", reads: []plan.Call{names, lock}, pages: map[string][]page{"ListLocks Name=leo": twoLocks, "GetLock Lock=a Name=leo": fails(errDenied), "GetLock Lock=b Name=leo": fails(errDenied)}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{"a", "b"}}, "GetLock": []any{}}, unread: []plugin.Unread{{Operation: "GetLock", Code: "AccessDenied"}}},
@@ -261,6 +277,9 @@ func TestReads(t *testing.T) {
 		{name: "OfAValueThatDoesNotFit", reads: []plan.Call{short}, pages: map[string][]page{"GetCage": nil}, want: map[string]any{}},
 		{name: "Denied", reads: []plan.Call{get}, pages: map[string][]page{"GetCage Name=leo": fails(errDenied)}, want: map[string]any{}, unread: denied},
 		{name: "DeniedOnTheSecondPage", reads: []plan.Call{get}, pages: map[string][]page{"GetCage Name=leo": {{out: engine.Object{"Size": "big"}}, {err: errDenied}}}, want: map[string]any{}, unread: denied},
+		{name: "OfASettingThatIsNotThere", reads: []plan.Call{get, names}, pages: map[string][]page{"GetCage Name=leo": fails(errGone), "ListLocks Name=leo": twoLocks}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{"a", "b"}}}},
+		{name: "OfOneThatIsGoneMeanwhile", reads: []plan.Call{names, get}, pages: map[string][]page{"GetCage Name=leo": fails(errGone), "ListLocks Name=leo": twoLocks}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{"a", "b"}}}, unread: []plugin.Unread{{Operation: "GetCage", Code: "NotFound"}}},
+		{name: "OfAPartThatIsGone", reads: []plan.Call{names, lock, get}, pages: map[string][]page{"ListLocks Name=leo": twoLocks, "GetLock Lock=a Name=leo": fails(errGone), "GetLock Lock=b Name=leo": answer(engine.Object{"Code": "2"}), "GetCage Name=leo": answer(engine.Object{"Size": "big"})}, want: map[string]any{"ListLocks": map[string]any{"Locks": []any{"a", "b"}}, "GetLock": []any{map[string]any{"Code": "2"}}, "GetCage": map[string]any{"Size": "big"}}, unread: []plugin.Unread{{Operation: "GetLock", Code: "NotFound"}}},
 		{name: "OfOneThatIsGone", reads: []plan.Call{get}, pages: map[string][]page{"GetCage Name=leo": fails(errGone)}, want: map[string]any{}, unread: []plugin.Unread{{Operation: "GetCage", Code: "NotFound"}}},
 		{name: "OfWhatItDoesNotHave", reads: []plan.Call{get}, pages: map[string][]page{"GetCage Name=leo": fails(errNone)}, want: map[string]any{}},
 	}
@@ -293,6 +312,7 @@ func TestReadsThatEndTheUnit(t *testing.T) {
 
 	get, names := read("GetCage", nil), read("ListLocks", nil)
 	lock := read("GetLock", map[string]plan.Binding{"Lock": {From: plan.FromRead, Operation: "ListLocks", Items: "Locks"}})
+	lockById := read("GetLock", map[string]plan.Binding{"Lock": {From: plan.FromRead, Operation: "ListLocks", Items: "Locks", Path: "Id"}})
 	key := read("GetKey", map[string]plan.Binding{"Key": {From: plan.FromRead, Operation: "GetLock", Items: "Keys"}})
 	oneLock := answer(engine.Object{"Locks": []engine.Value{"a"}})
 	cases := []struct {
@@ -308,6 +328,9 @@ func TestReadsThatEndTheUnit(t *testing.T) {
 		{"AListThatChangesItsKind", []plan.Call{names}, map[string][]page{"ListLocks Name=leo": {{out: engine.Object{"Locks": "a"}}, {out: engine.Object{"Locks": []engine.Value{"b"}}}}}, engine.ErrPlan},
 		{"PagesThatDiffer", []plan.Call{names}, map[string][]page{"ListLocks Name=leo": {{out: engine.Object{"House": engine.Object{"Id": "h"}}}, {out: engine.Object{"House": engine.Object{"Id": "i"}}}}}, engine.ErrPlan},
 		{"APatternThatIsNone", []plan.Call{read("GetCage", map[string]plan.Binding{"Name": {From: plan.FromItem, Path: "Name", Pattern: "("}})}, map[string][]page{"GetCage": nil}, engine.ErrPlan},
+		{"AMemberThatIsNotThere", []plan.Call{names, lockById}, map[string][]page{"ListLocks Name=leo": answer(engine.Object{"Locks": []engine.Value{engine.Object{"Name": "a"}}}), "GetLock": nil}, engine.ErrPlan},
+		{"AMemberOfAText", []plan.Call{names, lockById}, map[string][]page{"ListLocks Name=leo": oneLock, "GetLock": nil}, engine.ErrPlan},
+		{"AnUnknownPartOfTheUnit", []plan.Call{read("GetCage", map[string]plan.Binding{"Size": {From: plan.FromScanUnit, Path: "Size"}})}, map[string][]page{"GetCage": nil}, engine.ErrPlan},
 		{"AnUnknownBinding", []plan.Call{read("GetCage", map[string]plan.Binding{"Size": {From: plan.FromCall}})}, map[string][]page{"GetCage": nil}, engine.ErrPlan},
 	}
 	for _, one := range cases {

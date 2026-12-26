@@ -137,6 +137,10 @@ type List struct {
 	// OnlyWith is a member that an item must have to be one of the type, or empty.
 	OnlyWith string `json:"OnlyWith,omitempty"`
 
+	// EmptyWhen is the code of the error with which AWS says that there is nothing to list, or
+	// empty.
+	EmptyWhen string `json:"EmptyWhen,omitempty"`
+
 	// ParentWhere tells an item that is the parent itself, by the value of its members. Such
 	// an item is left out. It is empty where no item is one.
 	ParentWhere map[string]string `json:"ParentWhere,omitempty"`

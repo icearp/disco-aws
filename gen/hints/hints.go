@@ -90,6 +90,10 @@ const (
 	// OnlyItemsWith gives a member that an item must have to be one of the type.
 	OnlyItemsWith Kind = "only_items_with"
 
+	// EmptyWhen gives the code of the error with which AWS answers the list call where there
+	// is nothing to list.
+	EmptyWhen Kind = "empty_when"
+
 	// CallRegion gives the one Region whose endpoint answers for a type.
 	CallRegion Kind = "call_region"
 )
@@ -180,7 +184,7 @@ func (h Hint) check() error {
 // value returns a place for a value of the kind, or nil for a kind that there is not.
 func (k Kind) value() any {
 	switch k {
-	case FieldFor, BelongsTo, SameResourceAs, IamResource, ResourceIdField, ParentField, UniqueIdField, OnlyItemsWith, CallRegion:
+	case FieldFor, BelongsTo, SameResourceAs, IamResource, ResourceIdField, ParentField, UniqueIdField, OnlyItemsWith, EmptyWhen, CallRegion:
 		return new(string)
 	case ItemsPath, ChildKey, MoreParents, Volatile, NotSaved:
 		return new([]string)

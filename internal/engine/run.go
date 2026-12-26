@@ -59,8 +59,8 @@ type Env struct {
 
 // Run lists the resources of a plan's type in one scan unit, and yields a record for each. It
 // makes one call at a time. It yields a [plugin.Complete] last, and only when every list call
-// returned its last page, or said that its parent is gone or has nothing of the kind, and the
-// parents are all there are. An error is the last thing it yields.
+// returned its last page, or said that there is nothing to list, or that its parent is gone or
+// has nothing of the kind, and the parents are all there are. An error is the last thing it yields.
 func Run(ctx context.Context, p *plan.Plan, env Env) iter.Seq2[plugin.Record, error] {
 	return func(yield func(plugin.Record, error) bool) {
 		r := &runner{plan: p, env: env}
@@ -168,6 +168,9 @@ func (r *runner) keep(one Listed) {
 // of the kind, has no items. One whose items the identity may not list is an error for later.
 func (r *runner) itemsOf(at place, page Object, err error) ([]Object, error) {
 	if err != nil {
+		if r.saysNone(err) {
+			return nil, nil
+		}
 		var outcome Outcome
 		outcome, err = r.env.Classify(r.plan.List.Operation, err)
 		err = fmt.Errorf("list with %s: %w", r.plan.List.Operation, err)
@@ -177,6 +180,10 @@ func (r *runner) itemsOf(at place, page Object, err error) ([]Object, error) {
 		case outcome == Denied:
 			r.hold(err)
 		}
+		return nil, nil
+	}
+	if len(r.plan.List.Items) == 0 && holdsNothing(page) {
+		// S3 answers so for a Multi-Region Access Point without a policy.
 		return nil, nil
 	}
 	found := []Object{page}
@@ -194,6 +201,19 @@ func (r *runner) itemsOf(at place, page Object, err error) ([]Object, error) {
 		found = slices.DeleteFunc(found, func(item Object) bool { return item[with] == nil })
 	}
 	return found, nil
+}
+
+// coded is an error that carries the code of AWS, as those of the SDK do.
+type coded interface {
+	error
+	ErrorCode() string
+}
+
+// saysNone reports whether an error of the list call is the one with which AWS says that there
+// is nothing to list.
+func (r *runner) saysNone(err error) bool {
+	answered, is := errors.AsType[coded](err)
+	return is && r.plan.List.EmptyWhen != "" && answered.ErrorCode() == r.plan.List.EmptyWhen
 }
 
 // pages yields the pages of one call's answer. An error of the stub is yielded as it is, and is

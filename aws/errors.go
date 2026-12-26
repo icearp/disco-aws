@@ -44,9 +44,9 @@ func (e signInError) Unwrap() error { return e.cause }
 
 // classify returns what an error of a scan's call means, and the error of the contract that it
 // is. What AWS does not find is taken as gone, though it can also be a setting that the
-// resource does not have. For a read it is noted on the record, so nothing is hidden. For a
-// list call under a parent, both mean that the parent has no children. An error that classify
-// does not know ends the scan unit.
+// resource does not have: the engine tells the two apart by whether a later read of the resource
+// is answered. For a list call under a parent, both mean that the parent has no children. An
+// error that classify does not know ends the scan unit.
 func classify(_ string, err error) (engine.Outcome, error) {
 	known, code := inSession(err), codeOf(err)
 	_, atSignIn := errors.AsType[signInError](err)
@@ -59,10 +59,13 @@ func classify(_ string, err error) (engine.Outcome, error) {
 		return engine.Fatal, known
 	case strings.Contains(code, "NoSuch"), strings.Contains(code, "NotFound"):
 		return engine.Gone, known
-	case strings.HasPrefix(code, "UnsupportedOperation"):
+	case strings.HasPrefix(code, "UnsupportedOperation"), statusOf(err) == http.StatusMethodNotAllowed && code != "MethodNotAllowed":
 		// The code can be about an input or about the resource. A read sends only what its plan
 		// takes for this resource, so either way the call is not for a resource of this kind. A
-		// KMS key in a custom key store, for one, has no rotation status.
+		// KMS key in a custom key store, for one, has no rotation status. HTTP has the status 405
+		// for the same: S3 gives it for an operation that has a second version. It gives it also
+		// to an identity of another account, for any operation, with the code MethodNotAllowed.
+		// That says nothing about the resource.
 		return engine.NotConfigured, known
 	default:
 		return engine.Fatal, known
@@ -130,7 +133,14 @@ func codeOf(err error) string {
 
 // unavailable reports whether AWS could not be reached, or had a fault of its own.
 func unavailable(err error) bool {
-	var notSent *smithyhttp.RequestSendError
-	var answered *awshttp.ResponseError
-	return errors.As(err, &notSent) || errors.As(err, &answered) && answered.HTTPStatusCode() >= http.StatusInternalServerError
+	_, notSent := errors.AsType[*smithyhttp.RequestSendError](err)
+	return notSent || statusOf(err) >= http.StatusInternalServerError
+}
+
+// statusOf returns the HTTP status that AWS answered an error with, or zero without an answer.
+func statusOf(err error) int {
+	if answered, is := errors.AsType[*awshttp.ResponseError](err); is {
+		return answered.HTTPStatusCode()
+	}
+	return 0
 }
