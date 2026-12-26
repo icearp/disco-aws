@@ -1,11 +1,13 @@
 package aws_test
 
 import (
+	"bufio"
 	"context"
 	json "encoding/json/v2"
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -13,11 +15,14 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
+	"testing/synctest"
 	"time"
 
 	sdk "github.com/aws/aws-sdk-go-v2/aws"
 	awshttp "github.com/aws/aws-sdk-go-v2/aws/transport/http"
+	"github.com/aws/aws-sdk-go-v2/service/iam"
 	"github.com/aws/smithy-go"
 	smithyhttp "github.com/aws/smithy-go/transport/http"
 	"github.com/icearp/disco/plugin"
@@ -694,30 +699,75 @@ func TestTimeOuts(t *testing.T) {
 	if _, err := aws.Classify("GetCage", &smithyhttp.RequestSendError{Err: context.DeadlineExceeded}); plugin.ErrorCode(err) != "Unavailable" {
 		t.Errorf("a call to a silent network is the error %v, want the code Unavailable", err)
 	}
-	stopped := &smithy.DeserializationError{Err: &awshttp.ResponseTimeoutError{TimeoutDur: time.Minute}}
-	if _, err := aws.Classify("GetCage", stopped); plugin.ErrorCode(err) != "Unavailable" {
-		t.Errorf("an answer that stops in its middle is the error %v, want the code Unavailable", err)
+	for _, cut := range []error{io.ErrUnexpectedEOF, &net.OpError{Op: "read", Err: syscall.ECONNRESET}} {
+		if _, err := aws.Classify("GetCage", &smithy.DeserializationError{Err: cut}); plugin.ErrorCode(err) != "Unavailable" {
+			t.Errorf("an answer that is cut off is the error %v, want the code Unavailable", err)
+		}
 	}
 }
 
-// TestEveryCallHasALimit covers "Time-outs" under "Operations" in the design: the plugin gives up
-// a call that is never answered. Its limit: it reads the setting and waits for nothing, because
-// the limit is a minute and a connection has no fake clock.
-func TestEveryCallHasALimit(t *testing.T) {
+// TestAnAnswerThatDoesNotCome covers "Time-outs" under "Operations" in the design: a call whose
+// answer does not come, or not all of it, ends, and is Unavailable. The clock is fake. The
+// connections are pipes, and the rest is the client that the plugin signs in with.
+func TestAnAnswerThatDoesNotCome(t *testing.T) {
 	home := t.TempDir()
 	write(t, home+"/config", "[profile me]\nregion = us-east-1\n")
+	write(t, home+"/credentials", "[me]\naws_access_key_id = made-up\naws_secret_access_key = made-up\n")
 	t.Setenv("AWS_CONFIG_FILE", home+"/config")
 	t.Setenv("AWS_SHARED_CREDENTIALS_FILE", home+"/credentials")
-
 	loaded, err := aws.LoadConfig(t.Context(), "me")
 	if err != nil {
 		t.Fatalf("read the configuration: %v", err)
 	}
 	client, is := loaded.HTTPClient.(*awshttp.BuildableClient)
 	if !is {
-		t.Fatalf("the client is a %T, want the SDK's own, which each service completes", loaded.HTTPClient)
+		t.Fatalf("the client is a %T, want the SDK's own", loaded.HTTPClient)
 	}
-	if limit, isSet := client.GetReadTimeout(); !isSet || limit != time.Minute {
-		t.Errorf("a silent call has the limit %s (set: %t), want one minute", limit, isSet)
+	loaded.BaseEndpoint = sdk.String("http://zoo.example.com")
+
+	const half = "HTTP/1.1 200 OK\r\nContent-Type: text/xml\r\nContent-Length: 1000\r\n\r\n<ListUsersResponse>"
+	for name, answer := range map[string]string{"nothing": "", "half an answer": half} {
+		synctest.Test(t, func(t *testing.T) {
+			mine := loaded.Copy()
+			mine.HTTPClient = client.WithTransportOptions(func(transport *http.Transport) {
+				transport.DialContext = func(context.Context, string, string) (net.Conn, error) {
+					near, far := net.Pipe()
+					go answerAndWait(t, far, answer)
+					return near, nil
+				}
+			})
+			began := time.Now()
+			_, err := iam.NewFromConfig(mine).ListUsers(t.Context(), nil)
+			if _, sorted := aws.Classify("ListUsers", err); plugin.ErrorCode(sorted) != "Unavailable" {
+				t.Errorf("with %s the call gave the error %v, want the code Unavailable", name, sorted)
+			}
+			// Three tries of a minute, and the waits between them.
+			if took := time.Since(began); took < 3*time.Minute || took > 4*time.Minute {
+				t.Errorf("with %s the call took %s, want 3 to 4 minutes", name, took)
+			}
+		})
+	}
+}
+
+// answerAndWait reads one request, writes the answer, and waits until the other side closes.
+func answerAndWait(t *testing.T, connection net.Conn, answer string) {
+	t.Helper()
+
+	request, err := http.ReadRequest(bufio.NewReader(connection))
+	if err != nil {
+		t.Errorf("read the request: %v", err)
+		return
+	}
+	// Go's client closes a connection that answers before it has the whole request.
+	for _, step := range []func() error{
+		func() error { _, err := io.Copy(io.Discard, request.Body); return err },
+		func() error { _, err := io.WriteString(connection, answer); return err },
+		func() error { _, err := io.Copy(io.Discard, connection); return err },
+		connection.Close,
+	} {
+		if err := step(); err != nil {
+			t.Errorf("answer the request: %v", err)
+			return
+		}
 	}
 }

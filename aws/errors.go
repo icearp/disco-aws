@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"strings"
 
@@ -145,7 +147,11 @@ func codeOf(err error) string {
 func unavailable(err error) bool {
 	_, notSent := errors.AsType[*smithyhttp.RequestSendError](err)
 	_, silent := errors.AsType[*awshttp.ResponseTimeoutError](err)
-	return notSent || silent || statusOf(err) >= http.StatusInternalServerError
+	// A connection that breaks in the middle of an answer gives one of these two, by whether it was
+	// closed or reset. The SDK passes both on as they are.
+	isCut := errors.Is(err, io.ErrUnexpectedEOF)
+	_, isReset := errors.AsType[*net.OpError](err)
+	return notSent || silent || isCut || isReset || statusOf(err) >= http.StatusInternalServerError
 }
 
 // statusOf returns the HTTP status that AWS answered an error with, or zero without an answer.
