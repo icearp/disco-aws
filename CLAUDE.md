@@ -124,7 +124,14 @@ is changed in both.
   1. `make check` passes. The `Makefile` says what it runs, and pins each tool. The complexity limit is 15 per
      function, and nothing outside test files and generated files is exempt: never
      silence `gocyclo`, `gocognit` or `funlen` with `nolint`. After a change below `gen/`,
-     `make generated` passes too.
+     `make generated` passes too. After a change to what the built plugin does (a
+     hint, an input, a dependency, or Go code that is not a test), `make sandbox` passes too.
+     It changes a real AWS account: run it only with the profiles that the project owner named
+     for it, and ask when you do not know them or when the session has expired. Give it 15
+     minutes and do not interrupt it: a test that is stopped deletes nothing, and what is named
+     `disco-live-*`, and the scanning role, are then deleted by hand. It makes resources of a
+     few types only (`live/changes_test.go`), so for a change to how another type is read, say
+     in the pull request how many resources of that type were scanned, with no name and no ARN.
   2. An adversarial review, described below, has run on the diff. If the review leads
      to a change, run step 1 again before you commit.
 

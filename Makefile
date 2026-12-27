@@ -66,8 +66,9 @@ generated:
 	go test -count=1 -tags=inputs ./gen
 
 # Runs disco and this plugin against a real AWS account: it makes resources, scans, changes them
-# and scans again. It takes about two minutes and deletes what it made. Everything it makes is
-# named disco-live-*, but for the scanning role. It needs the AWS CLI and:
+# and scans again. It scans every service, and makes resources in IAM, EC2, S3 and Lambda only. It
+# takes a few minutes and deletes what it made. Everything it makes is named disco-live-*, but
+# for the scanning role. It needs the AWS CLI and:
 #   DISCO                    the disco program to run
 #   DISCO_LIVE_PROFILE       the profile of an account for tests, with the right to make all that
 #   DISCO_LIVE_SCAN_PROFILE  a profile that assumes DISCO_LIVE_SCAN_ROLE in that account
