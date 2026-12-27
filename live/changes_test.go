@@ -28,7 +28,8 @@ const (
 // TestALiveAccount covers the check of build step 3 in the design: a scripted run of creates,
 // edits, deletes, a replacement, a tag change and a list reorder logs exactly the changes
 // expected, a second scan of the unchanged account logs none, and the one resource that the
-// scanning role cannot read is unread and does not stop its unit.
+// scanning role cannot read is unread and does not stop its unit. The usage of a quota that
+// moved is no change here.
 func TestALiveAccount(t *testing.T) {
 	t.Parallel()
 
@@ -50,7 +51,6 @@ func TestALiveAccount(t *testing.T) {
 	a.makeTheBucket()
 	layers := a.makeTheFunction()
 	a.scan("1")
-	a.wantUnread()
 	a.scan("2")
 	if changes := a.changes("1"); len(changes) != 0 {
 		t.Errorf("the second scan of the unchanged account logged\n%s", strings.Join(changes, "\n"))
@@ -233,27 +233,29 @@ func (a *account) makeTheFunction() []string {
 	return layers
 }
 
-// wantUnread checks the one resource that the scanning role may list and not read.
-func (a *account) wantUnread() {
+// wantUnread checks that the one resource that the scanning role may list and not read has its
+// one unread call, and that no other resource of any service has one. It prints no name that the
+// test did not give.
+func (a *account) wantUnread(number string) {
 	a.t.Helper()
 
-	var users []struct {
-		ResourceName string
-		Unread       []struct{ Operation, Code string }
+	type unread struct{ ResourceType, ResourceName, Operation, Code string }
+	var resources []struct {
+		ResourceType, ResourceName string
+		Unread                     []struct{ Operation, Code string }
 	}
-	a.rows(&users, "resource", "list")
-	denied := 0
-	for _, user := range users {
-		isDenied := len(user.Unread) == 1 && user.Unread[0].Operation == "GetUser" && user.Unread[0].Code == "AccessDenied"
-		if isDenied {
-			denied++
+	a.rows(&resources, "resource", "list")
+	var got []unread
+	for _, one := range resources {
+		if !strings.HasPrefix(one.ResourceName, "disco-live-") {
+			one.ResourceName = "not of this test"
 		}
-		if isDenied != (user.ResourceName == "disco-live-unread") {
-			a.t.Errorf("%s has the unread calls %+v", strings.Replace(user.ResourceName, a.bucket, "disco-live-bucket", 1), user.Unread)
+		for _, call := range one.Unread {
+			got = append(got, unread{one.ResourceType, one.ResourceName, call.Operation, call.Code})
 		}
 	}
-	if denied != 1 {
-		a.t.Errorf("%d resources have one unread call, want disco-live-unread alone", denied)
+	if want := []unread{{"AWS::IAM::User", "disco-live-unread", "GetUser", "AccessDenied"}}; !slices.Equal(got, want) {
+		a.t.Errorf("the unread calls of scan %s are %+v, want %+v", number, got, want)
 	}
 }
 

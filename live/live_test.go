@@ -17,6 +17,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/icearp/disco-aws/aws"
 )
 
 const (
@@ -128,38 +130,51 @@ func (a *account) rows(into any, arguments ...string) {
 	}
 }
 
-// scan scans the account under the printed policy. Each unit has to be complete.
+// scan scans every service of the plugin under the printed policy. Each collector has to have a
+// unit, each unit has to be complete, and no read may be refused but the one that is planned.
 func (a *account) scan(number string) {
 	a.t.Helper()
 
 	<-time.After(settles)
-	scan := []string{"scan", "start", "aws", "--profile", os.Getenv("DISCO_LIVE_SCAN_PROFILE"), "--region", region, "--quiet"}
-	for _, service := range []string{"AWS Identity and Access Management", "Amazon Elastic Compute Cloud", "Amazon Simple Storage Service", "AWS Lambda"} {
-		scan = append(scan, "--service", service)
-	}
-	a.disco(scan...)
+	a.disco("scan", "start", "aws", "--profile", os.Getenv("DISCO_LIVE_SCAN_PROFILE"), "--region", region, "--quiet")
 	var units []struct{ CollectorId, Outcome, Error string }
 	a.rows(&units, "scan", "units", number)
-	if len(units) == 0 {
-		a.t.Errorf("scan %s has no unit", number)
-	}
+	ran := map[string]bool{}
 	for _, unit := range units {
+		ran[unit.CollectorId] = true
 		if unit.Outcome != "Complete" {
 			a.t.Errorf("the unit %s of scan %s ended %s: %s", unit.CollectorId, number, unit.Outcome, unit.Error)
 		}
 	}
+	for _, collector := range aws.New().Descriptor().Collectors {
+		if !ran[collector.CollectorId] {
+			a.t.Errorf("scan %s has no unit of %s", number, collector.CollectorId)
+		}
+	}
+	a.wantUnread(number)
 }
 
-// changes returns what the scans after one logged: for each change its type, the resource's type
-// and name, and the paths of the diff, each once.
+// logEntry is one change that disco logged.
+type logEntry struct {
+	ChangeType, ResourceType, ResourceName, QuotaId string
+	Diff                                            []struct{ Path string }
+}
+
+// isUsage reports whether a change says only that the usage of a quota moved. AWS counts the
+// usage at times of its own, so it can move with nothing changed between two scans. Seen on
+// December 26, 2026: of two scans two minutes apart, the second logged it for 5 quotas.
+func (e logEntry) isUsage() bool {
+	return e.QuotaId != "" && len(e.Diff) == 1 && e.Diff[0].Path == "QuotaUsage"
+}
+
+// changes returns what the scans after one logged, but for the usage of quotas: for each change
+// its type, the resource's type and name, and the paths of the diff, each once.
 func (a *account) changes(since string) []string {
 	a.t.Helper()
 
-	var rows []struct {
-		ChangeType, ResourceType, ResourceName string
-		Diff                                   []struct{ Path string }
-	}
+	var rows []logEntry
 	a.rows(&rows, "change", "list", "--since", since)
+	rows = slices.DeleteFunc(rows, logEntry.isUsage)
 	var changes []string
 	for _, row := range rows {
 		change := []string{row.ChangeType, row.ResourceType, strings.Replace(row.ResourceName, a.bucket, "disco-live-bucket", 1)}
