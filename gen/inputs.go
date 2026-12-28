@@ -58,7 +58,7 @@ func addInput(in *planner.Inputs, input lock.Input, text []byte) error {
 		in.References = append(in.References, reference)
 		return err //nolint:wrapcheck // the caller adds the name of the input
 	case name == "CloudformationSchema.zip":
-		return addSchemas(in, text)
+		return addSchemas(in, input, text)
 	case name == "endpoints.json":
 		endpoints, err := published.ReadEndpoints(text)
 		in.Global, in.Regions = endpoints.Global, endpoints.Regions
@@ -72,8 +72,9 @@ func addInput(in *planner.Inputs, input lock.Input, text []byte) error {
 	}
 }
 
-// addSchemas reads the schemas of the planned services from the archive of all of them.
-func addSchemas(in *planner.Inputs, text []byte) error {
+// addSchemas reads the schemas of the planned services from the archive of all of them, and the
+// names of all types. AWS gives the archive no version, so the day it was fetched names it.
+func addSchemas(in *planner.Inputs, input lock.Input, text []byte) error {
 	archive, err := zip.NewReader(bytes.NewReader(text), int64(len(text)))
 	if err != nil {
 		return fmt.Errorf("open the archive: %w", err)
@@ -82,7 +83,8 @@ func addSchemas(in *planner.Inputs, text []byte) error {
 	for _, service := range in.Services {
 		namespaces = append(namespaces, service.Namespace)
 	}
-	in.Schemas, err = published.ReadSchemas(archive, namespaces)
+	in.TypeList = "the CloudFormation resource types of us-east-1 on " + input.Fetched
+	in.Schemas, in.Types, err = published.ReadSchemas(archive, namespaces)
 	return err //nolint:wrapcheck // the caller adds the name of the input
 }
 

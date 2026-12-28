@@ -59,6 +59,11 @@ type Inputs struct {
 	Hints  []hints.Hint
 	Denied []hints.Denied
 
+	// TypeList names CloudFormation's list of resource types, and Types are all types of it, of
+	// every service.
+	TypeList string
+	Types    []string
+
 	// Accounts are the known AWS accounts by their ID. No plan depends on them.
 	Accounts map[string]plan.Account
 }

@@ -24,12 +24,12 @@ type statement struct {
 	Resource string   `json:"Resource"`
 }
 
-// actionsOf returns every action that a scan of a catalog needs, in the order of the names. A
-// session needs two of its own, to find the account's name and its Regions. AWS lets every
-// identity ask who it is.
-func actionsOf(catalog []plugin.Collector) []string {
+// actionsOf returns every action that a scan of some parts of a catalog needs, in the order of
+// the names. A session needs two of its own, to find the account's name and its Regions. AWS lets
+// every identity ask who it is.
+func actionsOf(catalogs ...[]plugin.Collector) []string {
 	actions := []string{"account:GetAccountInformation", "account:ListRegions"}
-	for _, collector := range catalog {
+	for _, collector := range slices.Concat(catalogs...) {
 		actions = append(actions, collector.Permissions...)
 	}
 	slices.Sort(actions)

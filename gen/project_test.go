@@ -15,6 +15,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/icearp/disco/plugin"
+
 	"github.com/icearp/disco-aws/gen/hints"
 	"github.com/icearp/disco-aws/gen/lock"
 	"github.com/icearp/disco-aws/gen/planner"
@@ -113,6 +115,11 @@ func TestRun(t *testing.T) {
 	p.read(t, "internal/services/zoopackage/plans.json", &plans)
 	if len(plans) != 1 || plans[0].Type != "AWS::Zoo::Cage" || plans[0].List.Service != "zoopackage" || plans[0].ResourceId.Path != "Arn" {
 		t.Errorf("run wrote the plans %+v, want one of the cage", plans)
+	}
+	var coverage plugin.Coverage
+	p.read(t, "internal/services/coverage.json", &coverage)
+	if !slices.Equal(coverage.Types, []string{"AWS::Zoo::Cage"}) || !strings.HasSuffix(coverage.List, "2026-12-03") {
+		t.Errorf("run wrote the coverage %+v, want the cage in a list of 2026-12-03", coverage)
 	}
 	var report planner.Report
 	p.read(t, reportPath, &report)

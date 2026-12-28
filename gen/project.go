@@ -36,8 +36,9 @@ const (
 	hintsPath  = "gen/hints"
 	reportPath = "gen/report.json"
 
-	// accountsPath is next to services.go, which embeds it.
+	// These two are next to services.go, which embeds them.
 	accountsPath = "internal/services/accounts.json"
+	coveragePath = "internal/services/coverage.json"
 
 	plansFolder = "internal/services"
 	plansName   = "plans.json"
@@ -94,11 +95,15 @@ func (p project) generate(ctx context.Context) ([]file, error) {
 	if err != nil {
 		return nil, fmt.Errorf("plan the resource types: %w", err)
 	}
+	coverage, err := planner.Cover(in, plans, report)
+	if err != nil {
+		return nil, fmt.Errorf("compare the plans with AWS's list of resource types: %w", err)
+	}
 	byService := map[string][]plan.Plan{}
 	for _, one := range plans {
 		byService[one.List.Service] = append(byService[one.List.Service], one)
 	}
-	values := map[string]any{reportPath: report, accountsPath: in.Accounts}
+	values := map[string]any{reportPath: report, accountsPath: in.Accounts, coveragePath: coverage}
 	for service, some := range byService {
 		values[path.Join(plansFolder, service, plansName)] = some
 	}
