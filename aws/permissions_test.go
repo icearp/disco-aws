@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"net/url"
 	"slices"
 	"strings"
 	"testing"
@@ -104,11 +105,27 @@ func TestCheckPermissions(t *testing.T) {
 	if !strings.Contains(got.Unknown[conditional], "aws:SourceIp") || len(got.Limits) == 0 {
 		t.Errorf("the reason is %q and the limits %q, want the condition's key and some limits", got.Unknown[conditional], got.Limits)
 	}
-	for _, action := range actions {
-		if sent := c.sent[1]; !strings.Contains(sent, strings.ReplaceAll(action, ":", "%3A")) {
-			t.Errorf("the simulator was not asked about %s", action)
+	if asked := askedAbout(t, c.sent[1]); !slices.Equal(asked, slices.Sorted(slices.Values(actions))) {
+		t.Errorf("the simulator was asked about %q, want %q", asked, actions)
+	}
+}
+
+// askedAbout returns the actions that the body of a request to the simulator names, in order.
+func askedAbout(t *testing.T, body string) []string {
+	t.Helper()
+
+	values, err := url.ParseQuery(body)
+	if err != nil {
+		t.Fatalf("read the request %q: %v", body, err)
+	}
+	var actions []string
+	for name, value := range values {
+		if strings.HasPrefix(name, "ActionNames.member.") {
+			actions = append(actions, value...)
 		}
 	}
+	slices.Sort(actions)
+	return actions
 }
 
 // TestCheckPermissionsOfARole covers a role with a path: the sign-in names the role without it,

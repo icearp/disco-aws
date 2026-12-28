@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log/slog"
 	"strings"
 
 	sdk "github.com/aws/aws-sdk-go-v2/aws"
@@ -20,12 +21,15 @@ const simulateAction = "iam:SimulatePrincipalPolicy"
 
 // limits says what an answer of AWS's policy simulator leaves out, by its documentation as read
 // on December 27, 2026: "The policy simulator results can differ from your live Amazon Web
-// Services environment", and resource control policies "are not supported".
+// Services environment", and resource control policies "are not supported". Of the values that a
+// condition needs and the simulator was not given, it names those of "identity-based and
+// resource-based policies" alone.
 func limits() []string {
 	return []string{
 		"AWS's policy simulator answered, and its answer can differ from what a real call gets.",
 		"It leaves out resource control policies, the policies on single resources, such as those of S3 buckets and KMS keys, and the policy that a session was started with.",
 		"It was asked about all resources at once, so a policy that names single resources can make it wrong.",
+		"It does not say where a service control policy of the organization has a condition, such as one on the Region. Such a policy can deny a permission that is not reported here.",
 	}
 }
 
@@ -45,7 +49,8 @@ func (s *session) CheckPermissions(ctx context.Context, _ plugin.SubAccount) (pl
 	for pages.HasMorePages() {
 		page, err := pages.NextPage(ctx)
 		if err = inSession(err); errors.Is(err, plugin.ErrAccessDenied) {
-			return unknown(actions, "the identity may not ask AWS; allow it "+simulateAction), nil
+			slog.WarnContext(ctx, "The permissions are not checked, because AWS refuses the identity the action "+simulateAction, "error", err)
+			return unknown(actions, "AWS refuses the identity the action "+simulateAction+", which asks it"), nil
 		}
 		if err != nil {
 			return plugin.PermissionCheck{}, fmt.Errorf("ask AWS's policy simulator: %w", err)
@@ -111,7 +116,8 @@ func (s *session) simulated(ctx context.Context, client *iam.Client) (source, wh
 	}
 	role, err := client.GetRole(ctx, &iam.GetRoleInput{RoleName: &name})
 	if err = inSession(err); errors.Is(err, plugin.ErrAccessDenied) {
-		return "", "the identity may not look up its own role; allow it iam:GetRole", nil
+		slog.WarnContext(ctx, "The permissions are not checked, because AWS refuses the identity the action iam:GetRole on its own role", "error", err)
+		return "", "AWS refuses the identity the action iam:GetRole, which looks up its own role", nil
 	}
 	if err != nil {
 		return "", "", fmt.Errorf("look up the role of the identity: %w", err)
