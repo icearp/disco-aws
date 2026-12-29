@@ -55,7 +55,8 @@ size:
 # Makes what a release has but for its signature, in dist/. The program in release/ says what that
 # is. VERSION is the version without a v, as in `make release VERSION=1.2.3`. It reaches the program
 # through the environment, as it was written, so that no shell and no make runs a part of it.
-# The Go is the one of the `toolchain` line, and no setting of Go counts for the program.
+# The Go is the one of the `toolchain` line. The settings of Go that could change the program or
+# keep it from running are cleared.
 .PHONY: release
 unexport VERSION
 release: export RELEASE_VERSION = $(value VERSION)
@@ -66,6 +67,8 @@ release: export GOFLAGS :=
 release: export GOEXPERIMENT :=
 release: export GOOS :=
 release: export GOARCH :=
+release: export GOAMD64 :=
+release: export GOFIPS140 :=
 release:
 	go run ./release
 

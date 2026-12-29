@@ -24,16 +24,11 @@ func TestFill(t *testing.T) {
 	t.Setenv("GOFIPS140", "latest")
 	t.Setenv("GOEXPERIMENT", "norandomizedheapbase64")
 	t.Setenv("GOFLAGS", "-tags=other")
-	temporary := t.TempDir()
-	t.Setenv("TMPDIR", temporary)
 	t.Chdir("..")
 
 	folder := t.TempDir()
 	if err := fill(t.Context(), folder, "1.2.3"); err != nil {
 		t.Fatalf("fill gave the error %v", err)
-	}
-	if left, err := os.ReadDir(temporary); err != nil || len(left) != 0 {
-		t.Errorf("fill left the temporary files %v, and the error %v", left, err)
 	}
 	built, err := buildinfo.ReadFile(filepath.Join(folder, "disco-aws"))
 	if err != nil {
@@ -108,7 +103,7 @@ func repository(t *testing.T, files map[string]string) string {
 
 	folder := t.TempDir()
 	for name, content := range files {
-		write(t, folder, name, content)
+		write(t, filepath.Dir(filepath.Join(folder, name)), filepath.Base(name), content)
 	}
 	for _, args := range [][]string{
 		{"init", "--quiet"},
@@ -160,6 +155,8 @@ func TestCloneHasTheCommitAlone(t *testing.T) {
 	settings := t.TempDir()
 	write(t, settings, "config", "[core]\n\tautocrlf = true\n")
 	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(settings, "config"))
+	write(t, filepath.Join(settings, "git"), "attributes", "* text eol=crlf\n")
+	t.Setenv("XDG_CONFIG_HOME", settings)
 	t.Setenv("GIT_DIR", filepath.Join(repository(t, map[string]string{"another": ""}), ".git"))
 
 	if err := checkClean(t.Context(), checkout); err != nil {
@@ -218,6 +215,62 @@ func TestAChangedModule(t *testing.T) {
 	write(t, folder, "added.go", "package plugin\n")
 	if err = build(t.Context(), source, t.TempDir(), of); err == nil || !strings.Contains(err.Error(), "go mod") {
 		t.Errorf("build gave the error %v, want that of go mod verify", err)
+	}
+}
+
+// The clone's copy of the program makes the release. Here that is a program that says which files
+// it was built from, and that fails where the commit tells it to.
+func TestRunUsesTheClone(t *testing.T) {
+	const program = `package main
+
+import (
+	"os"
+	"path/filepath"
+	"strings"
+)
+
+func main() {
+	if _, err := os.Stat("fail"); err == nil {
+		os.Exit(1)
+	}
+	files, _ := filepath.Glob("release/*")
+	made := os.Args[1] + " " + os.Getenv("RELEASE_VERSION") + " " + strings.Join(files, " ")
+	if err := os.WriteFile(filepath.Join(os.Args[2], "SHA256SUMS"), []byte(made), 0o600); err != nil {
+		panic(err)
+	}
+}
+`
+	files := map[string]string{
+		".gitignore": "/dist*\nignored.go\n", "go.mod": "module other\n\ngo 1.27.0\n\ntoolchain " + runtime.Version() + "\n",
+		"release/main.go": program,
+	}
+	checkout := func() string {
+		folder := repository(t, files)
+		write(t, filepath.Join(folder, "release"), "ignored.go", "package main\n\nfunc init() { panic(\"ignored\") }\n")
+		return folder
+	}
+	temporary := t.TempDir()
+	good := checkout()
+	files["fail"] = ""
+	bad := checkout()
+	t.Setenv("TMPDIR", temporary)
+	t.Setenv("RELEASE_VERSION", "1.2.3")
+
+	t.Chdir(good)
+	var printed bytes.Buffer
+	if err := run(t.Context(), "1.2.3", &printed); err != nil || printed.String() != "fill 1.2.3 release/main.go" {
+		t.Errorf("run printed %q and gave the error %v", printed.String(), err)
+	}
+	t.Chdir(bad)
+	printed.Reset()
+	if err := run(t.Context(), "1.2.3", &printed); err == nil || printed.Len() > 0 {
+		t.Errorf("where the program fails, run printed %q and gave the error %v", printed.String(), err)
+	}
+	if made, err := filepath.Glob("dist*"); err != nil || len(made) != 0 {
+		t.Errorf("a failed release left %q, and the error %v", made, err)
+	}
+	if left, err := os.ReadDir(temporary); err != nil || len(left) != 0 {
+		t.Errorf("run left the temporary files %v, and the error %v", left, err)
 	}
 }
 

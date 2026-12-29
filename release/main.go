@@ -2,8 +2,8 @@
 // dist: the executable, the archive with the licences of what is linked into it, the manifest that
 // disco checks, and their SHA-256 values. It signs and publishes nothing.
 //
-// It builds a fresh clone of the commit that is checked out, with one Go and with fixed settings,
-// so that a release can be compared with a build on another machine.
+// It clones the commit that is checked out, and the clone's own copy of this program does the rest,
+// with one Go and with fixed settings. So a release can be compared with a build on another machine.
 package main
 
 import (
@@ -14,6 +14,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"runtime"
 
 	"github.com/icearp/disco-aws/aws"
 )
@@ -21,11 +22,22 @@ import (
 // finished is the folder that a release gets.
 const finished = "dist"
 
+// fillCommand is the argument with which the program in the clone is called. The folder to fill
+// follows it.
+const fillCommand = "fill"
+
 // errThere is the error for a folder that has another build.
 var errThere = errors.New("the folder " + finished + " is there from another build; delete it, and run this again")
 
 func main() {
-	if err := run(context.Background(), os.Getenv("RELEASE_VERSION"), os.Stdout); err != nil {
+	ctx, version := context.Background(), os.Getenv("RELEASE_VERSION")
+	var err error
+	if len(os.Args) == 3 && os.Args[1] == fillCommand {
+		err = fill(ctx, os.Args[2], version)
+	} else {
+		err = run(ctx, version, os.Stdout)
+	}
+	if err != nil {
 		fmt.Fprintln(os.Stderr, "error:", err)
 		os.Exit(1)
 	}
@@ -48,7 +60,7 @@ func run(ctx context.Context, version string, out io.Writer) error {
 	if err := checkGo(ctx, "."); err != nil {
 		return err
 	}
-	if err := finish(func(unfinished string) error { return fill(ctx, unfinished, version) }); err != nil {
+	if err := finish(func(unfinished string) error { return fillFromClone(ctx, unfinished) }); err != nil {
 		return err
 	}
 	sums, err := os.ReadFile(filepath.Join(finished, "SHA256SUMS"))
@@ -76,8 +88,13 @@ func finish(fill func(unfinished string) error) error {
 	return nil
 }
 
-// fill builds the plugin for Linux on x64 into a folder, and packs it there.
-func fill(ctx context.Context, folder, version string) (err error) {
+// fillFromClone clones the commit, and has the clone's copy of this program fill a folder. A file
+// that Git ignores or was told to overlook is not in a clone, and Go would compile it.
+func fillFromClone(ctx context.Context, folder string) (err error) {
+	folder, err = filepath.Abs(folder)
+	if err != nil {
+		return fmt.Errorf("find the folder of the release: %w", err)
+	}
 	source, err := os.MkdirTemp("", "disco-aws-release-")
 	if err != nil {
 		return fmt.Errorf("make a folder for the clone: %w", err)
@@ -86,16 +103,23 @@ func fill(ctx context.Context, folder, version string) (err error) {
 	if err = clone(ctx, ".", source); err != nil {
 		return err
 	}
+	_, err = goCommand(ctx, source, plugin{OS: runtime.GOOS, Arch: runtime.GOARCH}, "run", "./release", fillCommand, folder)
+	return err
+}
+
+// fill builds the plugin for Linux on x64 from the source in the working directory into a folder,
+// and packs it there.
+func fill(ctx context.Context, folder, version string) error {
 	descriptor := aws.New().Descriptor()
 	of := plugin{Key: descriptor.Key, ContractVersion: descriptor.ContractVersion, Version: version, OS: "linux", Arch: "amd64"}
-	if err = build(ctx, source, folder, of); err != nil {
+	if err := build(ctx, ".", folder, of); err != nil {
 		return err
 	}
-	licence, err := os.ReadFile(filepath.Join(source, "LICENSE")) //nolint:gosec // the folder is that of this program
+	licence, err := os.ReadFile("LICENSE")
 	if err != nil {
 		return fmt.Errorf("read the plugin's own licence: %w", err)
 	}
-	notices, err := noticesOf(ctx, source, of)
+	notices, err := noticesOf(ctx, ".", of)
 	if err != nil {
 		return err
 	}

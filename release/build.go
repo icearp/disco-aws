@@ -48,11 +48,12 @@ func goCommand(ctx context.Context, folder string, of plugin, args ...string) ([
 	return output, nil
 }
 
-// git runs git in a folder and returns what it prints. The settings of the user and of the
-// machine do not count, nor do Git's variables, which can name another checkout.
+// git runs git in a folder and returns what it prints. The settings and the attributes of the user
+// and of the machine do not count: they can change the line ends of what is checked out. Nor do
+// Git's variables, which can name another checkout.
 func git(ctx context.Context, folder string, args ...string) ([]byte, error) {
-	command := exec.CommandContext(ctx, "git", args...) //nolint:gosec // the arguments are those of this program
-	command.Env = append(without(os.Environ(), []string{"GIT_"}, nil), "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL="+os.DevNull)
+	command := exec.CommandContext(ctx, "git", append([]string{"-c", "core.attributesFile=" + os.DevNull}, args...)...) //nolint:gosec // the arguments are those of this program
+	command.Env = append(without(os.Environ(), []string{"GIT_"}, nil), "GIT_CONFIG_NOSYSTEM=1", "GIT_ATTR_NOSYSTEM=1", "GIT_CONFIG_GLOBAL="+os.DevNull)
 	command.Dir, command.Stderr = folder, os.Stderr
 	output, err := command.Output()
 	if err != nil {
@@ -61,8 +62,7 @@ func git(ctx context.Context, folder string, args ...string) ([]byte, error) {
 	return output, nil
 }
 
-// clone clones the commit that is checked out in a folder into an empty one. A clone has no file
-// that Git ignores or was told to overlook, and Go would compile such a file.
+// clone clones the commit that is checked out in a folder into an empty one.
 func clone(ctx context.Context, checkout, empty string) error {
 	from, err := filepath.Abs(checkout)
 	if err != nil {
@@ -80,7 +80,8 @@ func build(ctx context.Context, source, folder string, of plugin) error {
 		return fmt.Errorf("find the folder of the release: %w", err)
 	}
 	// go.sum has the hashes of what is downloaded. A module that was changed after that is found
-	// by this command alone.
+	// by this command alone. It does not check Go itself: a changed Go shows only where the release
+	// is compared with a build on another machine.
 	if _, err = goCommand(ctx, source, of, "mod", "verify"); err != nil {
 		return err
 	}
