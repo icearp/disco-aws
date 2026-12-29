@@ -4,8 +4,10 @@ package aws
 
 import (
 	"context"
+	json "encoding/json/v2"
 	"errors"
 	"fmt"
+	"slices"
 	"time"
 
 	sdk "github.com/aws/aws-sdk-go-v2/aws"
@@ -76,8 +78,19 @@ func (provider) Descriptor() plugin.Descriptor {
 		}},
 		Collectors: catalog,
 		Transports: []string{"jsonl"},
-		Policies:   policies(actionsOf(catalog)),
+		// With the one that no scan needs, for the check of the permissions.
+		Policies: policies(slices.Sorted(slices.Values(append(actionsOf(catalog), simulateAction)))),
+		Coverage: coverage(),
 	}
+}
+
+// coverage returns the comparison of the catalog with AWS's list of resource types.
+func coverage() *plugin.Coverage {
+	var compared plugin.Coverage
+	if err := json.Unmarshal(services.Coverage(), &compared); err != nil {
+		panic("read the generated coverage: " + err.Error())
+	}
+	return &compared
 }
 
 // Open signs in and returns a session for the account that the credentials belong to.

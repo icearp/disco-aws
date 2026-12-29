@@ -126,6 +126,12 @@ var accounts []byte
 // Accounts returns the text of the known AWS accounts.
 func Accounts() []byte { return accounts }
 
+//go:embed coverage.json
+var coverage []byte
+
+// Coverage returns the text of the comparison of the catalog with AWS's list of resource types.
+func Coverage() []byte { return coverage }
+
 // All returns every service, in the order of the names.
 func All() []Service {
 	return []Service{
