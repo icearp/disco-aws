@@ -96,10 +96,10 @@ func TestCheckPermissions(t *testing.T) {
 	if err != nil {
 		t.Fatalf("CheckPermissions gave the error %v", err)
 	}
-	if want := slices.Sorted(slices.Values([]string{denied, forbidden, bounded})); !slices.Equal(slices.Sorted(slices.Values(got.Missing)), want) {
+	if want := slices.Sorted(slices.Values([]string{denied, bounded})); !slices.Equal(slices.Sorted(slices.Values(got.Missing)), want) {
 		t.Errorf("missing are %q, want %q", got.Missing, want)
 	}
-	if want := slices.Sorted(slices.Values([]string{conditional, denyIf, organization, unnamed})); !slices.Equal(slices.Sorted(maps.Keys(got.Unknown)), want) {
+	if want := slices.Sorted(slices.Values([]string{forbidden, conditional, denyIf, organization, unnamed})); !slices.Equal(slices.Sorted(maps.Keys(got.Unknown)), want) {
 		t.Errorf("unknown are %q, want %q", got.Unknown, want)
 	}
 	if !strings.Contains(got.Unknown[conditional], "aws:SourceIp") || len(got.Limits) == 0 {

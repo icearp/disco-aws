@@ -29,6 +29,7 @@ func limits() []string {
 		"AWS's policy simulator answered, and its answer can differ from what a real call gets.",
 		"It leaves out resource control policies, the policies on single resources, such as those of S3 buckets and KMS keys, and the policy that a session was started with.",
 		"It was asked about all resources at once, so a policy that names single resources can make it wrong.",
+		"It does not know what only a real call has, such as the address of the caller. Where a policy has a condition on that, it can answer that a permission is held although a real call is denied.",
 		"It does not say where a service control policy of the organization has a condition, such as one on the Region. Such a policy can deny a permission that is not reported here.",
 	}
 }
@@ -86,6 +87,10 @@ func decided(results map[string]types.EvaluationResult, action string) (held boo
 		// AWS does not say whether such a policy has a condition. Many have one on the Region of the
 		// call, and the simulator is not told a Region.
 		return false, "a service control policy of the organization denies it, perhaps only under a condition, and AWS does not say which"
+	case result.EvalDecision == types.PolicyEvaluationDecisionTypeExplicitDeny:
+		// Measured on December 28, 2026: a policy that denies all calls but those from some addresses
+		// gives this answer and names no missing value, the same as one that always denies.
+		return false, "a policy denies it, perhaps only under a condition, and AWS does not say which"
 	default:
 		return result.EvalDecision == types.PolicyEvaluationDecisionTypeAllowed, ""
 	}
