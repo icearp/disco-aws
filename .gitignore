@@ -3,5 +3,6 @@
 # The executable.
 /disco-aws
 /bin/
+/dist/
 go.work
 go.work.sum

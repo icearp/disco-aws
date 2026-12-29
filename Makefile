@@ -52,6 +52,18 @@ size:
 		exit 1; \
 	fi
 
+# Makes what a release has but for its signature, in dist/: the executable, the archive, manifest.json
+# and SHA256SUMS, for Linux on x64. The Go is exactly the one of the `toolchain` line, so that a
+# release can be compared with a build on another machine, byte for byte.
+# VERSION is the version of the release without a v, as in `make release VERSION=1.2.3`.
+.PHONY: release
+release: export GOTOOLCHAIN := $(shell sed -n 's/^toolchain //p' go.mod)
+release:
+	@if [ -e dist ]; then echo "error: dist/ is there from another build; delete it, and run this again."; exit 1; fi
+	CGO_ENABLED=0 GOOS=linux GOARCH=amd64 go build -trimpath -buildvcs=false -ldflags "-s -w" -o dist/disco-aws .
+	go run ./release -folder dist -version "$(VERSION)"
+	cd dist && sha256sum disco-aws disco-aws_linux_amd64.tar.gz manifest.json > SHA256SUMS && cat SHA256SUMS
+
 # The race detector needs cgo and a C compiler.
 .PHONY: test
 test:
