@@ -156,8 +156,9 @@ jobs:
         run: sha256sum --check --strict <<< "$SUMS"
 
       # The API gets the whole name refs/tags/..., because it finds no annotated tag by the short
-      # form tags/... GitHub never takes the tag of a deleted immutable release again, and `gh release create` deletes its release when an error comes back at the end. So
-      # it only makes a draft here, and the next step, which deletes nothing, publishes that.
+      # form tags/... GitHub never takes the tag of a deleted immutable release again, and
+      # `gh release create` deletes its release when an error comes back at the end. So it only
+      # makes a draft here, and the next step, which deletes nothing, publishes that.
       - name: Make a draft
         env:
           GH_TOKEN: ${{ github.token }}
