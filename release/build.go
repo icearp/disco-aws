@@ -27,7 +27,7 @@ const pluginPackage = "github.com/icearp/disco-aws"
 
 // environment returns the environment of a go command. Of the variables that Go reads, it keeps
 // those that say where its files are and where modules come from, which go.sum checks. Every other
-// can change what is built.
+// can change what is built, and so can Go's own settings file and a go.work that Git ignores.
 func environment(from []string, of plugin) []string {
 	kept := []string{"GOPATH", "GOMODCACHE", "GOCACHE", "GOPROXY"}
 	clean := slices.DeleteFunc(slices.Clone(from), func(variable string) bool {
@@ -35,8 +35,7 @@ func environment(from []string, of plugin) []string {
 		return (strings.HasPrefix(name, "GO") || strings.HasPrefix(name, "CGO_")) && !slices.Contains(kept, name)
 	})
 	return append(clean,
-		"GOENV=off", "GOWORK=off", "GOFLAGS=-mod=readonly", "GOTOOLCHAIN="+runtime.Version(),
-		"GOOS="+of.OS, "GOARCH="+of.Arch, "GOAMD64=v1", "GOFIPS140=off", "GOEXPERIMENT=", "CGO_ENABLED=0",
+		"GOENV=off", "GOWORK=off", "GOTOOLCHAIN="+runtime.Version(), "GOOS="+of.OS, "GOARCH="+of.Arch, "CGO_ENABLED=0",
 	)
 }
 

@@ -21,11 +21,6 @@ func TestFill(t *testing.T) {
 	t.Setenv("GOFIPS140", "latest")
 	t.Setenv("GOEXPERIMENT", "norandomizedheapbase64")
 	t.Setenv("GOFLAGS", "-tags=other")
-	work := filepath.Join(t.TempDir(), "go.work")
-	if err := os.WriteFile(work, []byte("not a workspace"), 0o600); err != nil {
-		t.Fatal(err)
-	}
-	t.Setenv("GOWORK", work)
 	t.Chdir("..")
 
 	folder := t.TempDir()
@@ -67,6 +62,24 @@ func TestFill(t *testing.T) {
 	}
 	if strings.Contains(contents["NOTICES"], "\n== "+pluginPackage+"@") {
 		t.Error("the notices name the plugin itself")
+	}
+}
+
+// Neither Go's own settings file nor a go.work beside go.mod counts.
+func TestGoCommandReadsNoSettings(t *testing.T) {
+	settings := t.TempDir()
+	t.Setenv("XDG_CONFIG_HOME", settings)
+	t.Chdir(t.TempDir())
+	for path, content := range map[string]string{
+		filepath.Join(settings, "go", "env"): "GOFLAGS=-tags=other\n", "go.mod": "module other\n\ngo 1.27.0\n", "go.work": "go 1.27.0\n\nuse .\n",
+	} {
+		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), os.WriteFile(path, []byte(content), 0o600)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	got, err := goCommand(t.Context(), plugin{OS: "linux", Arch: "amd64"}, "env", "GOFLAGS", "GOWORK")
+	if want := "\noff\n"; err != nil || string(got) != want {
+		t.Errorf("the settings are %q with the error %v, want %q", got, err, want)
 	}
 }
 
