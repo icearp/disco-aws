@@ -24,11 +24,16 @@ func TestFill(t *testing.T) {
 	t.Setenv("GOFIPS140", "latest")
 	t.Setenv("GOEXPERIMENT", "norandomizedheapbase64")
 	t.Setenv("GOFLAGS", "-tags=other")
+	temporary := t.TempDir()
+	t.Setenv("TMPDIR", temporary)
 	t.Chdir("..")
 
 	folder := t.TempDir()
 	if err := fill(t.Context(), folder, "1.2.3"); err != nil {
 		t.Fatalf("fill gave the error %v", err)
+	}
+	if left, err := os.ReadDir(temporary); err != nil || len(left) != 0 {
+		t.Errorf("fill left the temporary files %v, and the error %v", left, err)
 	}
 	built, err := buildinfo.ReadFile(filepath.Join(folder, "disco-aws"))
 	if err != nil {
