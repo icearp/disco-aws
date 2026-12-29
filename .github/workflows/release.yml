@@ -1,0 +1,127 @@
+# Makes, signs and publishes a release of the plugin, for a tag such as v1.2.3. The design of
+# disco has the reasons, under Threat model and release integrity.
+#
+# Only the job `sign` can reach the signing key, and it runs nothing of this repository and
+# nothing that the plugin depends on. It waits for the owner's approval in the environment
+# `release`. Before that, the owner compares the SHA-256 values that the job `build` prints
+# with those of `make release` on another computer.
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+# Two releases never run at the same time, and none is cancelled halfway.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubicloud-standard-2-ubuntu-2604
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # `make release` picks the Go of go.mod's toolchain line, whatever this one is. No cache:
+      # another run could have written it.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build and pack
+        run: make release VERSION="${GITHUB_REF_NAME#v}"
+
+      - name: Show the SHA-256 values
+        run: |
+          {
+            echo "Compare these with \`make release\` on another computer before you approve:"
+            echo '```'
+            cat dist/SHA256SUMS
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built
+          path: dist/
+          if-no-files-found: error
+
+  sign:
+    needs: build
+    runs-on: ubicloud-standard-2-ubuntu-2604
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      # To prove to AWS and to Sigstore which workflow and environment this is.
+      id-token: write
+      # To store the attestations.
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built
+          path: dist
+
+      - name: Check the files against their SHA-256 values
+        working-directory: dist
+        run: sha256sum --check --strict SHA256SUMS
+
+      # The executable too: `disco doctor` prints the command that checks the installed one.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/disco-aws
+            dist/disco-aws_linux_amd64.tar.gz
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.SIGNING_ROLE }}
+          aws-region: ${{ vars.SIGNING_REGION }}
+          mask-aws-account-id: true
+
+      # KMS hashes the message with SHA-384 itself, and takes one of up to 4,096 bytes. It returns
+      # the signature in ASN.1 DER, and the command line prints that in Base64.
+      - name: Sign the manifest
+        env:
+          KEY: ${{ vars.SIGNING_KEY }}
+        run: |
+          mkdir signed
+          aws kms sign --key-id "$KEY" --message fileb://dist/manifest.json --message-type RAW \
+            --signing-algorithm ECDSA_SHA_384 --query Signature --output text > signature.txt
+          base64 --decode signature.txt > signed/manifest.json.sig
+          test -s signed/manifest.json.sig
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: signed/
+          if-no-files-found: error
+
+  publish:
+    needs: sign
+    runs-on: ubicloud-standard-2-ubuntu-2604
+    timeout-minutes: 10
+    permissions:
+      # To make the release.
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          path: files
+
+      # A published release cannot be changed, so the files go into a draft first.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "" \
+            files/built/disco-aws_linux_amd64.tar.gz files/built/manifest.json files/signed/manifest.json.sig
+          gh release edit "$GITHUB_REF_NAME" --draft=false
