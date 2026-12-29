@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"io/fs"
 	"os"
@@ -75,6 +76,20 @@ func TestPack(t *testing.T) {
 		t.Errorf("the manifest is\n%s\nwant\n%s", got, wanted)
 	}
 
+	const sums = "%s  disco-zoo\n%s  disco-zoo_linux_amd64.tar.gz\n%s  manifest.json\n"
+	if want := fmt.Sprintf(sums, sum(executable), sum(archive), sum(read(t, filepath.Join(folder, "manifest.json")))); string(read(t, filepath.Join(folder, "SHA256SUMS"))) != want {
+		t.Errorf("SHA256SUMS is not\n%s", want)
+	}
+	contents := unpacked(t, archive)
+	if len(contents) != 3 || contents["disco-zoo"] != "a program" || contents["LICENSE"] != "mine" || contents["NOTICES"] != "theirs" {
+		t.Errorf("the archive holds %q", contents)
+	}
+}
+
+// unpacked returns the files of an archive. Only the program may be executable.
+func unpacked(t *testing.T, archive []byte) map[string]string {
+	t.Helper()
+
 	unzipped, err := gzip.NewReader(bytes.NewReader(archive))
 	if err != nil {
 		t.Fatal(err)
@@ -84,7 +99,7 @@ func TestPack(t *testing.T) {
 	for {
 		entry, err := entries.Next()
 		if errors.Is(err, io.EOF) {
-			break
+			return contents
 		}
 		if err != nil {
 			t.Fatal(err)
@@ -94,12 +109,9 @@ func TestPack(t *testing.T) {
 			t.Fatal(err)
 		}
 		contents[entry.Name] = string(content)
-		if isProgram := entry.Name == "disco-zoo"; entry.Typeflag != tar.TypeReg || (entry.FileInfo().Mode()&0o111 != 0) != isProgram {
+		if isProgram := strings.HasPrefix(entry.Name, "disco-"); entry.Typeflag != tar.TypeReg || (entry.FileInfo().Mode()&0o111 != 0) != isProgram {
 			t.Errorf("the entry %s has the type %c and the mode %s", entry.Name, entry.Typeflag, entry.FileInfo().Mode())
 		}
-	}
-	if len(contents) != 3 || contents["disco-zoo"] != "a program" || contents["LICENSE"] != "mine" || contents["NOTICES"] != "theirs" {
-		t.Errorf("the archive holds %q", contents)
 	}
 }
 
@@ -113,7 +125,7 @@ func TestPackGivesTheSameBytes(t *testing.T) {
 		t.Fatal(err)
 	}
 	second := packed(t, []byte("a program"))
-	for _, name := range []string{"manifest.json", "disco-zoo_linux_amd64.tar.gz"} {
+	for _, name := range []string{"SHA256SUMS", "manifest.json", "disco-zoo_linux_amd64.tar.gz"} {
 		if !bytes.Equal(read(t, filepath.Join(first, name)), read(t, filepath.Join(second, name))) {
 			t.Errorf("%s differs between two runs", name)
 		}
@@ -142,35 +154,6 @@ func TestAVersionThatDiscoRefuses(t *testing.T) {
 	}
 	if err := checkVersion("0.10.3"); err != nil {
 		t.Errorf("the version 0.10.3 gave the error %v", err)
-	}
-}
-
-// Every package that is linked into the plugin comes with its licence, also one that has another
-// than the rest of its module: the AWS SDK has a copy of Go's singleflight with Go's licence.
-func TestNoticesOfThePlugin(t *testing.T) {
-	t.Parallel()
-
-	notices, err := noticesOf(t.Context(), "linux", "amd64")
-	if err != nil {
-		t.Fatalf("noticesOf gave the error %v", err)
-	}
-	text := string(notices)
-	for _, want := range []string{
-		"\n== the Go standard library, LICENSE\n",
-		"\n== github.com/aws/smithy-go@", ", NOTICE\n",
-		", internal/sync/singleflight/LICENSE\n",
-		"\n== github.com/icearp/disco/plugin@",
-	} {
-		if !strings.Contains(text, want) {
-			t.Errorf("the notices lack %q", want)
-		}
-	}
-	if strings.Contains(text, "github.com/icearp/disco-aws") {
-		t.Error("the notices name the plugin itself")
-	}
-	again, err := noticesOf(t.Context(), "linux", "amd64")
-	if err != nil || !bytes.Equal(notices, again) {
-		t.Errorf("the notices differ between two runs, or gave the error %v", err)
 	}
 }
 

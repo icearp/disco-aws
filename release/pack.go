@@ -51,7 +51,7 @@ func checkVersion(version string) error {
 	return nil
 }
 
-// pack writes the archive and manifest.json beside the executable, which is disco-<key> in the
+// pack writes the archive, manifest.json and SHA256SUMS beside the executable, which is disco-<key> in the
 // folder.
 func pack(folder string, of plugin, others []file) error {
 	name := "disco-" + of.Key
@@ -71,7 +71,10 @@ func pack(folder string, of plugin, others []file) error {
 	if err != nil {
 		return fmt.Errorf("write the manifest: %w", err)
 	}
-	for path, content := range map[string][]byte{fileName: packed, "manifest.json": append(text, '\n')} {
+	text = append(text, '\n')
+	// In the form that sha256sum --check reads.
+	sums := fmt.Sprintf("%s  %s\n%s  %s\n%s  manifest.json\n", sha256Of(executable), name, sha256Of(packed), fileName, sha256Of(text))
+	for path, content := range map[string][]byte{fileName: packed, "manifest.json": text, "SHA256SUMS": []byte(sums)} {
 		if err = os.WriteFile(filepath.Join(folder, path), content, 0o600); err != nil {
 			return fmt.Errorf("write %s: %w", path, err)
 		}

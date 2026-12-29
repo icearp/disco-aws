@@ -4,5 +4,6 @@
 /disco-aws
 /bin/
 /dist/
+/dist-unfinished-*/
 go.work
 go.work.sum

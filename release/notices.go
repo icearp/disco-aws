@@ -9,12 +9,11 @@ import (
 	"io"
 	"maps"
 	"os"
-	"os/exec"
 	"path"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"slices"
+	"strings"
 )
 
 // errNoLicence is the error for a package that comes with no licence.
@@ -22,10 +21,14 @@ var errNoLicence = errors.New("no licence file")
 
 // linked is a package that is linked into the plugin, as go list describes it.
 type linked struct {
-	ImportPath string  `json:"ImportPath"`
-	Dir        string  `json:"Dir"`
-	Standard   bool    `json:"Standard"`
-	Module     *module `json:"Module"`
+	ImportPath string   `json:"ImportPath"`
+	Dir        string   `json:"Dir"`
+	Root       string   `json:"Root"`
+	Standard   bool     `json:"Standard"`
+	Module     *module  `json:"Module"`
+	GoFiles    []string `json:"GoFiles"`
+	SFiles     []string `json:"SFiles"`
+	HFiles     []string `json:"HFiles"`
 }
 
 type module struct {
@@ -35,55 +38,92 @@ type module struct {
 	Main    bool   `json:"Main"`
 }
 
-// noticesOf returns the licences and notices of everything that is linked into the plugin on a
-// platform, but for the plugin's own licence.
-func noticesOf(ctx context.Context, goos, goarch string) ([]byte, error) {
-	list := exec.CommandContext(ctx, "go", "list", "-deps", "-json=ImportPath,Dir,Standard,Module", "github.com/icearp/disco-aws")
-	list.Env = append(os.Environ(), "GOOS="+goos, "GOARCH="+goarch, "CGO_ENABLED=0")
-	list.Stderr = os.Stderr
-	output, err := list.Output()
+// noticesOf returns the licences and notices of what is linked into the plugin, but for the
+// plugin's own licence: the files, and the notices that stand in the source.
+func noticesOf(ctx context.Context, of plugin) ([]byte, error) {
+	output, err := goCommand(ctx, of, "list", "-deps", "-json=ImportPath,Dir,Root,Standard,Module,GoFiles,SFiles,HFiles", pluginPackage)
 	if err != nil {
-		return nil, fmt.Errorf("list the packages of the plugin: %w", err)
+		return nil, err
 	}
-	// By the title that each has in the text.
-	files := map[string]string{"the Go standard library, LICENSE": filepath.Join(runtime.GOROOT(), "LICENSE")} //nolint:staticcheck // `go run` sets GOROOT, and the test runs under go test
+	texts := map[string]string{} // by title
 	for packages := json.NewDecoder(bytes.NewReader(output)); ; {
 		var one linked
 		if err = packages.Decode(&one); errors.Is(err, io.EOF) {
-			break
+			return joined(texts), nil
 		}
 		if err != nil {
 			return nil, fmt.Errorf("read the list of packages: %w", err)
 		}
-		if one.Standard || one.Module == nil || one.Module.Main {
+		if one.Module != nil && one.Module.Main {
 			continue
 		}
-		names, err := licenceFiles(one.Module.Dir, one.Dir)
-		if err != nil {
+		if err = one.addTo(texts); err != nil {
 			return nil, fmt.Errorf("the package %s: %w", one.ImportPath, err)
 		}
-		for _, name := range names {
-			files[one.Module.Path+"@"+one.Module.Version+", "+name] = filepath.Join(one.Module.Dir, filepath.FromSlash(name))
-		}
 	}
-	return joined(files)
 }
 
-// joined returns the texts of the files under their titles, in the order of the titles.
-func joined(files map[string]string) ([]byte, error) {
-	text := bytes.NewBufferString("The licences and notices of the software that is linked into this program.\n")
-	for _, title := range slices.Sorted(maps.Keys(files)) {
-		content, err := os.ReadFile(files[title])
-		if err != nil {
-			return nil, fmt.Errorf("read a licence: %w", err)
+// addTo adds the texts that count for a package.
+func (l linked) addTo(texts map[string]string) error {
+	name, root := "the Go standard library", l.Root
+	names := []string{"LICENSE", "PATENTS"}
+	if !l.Standard {
+		var err error
+		name, root = l.Module.Path+"@"+l.Module.Version, l.Module.Dir
+		if names, err = licenceFiles(root, l.Dir); err != nil {
+			return err
 		}
-		fmt.Fprintf(text, "\n== %s\n\n%s\n", title, bytes.TrimSpace(content))
 	}
-	return text.Bytes(), nil
+	for _, file := range names {
+		content, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(file))) //nolint:gosec // go list and the folder name it
+		if err != nil {
+			return fmt.Errorf("read a licence: %w", err)
+		}
+		texts[name+", "+file] = string(content)
+	}
+	for _, file := range slices.Concat(l.GoFiles, l.SFiles, l.HFiles) {
+		source, err := os.ReadFile(filepath.Join(l.Dir, file)) //nolint:gosec // go list names it
+		if err != nil {
+			return fmt.Errorf("read the source: %w", err)
+		}
+		if notices := noticesIn(string(source)); len(notices) > 0 {
+			texts[name+", in "+l.ImportPath+"/"+file] = strings.Join(notices, "\n\n")
+		}
+	}
+	return nil
+}
+
+// noticesIn returns the comments of a source file that name a holder of the copyright other than
+// the Go authors, whose notice is in Go's licence file. A comment is a run of lines that start
+// with //, or what stands between /* and */.
+func noticesIn(source string) []string {
+	comment := regexp.MustCompile(`(?m)(^[ \t]*//[^\n]*\n)+|(?s:/\*.*?\*/)`)
+	holder := regexp.MustCompile(`(?im)^.*copyright.*$`)
+	var notices []string
+	for _, text := range comment.FindAllString(source, -1) {
+		others := slices.DeleteFunc(holder.FindAllString(text, -1), func(line string) bool {
+			// The words also stand in a licence's own text, as in "the above copyright notice".
+			return strings.Contains(line, "Go Authors") || !regexp.MustCompile(`(?i)copyright.*[0-9]{4}`).MatchString(line)
+		})
+		if len(others) > 0 {
+			notices = append(notices, strings.TrimSpace(text))
+		}
+	}
+	return notices
+}
+
+// joined returns the texts under their titles, in the order of the titles.
+func joined(texts map[string]string) []byte {
+	all := bytes.NewBufferString("The licences and notices of the software that is linked into this program.\n")
+	for _, title := range slices.Sorted(maps.Keys(texts)) {
+		fmt.Fprintf(all, "\n== %s\n\n%s\n", title, strings.TrimSpace(texts[title]))
+	}
+	return all.Bytes()
 }
 
 // licenceFiles returns the licence and notice files that count for a package: those in its folder
-// and in each folder above it, up to that of its module. The names are relative to root, the module's folder.
+// and in each folder above it, up to that of its module. The names are relative to root, the
+// module's folder.
 func licenceFiles(root, folder string) ([]string, error) {
 	isNotice := regexp.MustCompile(`(?i)^(licen[cs]e|copying|notice|patents)([-._].*)?$`)
 	within, err := filepath.Rel(root, folder)
