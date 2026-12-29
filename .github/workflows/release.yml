@@ -1,0 +1,162 @@
+# Makes, signs and publishes a release of the plugin, for a tag such as v1.2.3. The design of
+# disco has the reasons, under Threat model and release integrity.
+#
+# Only the job `sign` can reach the signing key, and it runs nothing of this repository and
+# nothing that the plugin depends on. It waits for the owner's approval in the environment
+# `release`. Before that, the owner compares the SHA-256 values that the job `hash` prints
+# with those of `make release` on another computer. `sign` signs nothing with other values.
+#
+# SIGNING_ROLE, a secret, and SIGNING_REGION and SIGNING_KEY, two variables, belong to that
+# environment. Never set them for the repository: GitHub makes an environment that is missing,
+# without any protection, and only their absence stops `sign` then.
+name: release
+
+on:
+  push:
+    tags: ["v[0-9]+.[0-9]+.[0-9]+"]
+
+permissions:
+  contents: read
+
+# Two releases never run at the same time, and none is cancelled halfway. One that waits is
+# cancelled when a third comes: push the next tag when a release is done.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubicloud-standard-2-ubuntu-2604
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # `make release` picks the Go of go.mod's toolchain line, whatever this one is. No cache:
+      # another run could have written it.
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Build and pack
+        run: make release VERSION="${GITHUB_REF_NAME#v}"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: built
+          path: dist/
+          if-no-files-found: error
+
+  # `build` runs code of the plugin's dependencies, which could print one thing and hand over
+  # another. So what it handed over is hashed here, where none of that code runs.
+  hash:
+    needs: build
+    runs-on: ubicloud-standard-2-ubuntu-2604
+    timeout-minutes: 10
+    outputs:
+      sums: ${{ steps.hash.outputs.sums }}
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built
+          path: dist
+
+      - name: Hash the files
+        id: hash
+        working-directory: dist
+        run: |
+          sums="$(sha256sum disco-aws disco-aws_linux_amd64.tar.gz manifest.json)"
+          printf 'sums<<END\n%s\nEND\n' "$sums" >> "$GITHUB_OUTPUT"
+          printf 'Compare these with `make release` on another computer before you approve:\n```\n%s\n```\n' "$sums" >> "$GITHUB_STEP_SUMMARY"
+
+  sign:
+    needs: hash
+    runs-on: ubicloud-standard-2-ubuntu-2604
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      # To prove to AWS and to Sigstore which workflow and environment this is.
+      id-token: write
+      # To store the attestations.
+      attestations: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: built
+          path: dist
+
+      - name: Check the files against the values that were compared
+        working-directory: dist
+        env:
+          SUMS: ${{ needs.hash.outputs.sums }}
+        run: sha256sum --check --strict <<< "$SUMS"
+
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          # A secret only so that the log, which everyone can read, does not show the account.
+          role-to-assume: ${{ secrets.SIGNING_ROLE }}
+          aws-region: ${{ vars.SIGNING_REGION }}
+          mask-aws-account-id: true
+
+      # KMS hashes the message with SHA-384 itself, and takes one of up to 4,096 bytes. It returns
+      # the signature in ASN.1 DER, and the command line prints that in Base64.
+      - name: Sign the manifest
+        env:
+          KEY: ${{ vars.SIGNING_KEY }}
+        run: |
+          aws kms sign --key-id "$KEY" --message fileb://dist/manifest.json --message-type RAW \
+            --signing-algorithm ECDSA_SHA_384 --query Signature --output text > signature.txt
+          base64 --decode signature.txt > dist/manifest.json.sig
+          test -s dist/manifest.json.sig
+
+      # After the signature, so that nothing is attested where the steps before this one fail. The
+      # executable is attested too, because `disco doctor` prints the command that checks the
+      # installed one.
+      - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
+        with:
+          subject-path: |
+            dist/disco-aws
+            dist/disco-aws_linux_amd64.tar.gz
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: signed
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    needs: [hash, sign]
+    runs-on: ubicloud-standard-2-ubuntu-2604
+    timeout-minutes: 10
+    permissions:
+      # To make the release.
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: signed
+          path: dist
+
+      # Again, because a published release cannot be changed.
+      - name: Check the files against the values that were compared
+        working-directory: dist
+        env:
+          SUMS: ${{ needs.hash.outputs.sums }}
+        run: sha256sum --check --strict <<< "$SUMS"
+
+      # The command uploads the files to a draft, and publishes that when all are there.
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tagged="$(gh api "repos/$GH_REPO/commits/tags/$GITHUB_REF_NAME" --jq .sha)"
+          built="$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq .sha)"
+          if [ "$tagged" != "$built" ]; then
+            echo "error: the tag $GITHUB_REF_NAME names the commit $tagged now, and this release was built from $built; make a new version"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "" \
+            dist/disco-aws_linux_amd64.tar.gz dist/manifest.json dist/manifest.json.sig
