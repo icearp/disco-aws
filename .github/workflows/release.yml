@@ -115,7 +115,10 @@ jobs:
         run: |
           curl --fail --silent --show-error --retry 3 --output current.pem \
             https://raw.githubusercontent.com/icearp/disco/main/internal/app/keys/current.pem
-          openssl dgst -sha384 -verify current.pem -signature dist/manifest.json.sig dist/manifest.json
+          if ! openssl dgst -sha384 -verify current.pem -signature dist/manifest.json.sig dist/manifest.json; then
+            echo "error: the key that signed the manifest is not internal/app/keys/current.pem on the main branch of icearp/disco, so disco would refuse this release; correct the variable SIGNING_KEY of the environment release, or that file, and run this job again"
+            exit 1
+          fi
 
       # After the signature, so that nothing is attested where the steps before this one fail. The
       # executable is attested too, because `disco doctor` prints the command that checks the
@@ -153,8 +156,7 @@ jobs:
         run: sha256sum --check --strict <<< "$SUMS"
 
       # The API gets the whole name refs/tags/..., because it finds no annotated tag by the short
-      # form tags/... GitHub never takes the same tag for a second release once a published one was
-      # deleted, and `gh release create` deletes its release when an error comes back at the end. So
+      # form tags/... GitHub never takes the tag of a deleted immutable release again, and `gh release create` deletes its release when an error comes back at the end. So
       # it only makes a draft here, and the next step, which deletes nothing, publishes that.
       - name: Make a draft
         env:
@@ -181,9 +183,12 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           want="$(cd dist && sha256sum disco-aws_linux_amd64.tar.gz manifest.json manifest.json.sig)"
-          got="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets | sort_by(.name) | .[] | (.digest | ltrimstr("sha256:")) + "  " + .name')"
+          got="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets | sort_by(.name) | .[] | ((.digest // "no digest") | ltrimstr("sha256:")) + "  " + .name')"
           if [ "$got" != "$want" ]; then
             printf 'error: the draft does not have the files that were signed; delete it and run this job again\nsigned:\n%s\nin the draft:\n%s\n' "$want" "$got"
             exit 1
           fi
-          gh release edit "$GITHUB_REF_NAME" --draft=false --verify-tag
+          if ! gh release edit "$GITHUB_REF_NAME" --draft=false --tag "$GITHUB_REF_NAME" --verify-tag; then
+            echo "error: GitHub did not confirm that $GITHUB_REF_NAME is published; look at the releases of $GH_REPO: if it is there, nothing is left to do; if it is still a draft, delete the draft and run this job again"
+            exit 1
+          fi
