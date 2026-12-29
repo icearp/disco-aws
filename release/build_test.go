@@ -2,12 +2,15 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"debug/buildinfo"
+	"debug/elf"
 	"errors"
 	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"runtime"
 	"slices"
 	"strings"
 	"testing"
@@ -38,6 +41,11 @@ func TestFill(t *testing.T) {
 	want := map[string]string{
 		"-buildmode": "exe", "-compiler": "gc", "-trimpath": "true", "CGO_ENABLED": "0", "GOARCH": "amd64", "GOOS": "linux", "GOAMD64": "v1",
 	}
+	if program, err := elf.Open(filepath.Join(folder, "disco-aws")); err != nil {
+		t.Error(err)
+	} else if program.Section(".symtab") != nil || program.Section(".debug_info") != nil {
+		t.Error("the executable has the symbols that only a debugger reads")
+	}
 	if !maps.Equal(settings, want) || built.Path != pluginPackage {
 		t.Errorf("%s was built with %q, want %q", built.Path, settings, want)
 	}
@@ -50,7 +58,7 @@ func TestFill(t *testing.T) {
 		t.Error("LICENSE is not that of the plugin")
 	}
 	// The AWS SDK has a copy of Go's singleflight with Go's licence, and Go's own source has code
-	// of others: for the last three the licence asks for the notice in all copies.
+	// of others, which names them.
 	for _, want := range []string{
 		"\n== the Go standard library, LICENSE\n", "\n== the Go standard library, PATENTS\n",
 		"\n== github.com/aws/smithy-go@", ", NOTICE\n", ", internal/sync/singleflight/LICENSE\n", "\n== github.com/icearp/disco/plugin@",
@@ -65,39 +73,45 @@ func TestFill(t *testing.T) {
 	}
 }
 
-// Neither Go's own settings file nor a go.work beside go.mod counts.
+// Neither Go's variables, nor its own settings file, nor a go.work beside go.mod counts.
 func TestGoCommandReadsNoSettings(t *testing.T) {
 	settings := t.TempDir()
 	t.Setenv("XDG_CONFIG_HOME", settings)
-	t.Chdir(t.TempDir())
-	for path, content := range map[string]string{
-		filepath.Join(settings, "go", "env"): "GOFLAGS=-tags=other\n", "go.mod": "module other\n\ngo 1.27.0\n", "go.work": "go 1.27.0\n\nuse .\n",
-	} {
-		if err := errors.Join(os.MkdirAll(filepath.Dir(path), 0o700), os.WriteFile(path, []byte(content), 0o600)); err != nil {
-			t.Fatal(err)
-		}
-	}
-	got, err := goCommand(t.Context(), plugin{OS: "linux", Arch: "amd64"}, "env", "GOFLAGS", "GOWORK")
-	if want := "\noff\n"; err != nil || string(got) != want {
+	t.Setenv("GOTOOLCHAIN", "local")
+	folder := t.TempDir()
+	write(t, filepath.Join(settings, "go"), "env", "GOFLAGS=-tags=other\n")
+	write(t, folder, "go.mod", "module other\n\ngo 1.27.0\n")
+	write(t, folder, "go.work", "go 1.27.0\n\nuse .\n")
+	got, err := goCommand(t.Context(), folder, plugin{OS: "linux", Arch: "amd64"}, "env", "GOFLAGS", "GOWORK", "GOTOOLCHAIN")
+	if want := "\noff\n" + runtime.Version() + "\n"; err != nil || string(got) != want {
 		t.Errorf("the settings are %q with the error %v, want %q", got, err, want)
 	}
 }
 
-// repository makes a checkout with one commit.
-func repository(t *testing.T) string {
+// write writes a file into a folder, which it makes where it is not there.
+func write(t *testing.T, folder, name, content string) {
+	t.Helper()
+
+	if err := errors.Join(os.MkdirAll(folder, 0o700), os.WriteFile(filepath.Join(folder, name), []byte(content), 0o600)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// repository makes a checkout with one commit, which has the files by name.
+func repository(t *testing.T, files map[string]string) string {
 	t.Helper()
 
 	folder := t.TempDir()
-	if err := os.WriteFile(filepath.Join(folder, ".gitignore"), []byte("/dist\n"), 0o600); err != nil {
-		t.Fatal(err)
+	for name, content := range files {
+		write(t, folder, name, content)
 	}
 	for _, args := range [][]string{
-		{"init", "-q"},
-		{"add", "-A"},
-		{"-c", "user.name=t", "-c", "user.email=t@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "one"},
+		{"init", "--quiet"},
+		{"add", "--all"},
+		{"-c", "user.name=t", "-c", "user.email=t@example.com", "commit", "--quiet", "--message=one"},
 	} {
-		if output, err := exec.CommandContext(t.Context(), "git", append([]string{"-C", folder}, args...)...).CombinedOutput(); err != nil { //nolint:gosec // the arguments are above
-			t.Fatalf("git %q: %v\n%s", args, err, output)
+		if _, err := git(t.Context(), folder, args...); err != nil {
+			t.Fatal(err)
 		}
 	}
 	return folder
@@ -106,25 +120,19 @@ func repository(t *testing.T) string {
 func TestCheckClean(t *testing.T) {
 	t.Parallel()
 
-	checkout := repository(t)
-	write := func(name string) {
-		t.Helper()
-		if err := os.WriteFile(filepath.Join(checkout, name), []byte("other"), 0o600); err != nil {
-			t.Fatal(err)
-		}
-	}
-	write("dist")
+	checkout := repository(t, map[string]string{".gitignore": "/dist\n"})
+	write(t, checkout, "dist", "")
 	if err := checkClean(t.Context(), checkout); err != nil {
 		t.Errorf("a clean checkout gave the error %v", err)
 	}
-	write("new.go")
+	write(t, checkout, "new.go", "")
 	if err := checkClean(t.Context(), checkout); !errors.Is(err, errDirty) {
 		t.Errorf("a new file gave the error %v, want errDirty", err)
 	}
 	if err := os.Remove(filepath.Join(checkout, "new.go")); err != nil {
 		t.Fatal(err)
 	}
-	write(".gitignore")
+	write(t, checkout, ".gitignore", "other")
 	if err := checkClean(t.Context(), checkout); !errors.Is(err, errDirty) {
 		t.Errorf("a changed file gave the error %v, want errDirty", err)
 	}
@@ -133,48 +141,112 @@ func TestCheckClean(t *testing.T) {
 	}
 }
 
-// What can be refused is refused before anything is built or made.
-func TestRunRefuses(t *testing.T) {
-	t.Chdir(repository(t))
-	for _, version := range []string{"", "v1.2.3", `1.2.3"; touch made; echo "`} {
-		if err := run(t.Context(), "dist", version); !errors.Is(err, errVersion) {
-			t.Errorf("the version %q gave the error %v, want errVersion", version, err)
+// Git says nothing of the changes here, and Go would compile each of them.
+func TestCloneHasTheCommitAlone(t *testing.T) {
+	checkout := repository(t, map[string]string{"main.go": "package main\n"})
+	write(t, checkout, "ignored.go", "package main\n")
+	write(t, filepath.Join(checkout, ".git", "info"), "exclude", "ignored.go\n")
+	for _, args := range [][]string{{"update-index", "--assume-unchanged", "main.go"}, {"config", "core.autocrlf", "true"}} {
+		if _, err := git(t.Context(), checkout, args...); err != nil {
+			t.Fatal(err)
 		}
 	}
-	if err := os.Mkdir("dist", 0o700); err != nil {
+	write(t, checkout, "main.go", "package other\n")
+	settings := t.TempDir()
+	write(t, settings, "config", "[core]\n\tautocrlf = true\n")
+	t.Setenv("GIT_CONFIG_GLOBAL", filepath.Join(settings, "config"))
+	t.Setenv("GIT_DIR", filepath.Join(repository(t, map[string]string{"another": ""}), ".git"))
+
+	if err := checkClean(t.Context(), checkout); err != nil {
+		t.Fatalf("the changes are not hidden from Git: %v", err)
+	}
+	source := t.TempDir()
+	if err := clone(t.Context(), checkout, source); err != nil {
+		t.Fatalf("clone gave the error %v", err)
+	}
+	if err := os.RemoveAll(filepath.Join(source, ".git")); err != nil {
 		t.Fatal(err)
 	}
-	if err := run(t.Context(), "dist", "1.2.3"); !errors.Is(err, errThere) {
-		t.Errorf("a folder that is there gave the error %v, want errThere", err)
-	}
-	if err := os.WriteFile("new", nil, 0o600); err != nil {
+	files, err := os.ReadDir(source)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := run(t.Context(), "other", "1.2.3"); !errors.Is(err, errDirty) {
-		t.Errorf("a changed checkout gave the error %v, want errDirty", err)
+	if content := read(t, filepath.Join(source, "main.go")); len(files) != 1 || string(content) != "package main\n" {
+		t.Errorf("the clone has %v, and main.go is %q", files, content)
 	}
-	if err := os.Remove("new"); err != nil {
+}
+
+// A module that was changed in Go's cache ends the build.
+func TestAChangedModule(t *testing.T) {
+	cache, source := t.TempDir(), t.TempDir()
+	const module = "github.com/icearp/disco/plugin"
+	of := plugin{Key: "zoo", OS: "linux", Arch: "amd64"}
+	version, err := goCommand(t.Context(), "..", of, "list", "-m", "-f", "{{.Version}}", module)
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile("go.mod", []byte("module other\n\ngo 1.27.0\n\ntoolchain go1.27.0\n"), 0o600); err != nil {
+	used := strings.TrimSpace(string(version))
+	write(t, source, "go.mod", "module other\n\ngo 1.27.0\n\nrequire "+module+" "+used+"\n")
+	write(t, source, "go.sum", string(read(t, filepath.Join("..", "go.sum"))))
+	shared, err := goCommand(t.Context(), source, of, "env", "GOMODCACHE")
+	if err != nil {
 		t.Fatal(err)
 	}
-	if err := checkGo(t.Context()); !errors.Is(err, errOtherGo) {
-		t.Errorf("another Go gave the error %v, want errOtherGo", err)
+	// The other cache gets the module from the files of the machine's own, without the network.
+	t.Setenv("GOPROXY", "file://"+filepath.Join(strings.TrimSpace(string(shared)), "cache", "download"))
+	t.Setenv("GOMODCACHE", cache)
+	t.Cleanup(func() {
+		if _, err = exec.CommandContext(context.WithoutCancel(t.Context()), "go", "clean", "-modcache").Output(); err != nil {
+			t.Errorf("empty the cache: %v", err)
+		}
+	})
+	if _, err = goCommand(t.Context(), source, of, "mod", "download", module); err != nil {
+		t.Fatal(err)
 	}
+	if _, err = goCommand(t.Context(), source, of, "mod", "verify"); err != nil {
+		t.Fatalf("the module is refused before it is changed: %v", err)
+	}
+	folder := filepath.Join(cache, "github.com", "icearp", "disco", "plugin@"+used)
+	if err = os.Chmod(folder, 0o700); err != nil { //nolint:gosec // it is a folder
+		t.Fatal(err)
+	}
+	write(t, folder, "added.go", "package plugin\n")
+	if err = build(t.Context(), source, t.TempDir(), of); err == nil || !strings.Contains(err.Error(), "go mod") {
+		t.Errorf("build gave the error %v, want that of go mod verify", err)
+	}
+}
+
+// What can be refused is refused before anything is built or made.
+func TestRunRefuses(t *testing.T) {
+	t.Chdir(repository(t, map[string]string{".gitignore": "/dist\n", "go.mod": "module other\n\ngo 1.27.0\n\ntoolchain go1.27.0\n"}))
+	refused := func(what, version string, want error) {
+		t.Helper()
+		var printed bytes.Buffer
+		if err := run(t.Context(), version, &printed); !errors.Is(err, want) || printed.Len() > 0 {
+			t.Errorf("%s: run printed %q and gave the error %v, want %v", what, printed.String(), err, want)
+		}
+	}
+	for _, version := range []string{"", "v1.2.3", `1.2.3"; touch made; echo "`} {
+		refused("the version "+version, version, errVersion)
+	}
+	refused("another Go", "1.2.3", errOtherGo)
+	write(t, ".", "new", "")
+	refused("a changed checkout", "1.2.3", errDirty)
+	write(t, "dist", "SHA256SUMS", "old")
+	refused("a folder that is there", "1.2.3", errThere)
 }
 
 // A folder that has the name of a finished release is a finished one.
 func TestFinish(t *testing.T) {
 	t.Chdir(t.TempDir())
 	failed := errors.New("it failed")
-	if err := finish("dist", func(string) error { return failed }); !errors.Is(err, failed) {
+	if err := finish(func(string) error { return failed }); !errors.Is(err, failed) {
 		t.Errorf("finish gave the error %v, want %v", err, failed)
 	}
 	if left, err := os.ReadDir("."); err != nil || len(left) != 0 {
 		t.Errorf("a failed release left %v, and the error %v", left, err)
 	}
-	if err := finish("dist", func(unfinished string) error {
+	if err := finish(func(unfinished string) error {
 		if _, err := os.Stat("dist"); !errors.Is(err, os.ErrNotExist) {
 			t.Error("the folder has its name before it is filled")
 		}
@@ -194,5 +266,28 @@ func TestNoticesIn(t *testing.T) {
 	source := "// Copyright 2009 The Go Authors. All rights reserved.\n\npackage a\n\n" + theirs + "\n\n// The above copyright notice is a phrase.\nvar a int\n\n/* Copyright (c) 1999 Another */\n"
 	if got, want := noticesIn(source), []string{theirs, "/* Copyright (c) 1999 Another */"}; !slices.Equal(got, want) {
 		t.Errorf("noticesIn gave %q, want %q", got, want)
+	}
+}
+
+// A notice counts in each kind of file that Go builds, and only a module without one is refused.
+func TestTextsOfAPackage(t *testing.T) {
+	t.Parallel()
+
+	folder := t.TempDir()
+	write(t, folder, "LICENSE", "a licence")
+	const notice = "// Copyright 1984 by Someone"
+	one := linked{ImportPath: "example.com/a", Dir: folder, Module: &module{Path: "example.com/a", Version: "v1.0.0", Dir: folder}}
+	one.GoFiles, one.SFiles, one.HFiles = []string{"a.go", "b.go"}, []string{"a.s"}, []string{"a.h"}
+	for _, name := range []string{"a.go", "a.s", "a.h"} {
+		write(t, folder, name, notice+"\n")
+	}
+	write(t, folder, "b.go", "package a\n")
+	texts := map[string]string{}
+	if err := one.addTo(texts); err != nil {
+		t.Fatalf("addTo gave the error %v", err)
+	}
+	const in = "example.com/a@v1.0.0, in example.com/a/"
+	if want := map[string]string{"example.com/a@v1.0.0, LICENSE": "a licence", in + "a.go": notice, in + "a.s": notice, in + "a.h": notice}; !maps.Equal(texts, want) {
+		t.Errorf("the texts are %q, want %q", texts, want)
 	}
 }

@@ -39,9 +39,10 @@ type module struct {
 }
 
 // noticesOf returns the licences and notices of what is linked into the plugin, but for the
-// plugin's own licence: the files, and the notices that stand in the source.
-func noticesOf(ctx context.Context, of plugin) ([]byte, error) {
-	output, err := goCommand(ctx, of, "list", "-deps", "-json=ImportPath,Dir,Root,Standard,Module,GoFiles,SFiles,HFiles", pluginPackage)
+// plugin's own licence: the files, and the notices that stand in the linked code. The source is
+// the folder of the plugin's own.
+func noticesOf(ctx context.Context, source string, of plugin) ([]byte, error) {
+	output, err := goCommand(ctx, source, of, "list", "-deps", "-json=ImportPath,Dir,Root,Standard,Module,GoFiles,SFiles,HFiles", pluginPackage)
 	if err != nil {
 		return nil, err
 	}

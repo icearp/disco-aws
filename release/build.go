@@ -15,7 +15,7 @@ import (
 )
 
 var (
-	// errDirty is the error for a checkout that is not exactly its commit.
+	// errDirty is the error for a checkout that has changes, which the release would not have.
 	errDirty = errors.New("the checkout has changes that are not committed")
 
 	// errOtherGo is the error for a Go that go.mod does not name.
@@ -25,41 +25,72 @@ var (
 // pluginPackage is the package of the plugin's executable.
 const pluginPackage = "github.com/icearp/disco-aws"
 
-// environment returns the environment of a go command. Of the variables that Go reads, it keeps
-// those that say where its files are and where modules come from, which go.sum checks. Every other
-// can change what is built, and so can Go's own settings file and a go.work that Git ignores.
-func environment(from []string, of plugin) []string {
-	kept := []string{"GOPATH", "GOMODCACHE", "GOCACHE", "GOPROXY"}
-	clean := slices.DeleteFunc(slices.Clone(from), func(variable string) bool {
+// without returns the variables whose names start with none of the prefixes, but for those kept.
+func without(variables, prefixes, kept []string) []string {
+	return slices.DeleteFunc(slices.Clone(variables), func(variable string) bool {
 		name, _, _ := strings.Cut(variable, "=")
-		return (strings.HasPrefix(name, "GO") || strings.HasPrefix(name, "CGO_")) && !slices.Contains(kept, name)
+		return !slices.Contains(kept, name) && slices.ContainsFunc(prefixes, func(prefix string) bool { return strings.HasPrefix(name, prefix) })
 	})
-	return append(clean,
-		"GOENV=off", "GOWORK=off", "GOTOOLCHAIN="+runtime.Version(), "GOOS="+of.OS, "GOARCH="+of.Arch, "CGO_ENABLED=0",
-	)
 }
 
-// goCommand runs go with fixed settings, and returns what it prints.
-func goCommand(ctx context.Context, of plugin, args ...string) ([]byte, error) {
+// goCommand runs go in a folder and returns what it prints. Of the variables that Go reads, it
+// passes on those that say where Go's files are and where modules come from. Every other can
+// change what is built, and so can Go's own settings file and a go.work.
+func goCommand(ctx context.Context, folder string, of plugin, args ...string) ([]byte, error) {
 	command := exec.CommandContext(ctx, "go", args...) //nolint:gosec // the arguments are those of this program
-	command.Env, command.Stderr = environment(os.Environ(), of), os.Stderr
+	command.Env = append(without(os.Environ(), []string{"GO", "CGO_"}, []string{"GOPATH", "GOMODCACHE", "GOCACHE", "GOPROXY"}),
+		"GOENV=off", "GOWORK=off", "GOTOOLCHAIN="+runtime.Version(), "GOOS="+of.OS, "GOARCH="+of.Arch, "CGO_ENABLED=0")
+	command.Dir, command.Stderr = folder, os.Stderr
 	output, err := command.Output()
 	if err != nil {
-		return nil, fmt.Errorf("go %s: %w", args[0], err)
+		return nil, fmt.Errorf("go %s: %w: %s", args[0], err, output)
 	}
 	return output, nil
 }
 
-// build builds the plugin's executable into a folder, as disco-<key>. The commit is not in it:
-// Go's stamp of it differs with the tags that a checkout has.
-func build(ctx context.Context, folder string, of plugin) error {
-	_, err := goCommand(ctx, of, "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-o", filepath.Join(folder, "disco-"+of.Key), pluginPackage)
+// git runs git in a folder and returns what it prints. The settings of the user and of the
+// machine do not count, nor do Git's variables, which can name another checkout.
+func git(ctx context.Context, folder string, args ...string) ([]byte, error) {
+	command := exec.CommandContext(ctx, "git", args...) //nolint:gosec // the arguments are those of this program
+	command.Env = append(without(os.Environ(), []string{"GIT_"}, nil), "GIT_CONFIG_NOSYSTEM=1", "GIT_CONFIG_GLOBAL="+os.DevNull)
+	command.Dir, command.Stderr = folder, os.Stderr
+	output, err := command.Output()
+	if err != nil {
+		return nil, fmt.Errorf("git %s: %w", args[0], err)
+	}
+	return output, nil
+}
+
+// clone clones the commit that is checked out in a folder into an empty one. A clone has no file
+// that Git ignores or was told to overlook, and Go would compile such a file.
+func clone(ctx context.Context, checkout, empty string) error {
+	from, err := filepath.Abs(checkout)
+	if err != nil {
+		return fmt.Errorf("find the checkout: %w", err)
+	}
+	_, err = git(ctx, empty, "clone", "--quiet", from, ".")
+	return err
+}
+
+// build builds the plugin's executable from its source into a folder, as disco-<key>. The commit
+// is not in it: Go's stamp of it differs with the tags that a checkout has.
+func build(ctx context.Context, source, folder string, of plugin) error {
+	executable, err := filepath.Abs(filepath.Join(folder, "disco-"+of.Key))
+	if err != nil {
+		return fmt.Errorf("find the folder of the release: %w", err)
+	}
+	// go.sum has the hashes of what is downloaded. A module that was changed after that is found
+	// by this command alone.
+	if _, err = goCommand(ctx, source, of, "mod", "verify"); err != nil {
+		return err
+	}
+	_, err = goCommand(ctx, source, of, "build", "-trimpath", "-buildvcs=false", "-ldflags=-s -w", "-o", executable, pluginPackage)
 	return err
 }
 
 // checkGo gives errOtherGo unless this program was built with the Go of the toolchain line.
-func checkGo(ctx context.Context) error {
-	output, err := goCommand(ctx, plugin{OS: runtime.GOOS, Arch: runtime.GOARCH}, "mod", "edit", "-json")
+func checkGo(ctx context.Context, checkout string) error {
+	output, err := goCommand(ctx, checkout, plugin{OS: runtime.GOOS, Arch: runtime.GOARCH}, "mod", "edit", "-json")
 	if err != nil {
 		return err
 	}
@@ -70,19 +101,17 @@ func checkGo(ctx context.Context) error {
 		return fmt.Errorf("read go.mod: %w", err)
 	}
 	if module.Toolchain != runtime.Version() {
-		return fmt.Errorf("%w: it names %s, and this is %s; run make release, which picks it", errOtherGo, module.Toolchain, runtime.Version())
+		return fmt.Errorf("%w: it names %q, and this is %s; run make release, which picks it", errOtherGo, module.Toolchain, runtime.Version())
 	}
 	return nil
 }
 
-// checkClean gives errDirty where a checkout is not exactly its commit. A file that Git ignores
-// does not count.
+// checkClean gives errDirty where Git reports a change in a checkout. The release is made of the
+// commit, so it would lack the change.
 func checkClean(ctx context.Context, checkout string) error {
-	status := exec.CommandContext(ctx, "git", "-C", checkout, "status", "--porcelain", "--untracked-files=all") //nolint:gosec // the folder is that of this program
-	status.Stderr = os.Stderr
-	changes, err := status.Output()
+	changes, err := git(ctx, checkout, "status", "--porcelain", "--untracked-files=all")
 	if err != nil {
-		return fmt.Errorf("ask Git for changes: %w", err)
+		return err
 	}
 	if changes = bytes.TrimSpace(changes); len(changes) > 0 {
 		return fmt.Errorf("%w; commit them or put them away:\n%s", errDirty, changes)
