@@ -109,7 +109,13 @@ jobs:
           aws kms sign --key-id "$KEY" --message fileb://dist/manifest.json --message-type RAW \
             --signing-algorithm ECDSA_SHA_384 --query Signature --output text > signature.txt
           base64 --decode signature.txt > dist/manifest.json.sig
-          test -s dist/manifest.json.sig
+
+      # With the key that disco itself trusts, because the variable SIGNING_KEY could name another.
+      - name: Check the signature as disco does
+        run: |
+          curl --fail --silent --show-error --retry 3 --output current.pem \
+            https://raw.githubusercontent.com/icearp/disco/main/internal/app/keys/current.pem
+          openssl dgst -sha384 -verify current.pem -signature dist/manifest.json.sig dist/manifest.json
 
       # After the signature, so that nothing is attested where the steps before this one fail. The
       # executable is attested too, because `disco doctor` prints the command that checks the
@@ -147,9 +153,10 @@ jobs:
         run: sha256sum --check --strict <<< "$SUMS"
 
       # The API gets the whole name refs/tags/..., because it finds no annotated tag by the short
-      # form tags/... The last command uploads the files to a draft, and publishes that when all
-      # are there.
-      - name: Publish
+      # form tags/... GitHub never takes the same tag for a second release once a published one was
+      # deleted, and `gh release create` deletes its release when an error comes back at the end. So
+      # it only makes a draft here, and the next step, which deletes nothing, publishes that.
+      - name: Make a draft
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
@@ -160,5 +167,23 @@ jobs:
             echo "error: the tag $GITHUB_REF_NAME names the commit $tagged now, and this release was built from $built; make a new version"
             exit 1
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "" \
+          there="$(gh api "repos/$GH_REPO/releases" --jq '.[] | select(.tag_name == env.GITHUB_REF_NAME) | .html_url')"
+          if [ -n "$there" ]; then
+            echo "error: an earlier run left a release or a draft for $GITHUB_REF_NAME: $there; if it is a draft, delete it and run this job again; if it is published, nothing is left to do"
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" --draft --verify-tag --title "$GITHUB_REF_NAME" --notes "" \
             dist/disco-aws_linux_amd64.tar.gz dist/manifest.json dist/manifest.json.sig
+
+      - name: Publish the draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          want="$(cd dist && sha256sum disco-aws_linux_amd64.tar.gz manifest.json manifest.json.sig)"
+          got="$(gh release view "$GITHUB_REF_NAME" --json assets --jq '.assets | sort_by(.name) | .[] | (.digest | ltrimstr("sha256:")) + "  " + .name')"
+          if [ "$got" != "$want" ]; then
+            printf 'error: the draft does not have the files that were signed; delete it and run this job again\nsigned:\n%s\nin the draft:\n%s\n' "$want" "$got"
+            exit 1
+          fi
+          gh release edit "$GITHUB_REF_NAME" --draft=false --verify-tag
