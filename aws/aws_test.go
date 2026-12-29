@@ -146,6 +146,36 @@ func TestDescriptor(t *testing.T) {
 	}
 }
 
+// TestCoverage covers "Two parts for coverage and doctor" in the design: AWS's list of resource
+// types is there, and each type of a service that is scanned is in the catalog, is in a type of
+// the catalog, or has a reason.
+func TestCoverage(t *testing.T) {
+	t.Parallel()
+
+	descriptor := aws.New().Descriptor()
+	got := descriptor.Coverage
+	if got == nil || got.List == "" || len(got.Types) == 0 || got.Hints == 0 {
+		t.Fatalf("the coverage is %+v, want a list with its types, and hints", got)
+	}
+	inCatalog, scanned := map[string]bool{}, map[string]bool{}
+	for _, collector := range descriptor.Collectors {
+		for _, name := range collector.ResourceTypes {
+			inCatalog[name] = true
+			scanned[name[:strings.LastIndex(name, ":")]] = true
+		}
+	}
+	for _, name := range got.Types {
+		if scanned[name[:strings.LastIndex(name, ":")]] && !inCatalog[name] && got.FoundIn[name] == "" && got.Gaps[name] == "" {
+			t.Errorf("nothing says why %s is not in the catalog", name)
+		}
+	}
+	for name, in := range got.FoundIn {
+		if !inCatalog[in] || !slices.Contains(got.Types, name) {
+			t.Errorf("%s is said to be in %s, want a type of the list in one of the catalog", name, in)
+		}
+	}
+}
+
 // allowed returns the actions of a policy document, and fails the test for one that is not in
 // the form of IAM or is too long.
 func allowed(t *testing.T, document string) []string {
@@ -181,7 +211,8 @@ func TestPolicies(t *testing.T) {
 	for _, document := range descriptor.Policies {
 		actions = append(actions, allowed(t, document)...)
 	}
-	want := []string{"account:GetAccountInformation", "account:ListRegions"}
+	// The last is for the check of the permissions, which no scan makes.
+	want := []string{"account:GetAccountInformation", "account:ListRegions", "iam:SimulatePrincipalPolicy"}
 	for _, collector := range descriptor.Collectors {
 		want = append(want, collector.Permissions...)
 	}

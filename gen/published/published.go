@@ -153,22 +153,23 @@ func (s Schema) Readable() bool {
 
 // ReadSchemas reads the schemas of the types whose names start with one of the namespaces,
 // such as "AWS::EC2::", from AWS's archive of all of them. It returns them in the order of
-// their types.
+// their types, and the names of all types of the archive in order.
 //
 // It gives [ErrBadFile] for an archive that it cannot read.
-func ReadSchemas(archive *zip.Reader, namespaces []string) ([]Schema, error) {
-	var schemas []Schema
+func ReadSchemas(archive *zip.Reader, namespaces []string) (schemas []Schema, all []string, err error) {
 	for _, entry := range archive.File {
 		schema, err := readSchema(entry)
 		if err != nil {
-			return nil, fmt.Errorf("%w: the CloudFormation schema %s: %w", ErrBadFile, entry.Name, err)
+			return nil, nil, fmt.Errorf("%w: the CloudFormation schema %s: %w", ErrBadFile, entry.Name, err)
 		}
+		all = append(all, schema.Type)
 		if slices.ContainsFunc(namespaces, func(namespace string) bool { return strings.HasPrefix(schema.Type, namespace) }) {
 			schemas = append(schemas, schema)
 		}
 	}
 	slices.SortFunc(schemas, func(a, b Schema) int { return strings.Compare(a.Type, b.Type) })
-	return schemas, nil
+	slices.Sort(all)
+	return schemas, all, nil
 }
 
 // readSchema reads one file of the archive.

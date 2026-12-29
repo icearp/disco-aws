@@ -22,7 +22,7 @@ require (
 	github.com/aws/aws-sdk-go-v2/service/servicequotas v1.45.3
 	github.com/aws/aws-sdk-go-v2/service/sts v1.56.0
 	github.com/aws/smithy-go v1.32.0
-	github.com/icearp/disco/plugin v0.1.1
+	github.com/icearp/disco/plugin v0.1.2
 )
 
 require (

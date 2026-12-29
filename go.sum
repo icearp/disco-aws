@@ -58,5 +58,5 @@ github.com/aws/aws-sdk-go-v2/service/sts v1.56.0 h1:DOdTh+3VuXXLYSP4WVU86eInoCun
 github.com/aws/aws-sdk-go-v2/service/sts v1.56.0/go.mod h1:4ahSZmLh0i3JnZlNIe8n6JyJTul+3aHLvXvi8MHspVQ=
 github.com/aws/smithy-go v1.32.0 h1:5NA31XJg0zfhyeKUWhP+oaLjXOI+B1VbDdej8dVGiFw=
 github.com/aws/smithy-go v1.32.0/go.mod h1:ETKfyR6YQKD5kMM7NCLBFaL1TuQ+X9hLTHdy8IM7JTg=
-github.com/icearp/disco/plugin v0.1.1 h1:HqnAAHRKATkPewc4ZcH24fVP/ZFsnnHsRZyTjt/5mhY=
-github.com/icearp/disco/plugin v0.1.1/go.mod h1:gpNM+4Wot6WtDhBvBBwr/V8JRRXiLwlVQ9xKS/XiVtE=
+github.com/icearp/disco/plugin v0.1.2 h1:FZTx+U3VYzuS+1tkle556GtRhJjP6E9VQ7icQ3L5zD8=
+github.com/icearp/disco/plugin v0.1.2/go.mod h1:gpNM+4Wot6WtDhBvBBwr/V8JRRXiLwlVQ9xKS/XiVtE=

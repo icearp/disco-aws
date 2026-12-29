@@ -78,7 +78,7 @@ func TestReadSchemas(t *testing.T) {
 	t.Parallel()
 
 	const read = `"handlers": {"read": {"permissions": ["zoo:GetCage"]}}, `
-	schemas, err := published.ReadSchemas(archive(t, map[string]string{
+	schemas, all, err := published.ReadSchemas(archive(t, map[string]string{
 		"cage.json": `{"typeName": "AWS::Zoo::Cage", ` + read + `"properties": {"Id": {}, "Tags": {}}, "primaryIdentifier": ["/properties/Id"], "tagging": {"taggable": true}}`,
 		"bar.json":  `{"typeName": "AWS::Zoo::Bar", ` + read + `"properties": {"Id": {}}, "tagging": {"taggable": false}}`,
 		"sign.json": `{"typeName": "AWS::Zoo::Sign", "handlers": {"create": {"permissions": ["zoo:MakeSign"]}}, "properties": {}}`,
@@ -94,6 +94,9 @@ func TestReadSchemas(t *testing.T) {
 	if !slices.Equal(names, []string{"AWS::Zoo::Bar", "AWS::Zoo::Cage", "AWS::Zoo::Sign"}) {
 		t.Fatalf("ReadSchemas gave %q, want the bar, the cage and the sign", names)
 	}
+	if want := []string{"AWS::Farm::Barn", "AWS::Zoo::Bar", "AWS::Zoo::Cage", "AWS::Zoo::Sign"}; !slices.Equal(all, want) {
+		t.Errorf("ReadSchemas named the types %q, want %q", all, want)
+	}
 	cage := schemas[1]
 	if !cage.Taggable || !slices.Equal(cage.Key, []string{"Id"}) || !slices.Equal(cage.Handlers["read"], []string{"zoo:GetCage"}) || schemas[0].Taggable {
 		t.Errorf("ReadSchemas gave %+v, want the cage with tags, its key and its handler, and the bar without tags", schemas)
@@ -101,7 +104,7 @@ func TestReadSchemas(t *testing.T) {
 	if !cage.Readable() || schemas[2].Readable() {
 		t.Errorf("the cage is readable: %t, and the sign: %t, want only the cage", cage.Readable(), schemas[2].Readable())
 	}
-	if schemas, err := published.ReadSchemas(archive(t, map[string]string{"a.json": "{"}), nil); !errors.Is(err, published.ErrBadFile) || schemas != nil {
+	if schemas, _, err := published.ReadSchemas(archive(t, map[string]string{"a.json": "{"}), nil); !errors.Is(err, published.ErrBadFile) || schemas != nil {
 		t.Errorf("ReadSchemas of a bad file gave %+v and the error %v, want nothing and published.ErrBadFile", schemas, err)
 	}
 }
