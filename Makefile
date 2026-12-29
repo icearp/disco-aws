@@ -1,6 +1,6 @@
-# The checks a change must pass. CI runs `make check`, and nothing else, so CI and a
-# developer run the same commands. The Go patch release and the vulnerability database can
-# still differ between the two.
+# The checks a change must pass. For a pull request and for main CI runs `make check`, and
+# nothing else, so CI and a developer run the same commands. The Go patch release and the
+# vulnerability database can still differ between the two.
 
 # Pinned tools. CI reads the golangci-lint version from here.
 GOLANGCI_LINT_VERSION := 2.16.0

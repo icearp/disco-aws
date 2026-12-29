@@ -5,6 +5,10 @@
 # nothing that the plugin depends on. It waits for the owner's approval in the environment
 # `release`. Before that, the owner compares the SHA-256 values that the job `hash` prints
 # with those of `make release` on another computer. `sign` signs nothing with other values.
+#
+# SIGNING_ROLE, a secret, and SIGNING_REGION and SIGNING_KEY, two variables, belong to that
+# environment. Never set them for the repository: GitHub makes an environment that is missing,
+# without any protection, and only their absence stops `sign` then.
 name: release
 
 on:
@@ -14,7 +18,8 @@ on:
 permissions:
   contents: read
 
-# Two releases never run at the same time, and none is cancelled halfway.
+# Two releases never run at the same time, and none is cancelled halfway. One that waits is
+# cancelled when a third comes: push the next tag when a release is done.
 concurrency:
   group: release
   cancel-in-progress: false
@@ -90,7 +95,8 @@ jobs:
 
       - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
         with:
-          role-to-assume: ${{ vars.SIGNING_ROLE }}
+          # A secret only so that the log, which everyone can read, does not show the account.
+          role-to-assume: ${{ secrets.SIGNING_ROLE }}
           aws-region: ${{ vars.SIGNING_REGION }}
           mask-aws-account-id: true
 
@@ -105,9 +111,9 @@ jobs:
           base64 --decode signature.txt > dist/manifest.json.sig
           test -s dist/manifest.json.sig
 
-      # After the signature: GitHub makes an environment that is missing, without any protection,
-      # and then AWS refuses and nothing is attested. The executable is attested too, because
-      # `disco doctor` prints the command that checks the installed one.
+      # After the signature, so that nothing is attested where the steps before this one fail. The
+      # executable is attested too, because `disco doctor` prints the command that checks the
+      # installed one.
       - uses: actions/attest@1e69f48acb82d1966a394da916b4c1698aa569d6 # v4.2.2
         with:
           subject-path: |
@@ -117,14 +123,11 @@ jobs:
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: signed
-          path: |
-            dist/disco-aws_linux_amd64.tar.gz
-            dist/manifest.json
-            dist/manifest.json.sig
+          path: dist/
           if-no-files-found: error
 
   publish:
-    needs: sign
+    needs: [hash, sign]
     runs-on: ubicloud-standard-2-ubuntu-2604
     timeout-minutes: 10
     permissions:
@@ -134,7 +137,14 @@ jobs:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           name: signed
-          path: signed
+          path: dist
+
+      # Again, because a published release cannot be changed.
+      - name: Check the files against the values that were compared
+        working-directory: dist
+        env:
+          SUMS: ${{ needs.hash.outputs.sums }}
+        run: sha256sum --check --strict <<< "$SUMS"
 
       # The command uploads the files to a draft, and publishes that when all are there.
       - name: Publish
@@ -142,11 +152,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          tagged="$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)"
+          tagged="$(gh api "repos/$GH_REPO/commits/tags/$GITHUB_REF_NAME" --jq .sha)"
           built="$(gh api "repos/$GH_REPO/commits/$GITHUB_SHA" --jq .sha)"
           if [ "$tagged" != "$built" ]; then
             echo "error: the tag $GITHUB_REF_NAME names the commit $tagged now, and this release was built from $built; make a new version"
             exit 1
           fi
           gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "" \
-            signed/disco-aws_linux_amd64.tar.gz signed/manifest.json signed/manifest.json.sig
+            dist/disco-aws_linux_amd64.tar.gz dist/manifest.json dist/manifest.json.sig
