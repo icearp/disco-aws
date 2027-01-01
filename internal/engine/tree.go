@@ -262,14 +262,34 @@ func references(properties Object, paths []string, own ...string) []plugin.Relat
 	var edges []plugin.Relationship
 	seen := map[plugin.Relationship]bool{}
 	eachText(properties, "", func(path, text string) {
-		edge := plugin.Relationship{RelationshipType: "References", PropertyPath: path, TargetResourceId: text}
-		if text == "" || slices.Contains(own, text) || seen[edge] || !isArn(text) && !slices.Contains(paths, path) {
-			return
+		targets := []string{text}
+		if !isArn(text) {
+			targets = nil
+			if slices.Contains(paths, path) {
+				targets = targetsIn(text)
+			}
 		}
-		seen[edge] = true
-		edges = append(edges, edge)
+		for _, target := range targets {
+			edge := plugin.Relationship{RelationshipType: "References", PropertyPath: path, TargetResourceId: target}
+			if !slices.Contains(own, target) && !seen[edge] {
+				seen[edge] = true
+				edges = append(edges, edge)
+			}
+		}
 	})
 	return edges
+}
+
+// targetsIn returns the unique IDs in a text. A Spot Fleet gives several subnets with a comma
+// between them. A text with a slash is the name of an alias, where a KMS key is given by one.
+func targetsIn(text string) []string {
+	var ids []string
+	for part := range strings.SplitSeq(text, ",") {
+		if part = strings.TrimSpace(part); part != "" && !strings.Contains(part, "/") {
+			ids = append(ids, part)
+		}
+	}
+	return ids
 }
 
 // isArn reports whether text is the ARN of one resource. A policy can hold a pattern that is

@@ -487,6 +487,13 @@
   },
   {
     "kind": "unique_id_field",
+    "target": "AWS::EC2::PlacementGroup",
+    "value": "GroupId",
+    "why": "The ID is named after a group, and not after the type or after what the list call lists.",
+    "source": "The API model of ec2, in gen/inputs.lock, calls it \"The ID of the placement group\". Looked up on December 31, 2026."
+  },
+  {
+    "kind": "unique_id_field",
     "target": "AWS::EC2::SecurityGroup",
     "value": "GroupId",
     "why": "The rule looks for a member named after the type, and this one is named Group alone.",

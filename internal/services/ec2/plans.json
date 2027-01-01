@@ -1685,9 +1685,7 @@
     "Name": {
       "Tag": "Name"
     },
-    "References": [
-      "GroupId"
-    ]
+    "UniqueId": "GroupId"
   },
   {
     "Type": "AWS::EC2::PrefixList",

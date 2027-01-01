@@ -34,7 +34,7 @@ func referring(t *testing.T, some ...smithy.Member) planner.Inputs {
 	return in
 }
 
-// TestReferencePaths covers "Reference paths" under "Resource identity" in the design: a member
+// TestReferencePaths covers "Relationships" in part 3 of "Provider plugin code structure" in the design: a member
 // that is named after a type's unique ID holds the ID of a resource of that type.
 func TestReferencePaths(t *testing.T) {
 	t.Parallel()
@@ -97,13 +97,27 @@ func TestReferencesOfAnotherService(t *testing.T) {
 	}
 }
 
-// TestIdsLeftOut covers the line in the report for each name that looks like an ID and is no
-// reference, so that a reader of a regeneration sees what has no edge.
+// TestReferencesBetweenGlobalTypes covers the other side of the scope: the core finds a resource
+// in no Region from another in none.
+func TestReferencesBetweenGlobalTypes(t *testing.T) {
+	t.Parallel()
+
+	in := referring(t, text("KeeperId"), text("CageId"))
+	addHint(t, &in, hints.CallRegion, "AWS::Zoo::Animal", "us-west-2")
+	plans, _ := run(t, in)
+	if got := plans["Animal"].References; !slices.Equal(got, []string{"KeeperId"}) {
+		t.Errorf("the reference paths are %q, want the keeper's alone", got)
+	}
+}
+
+// TestIdsLeftOut covers the line in the report for each name that looks like an ID, or that
+// names a type and has no Id at its end, and is no reference. A reader of a regeneration then
+// sees what has no edge.
 func TestIdsLeftOut(t *testing.T) {
 	t.Parallel()
 
-	_, report := run(t, referring(t, text("CageId"), text("GoldenCageId"), texts("TicketIds"), listOf("Groups", text("Arn"), text("GroupId")), text("Name")))
-	if got, want := report.IdsLeftOut, []string{"GoldenCageId", "TicketIds"}; !slices.Equal(got, want) {
+	_, report := run(t, referring(t, text("CageId"), text("GoldenCageId"), texts("TicketIds"), listOf("Groups", text("Arn"), text("GroupId")), text("Name"), texts("SpareCages"), text("CageIdentifier"), text("GoldenCage")))
+	if got, want := report.IdsLeftOut, []string{"CageIdentifier", "GoldenCageId", "SpareCages", "TicketIds"}; !slices.Equal(got, want) {
 		t.Errorf("the report has %q, want %q", got, want)
 	}
 }

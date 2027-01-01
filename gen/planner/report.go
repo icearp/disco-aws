@@ -41,9 +41,10 @@ type Report struct {
 	// Idle are the types that can be read by ID, and that no planned type can name.
 	Idle []string `json:"Idle"`
 
-	// IdsLeftOut are the names of members that end in Id, or in Ids for a list, and that are no
-	// reference in at least one place: they name no planned type that the core can find from
-	// there by its unique ID.
+	// IdsLeftOut are the names of members that can hold an ID and that are no reference in at
+	// least one place. A name that ends in Id, or in Ids for a list, names no planned type there
+	// that the core can find by its unique ID. A name such as Subnets or SubnetIdentifier does,
+	// and does not say whether its text is an ID.
 	IdsLeftOut []string `json:"IdsLeftOut"` //nolint:revive // the plural of Id, as the API models write it
 
 	// SetAside holds, for each type, the calls that a CloudFormation handler names and the

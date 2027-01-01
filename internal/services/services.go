@@ -3187,7 +3187,7 @@ func Catalog() []plugin.Collector {
 			ApiService:    "ec2",
 			ServiceName:   "Amazon Elastic Compute Cloud",
 			ResourceTypes: []string{"AWS::EC2::PlacementGroup"},
-			Replacement:   map[string]string{"AWS::EC2::PlacementGroup": "None"},
+			Replacement:   map[string]string{"AWS::EC2::PlacementGroup": "UniqueId"},
 			Level:         "PerRegion",
 			Permissions: []string{
 				"ec2:DescribePlacementGroups",
@@ -3208,10 +3208,7 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Key",
 				"Tags[*].Value",
 			},
-			References: []string{
-				"GroupId",
-			},
-			SchemaHash: "47aab226af3f0fd68bde54863ab27ff77278bcbaaeaa990a069291174777fcc5",
+			SchemaHash: "826f74a85992105297bde60fb5b5bf7a19558f9c998c77ff72871e90a5b336ad",
 		},
 		{
 			CollectorId:   "aws.ec2.prefixlist",

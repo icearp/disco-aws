@@ -76,6 +76,9 @@ func (s *referenceSearch) in(shape *smithy.Shape, at string, within []*smithy.Sh
 		name, valuePath := idOf(member, path)
 		switch {
 		case name == "":
+			if s.isNamedAfterType(typeIdOf(member)) {
+				s.leftOut[member.Name] = true
+			}
 			s.in(member.Shape, path, within)
 		case hasArn && s.isMemberOf(name):
 			// The ARN beside the ID is that of the same resource, and has an edge.
@@ -104,6 +107,19 @@ func idOf(member smithy.Member, path string) (name, valuePath string) {
 		return "", ""
 	}
 	return name, valuePath
+}
+
+// typeIdOf returns what the name of a member with text would be if it ended in Id: SubnetId for a
+// SubnetIdentifier, and for a list with the name Subnets. It is empty for a member without text.
+func typeIdOf(member smithy.Member) string {
+	name, kind := member.Name, member.Shape.Kind
+	if kind == smithy.List {
+		name, kind = strings.TrimSuffix(name, "s"), member.Shape.Element.Kind
+	}
+	if kind != smithy.String {
+		return ""
+	}
+	return strings.TrimSuffix(name, "Identifier") + "Id"
 }
 
 // isMemberOf reports whether a name is that of the member which holds the unique ID in the
