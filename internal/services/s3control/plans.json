@@ -61,7 +61,12 @@
       "Tag": "Name"
     },
     "UniqueId": "AccessGrantId",
-    "CreatedTime": "CreatedAt"
+    "CreatedTime": "CreatedAt",
+    "References": [
+      "AccessGrantsLocationId",
+      "GetAccessGrant.AccessGrantId",
+      "GetAccessGrant.AccessGrantsLocationId"
+    ]
   },
   {
     "Type": "AWS::S3::AccessGrantsInstance",
@@ -119,7 +124,10 @@
       "Tag": "Name"
     },
     "UniqueId": "AccessGrantsInstanceId",
-    "CreatedTime": "CreatedAt"
+    "CreatedTime": "CreatedAt",
+    "References": [
+      "GetAccessGrantsInstance.AccessGrantsInstanceId"
+    ]
   },
   {
     "Type": "AWS::S3::AccessGrantsLocation",
@@ -183,7 +191,10 @@
       "Tag": "Name"
     },
     "UniqueId": "AccessGrantsLocationId",
-    "CreatedTime": "CreatedAt"
+    "CreatedTime": "CreatedAt",
+    "References": [
+      "GetAccessGrantsLocation.AccessGrantsLocationId"
+    ]
   },
   {
     "Type": "AWS::S3::AccessPoint",
@@ -262,7 +273,11 @@
     "Name": {
       "Path": "Name"
     },
-    "CreatedTime": "GetAccessPoint.CreationDate"
+    "CreatedTime": "GetAccessPoint.CreationDate",
+    "References": [
+      "GetAccessPoint.VpcConfiguration.VpcId",
+      "VpcConfiguration.VpcId"
+    ]
   },
   {
     "Type": "AWS::S3::MultiRegionAccessPoint",
@@ -422,7 +437,13 @@
     "Tags": "GetStorageLensConfigurationTagging.Tags",
     "Name": {
       "Tag": "Name"
-    }
+    },
+    "References": [
+      "GetStorageLensConfiguration.StorageLensConfiguration.DataExport.S3BucketDestination.Encryption.SSEKMS.KeyId",
+      "GetStorageLensConfiguration.StorageLensConfiguration.DataExport.StorageLensTableDestination.Encryption.SSEKMS.KeyId",
+      "GetStorageLensConfiguration.StorageLensConfiguration.ExpandedPrefixesDataExport.S3BucketDestination.Encryption.SSEKMS.KeyId",
+      "GetStorageLensConfiguration.StorageLensConfiguration.ExpandedPrefixesDataExport.StorageLensTableDestination.Encryption.SSEKMS.KeyId"
+    ]
   },
   {
     "Type": "AWS::S3::StorageLensGroup",

@@ -10,6 +10,7 @@ import (
 	"encoding/json/jsontext"
 	"maps"
 	"slices"
+	"strings"
 )
 
 // Plan is how one resource type is listed, read and identified.
@@ -54,6 +55,10 @@ type Plan struct {
 	// Ordered are the lists whose order is content.
 	Ordered []string `json:"Ordered,omitempty"`
 
+	// References are the paths whose value is the unique ID of another resource, as vpc-1. The
+	// record has an edge for each, beside one for each ARN.
+	References []string `json:"References,omitempty"`
+
 	// Owner is the path of the account that owns the resource, or empty.
 	Owner string `json:"Owner,omitempty"`
 
@@ -96,6 +101,24 @@ func (p *Plan) Calls() []Call {
 	return append(calls, p.Reads...)
 }
 
+// InRecord returns paths of the plan as paths in a record. Where a path starts with the name of a
+// read, the record has each answer of a read that repeats.
+func (p *Plan) InRecord(paths []string) []string {
+	answers := map[string]string{}
+	for _, read := range p.Reads {
+		answers[read.Operation] = read.Member()
+	}
+	changed := make([]string, 0, len(paths))
+	for _, path := range paths {
+		first, rest, _ := strings.Cut(path, ".")
+		if answer, has := answers[first]; has {
+			path = answer + "." + rest
+		}
+		changed = append(changed, path)
+	}
+	return changed
+}
+
 // with returns a copy of the call with one more input.
 func (c Call) with(name string, binding Binding) Call {
 	inputs := map[string]Binding{name: binding}
@@ -131,6 +154,15 @@ type Call struct {
 	// Documents are the paths, in the operation's whole answer, of text that can hold a JSON
 	// document. Where it holds an object, the object is stored in place of the text.
 	Documents []string `json:"Documents,omitempty"`
+}
+
+// Member returns the path of the answer in a record: the name of the operation, and each
+// element of the list for a read that repeats.
+func (c *Call) Member() string {
+	if c.Repeats() {
+		return c.Operation + "[*]"
+	}
+	return c.Operation
 }
 
 // Repeats reports whether a read makes one call for each of several values. The answers of

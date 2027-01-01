@@ -256,13 +256,14 @@ func objectIn(text string) Object {
 }
 
 // references returns an edge for each text in the properties that is the ARN of another
-// resource. A path that leads to one resource twice has one edge.
-func references(properties Object, own string) []plugin.Relationship {
+// resource, or that is at one of the paths, where the unique ID of another resource is. own are
+// the IDs of the resource itself. A path that leads to one resource twice has one edge.
+func references(properties Object, paths []string, own ...string) []plugin.Relationship {
 	var edges []plugin.Relationship
 	seen := map[plugin.Relationship]bool{}
 	eachText(properties, "", func(path, text string) {
 		edge := plugin.Relationship{RelationshipType: "References", PropertyPath: path, TargetResourceId: text}
-		if text == own || !isArn(text) || seen[edge] {
+		if text == "" || slices.Contains(own, text) || seen[edge] || !isArn(text) && !slices.Contains(paths, path) {
 			return
 		}
 		seen[edge] = true

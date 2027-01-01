@@ -354,6 +354,12 @@
     "Ordered": [
       "GetBucketCors.CORSRules",
       "GetBucketWebsite.RoutingRules"
+    ],
+    "References": [
+      "GetBucketEncryption.ServerSideEncryptionConfiguration.Rules[*].ApplyServerSideEncryptionByDefault.KMSMasterKeyID",
+      "GetBucketInventoryConfiguration.InventoryConfiguration.Destination.S3BucketDestination.Encryption.SSEKMS.KeyId",
+      "GetBucketReplication.ReplicationConfiguration.Rules[*].Destination.EncryptionConfiguration.ReplicaKmsKeyID",
+      "ListBucketInventoryConfigurations.InventoryConfigurationList[*].Destination.S3BucketDestination.Encryption.SSEKMS.KeyId"
     ]
   },
   {

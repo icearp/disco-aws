@@ -215,6 +215,11 @@
     },
     "UniqueId": "PolicyId",
     "CreatedTime": "CreateDate",
+    "References": [
+      "ListEntitiesForPolicy.PolicyGroups[*].GroupId",
+      "ListEntitiesForPolicy.PolicyRoles[*].RoleId",
+      "ListEntitiesForPolicy.PolicyUsers[*].UserId"
+    ],
     "OwnerInArn": true,
     "Global": true
   },

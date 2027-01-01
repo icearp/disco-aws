@@ -86,6 +86,9 @@ type generator struct {
 	// actionOf is the IAM action that allows an operation.
 	actionOf map[*smithy.Operation]string
 
+	// idsLeftOut are the names of members that look like an ID and lead to no planned type.
+	idsLeftOut []string
+
 	errs []error
 }
 
@@ -263,6 +266,7 @@ func (g *generator) plan() {
 	g.mergeSame()
 	g.planNamedBy()
 	g.askWhereTheParentIs()
+	g.planReferences()
 }
 
 // startLists starts the list call of each type that is no part of another, and returns

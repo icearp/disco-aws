@@ -41,6 +41,11 @@ type Report struct {
 	// Idle are the types that can be read by ID, and that no planned type can name.
 	Idle []string `json:"Idle"`
 
+	// IdsLeftOut are the names of members that end in Id, or in Ids for a list, and that are no
+	// reference in at least one place: they name no planned type that the core can find from
+	// there by its unique ID.
+	IdsLeftOut []string `json:"IdsLeftOut"` //nolint:revive // the plural of Id, as the API models write it
+
 	// SetAside holds, for each type, the calls that a CloudFormation handler names and the
 	// plan does not make, each with the reason.
 	SetAside map[string][]string `json:"SetAside"`
@@ -95,7 +100,7 @@ func (g *generator) report(in Inputs) Report {
 	for _, name := range g.noHandler {
 		r.Gaps[name] = "its CloudFormation schema has no handler that lists or reads it"
 	}
-	r.Actions = sortedKeys(actions)
+	r.Actions, r.IdsLeftOut = sortedKeys(actions), g.idsLeftOut
 	for _, hint := range in.Hints {
 		r.Hints = append(r.Hints, string(hint.Kind)+" "+hint.Target)
 	}

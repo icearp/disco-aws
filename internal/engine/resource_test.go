@@ -259,6 +259,40 @@ func TestReferences(t *testing.T) {
 	}
 }
 
+// TestReferencesByUniqueId covers the other half of the same part: an edge for the value at each
+// reference path of the plan, as AWS gives it, but for the resource's own unique ID.
+func TestReferencesByUniqueId(t *testing.T) {
+	t.Parallel()
+
+	const role = "arn:aws:iam::" + account + ":role/keeper"
+	each := read("GetCage", map[string]plan.Binding{"Lock": {From: plan.FromEachValue, Values: []jsontext.Value{jsontext.Value(`"a"`), jsontext.Value(`"b"`)}}})
+	p := cages(each)
+	p.UniqueId = "CageId"
+	p.References = []string{"GetCage.VpcId", "Home.VpcId", "MotherId", "RoleId", "VpcIds[*]"}
+	item := engine.Object{
+		"Arn": leoArn, "Name": "leo", "CageId": "cage-1", "MotherId": "cage-1", "RoleId": role, "OtherId": "vpc-9", "VpcIds": []engine.Value{"vpc-1", "vpc-2", "vpc-1", ""},
+		"Home": engine.Object{"VpcId": "vpc-1"},
+	}
+	found, _, err := scan(t, p, &service{pages: map[string][]page{
+		"ListCages": answer(listed(item)), "GetCage Lock=a Name=leo": answer(engine.Object{"VpcId": "vpc-3"}), "GetCage Lock=b Name=leo": answer(engine.Object{"VpcId": "cage-1"}),
+	}})
+	if err != nil || len(found) != 1 {
+		t.Fatalf("the scan gave %d resources and the error %v, want one", len(found), err)
+	}
+	var edges []string
+	for _, edge := range found[0].Relationships {
+		edges = append(edges, edge.RelationshipType+" "+edge.PropertyPath+" "+edge.TargetResourceId)
+	}
+	want := []string{
+		"References GetCage[*].VpcId vpc-3", "References Home.VpcId vpc-1", "References RoleId " + role,
+		"References VpcIds[*] vpc-1", "References VpcIds[*] vpc-2",
+	}
+	slices.Sort(edges)
+	if !slices.Equal(edges, want) {
+		t.Errorf("Run gave the edges %q, want %q", edges, want)
+	}
+}
+
 // TestCheck covers the plans that the engine refuses, because they ask for more than it does.
 func TestCheck(t *testing.T) {
 	t.Parallel()

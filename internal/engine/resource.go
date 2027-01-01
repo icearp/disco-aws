@@ -51,7 +51,7 @@ func (r *reading) record() (plugin.Resource, error) {
 	record := plugin.Resource{
 		ResourceId: r.id, ResourceType: r.plan.Type, SubAccountId: r.env.Unit.SubAccountId, RegionId: r.env.Unit.RegionId,
 		ParentResourceId: r.parentId, AvailabilityZone: zoneOf(r.item, r.plan.Zones),
-		Relationships: references(properties, r.id), Unread: r.unread,
+		Unread: r.unread,
 	}
 	var err error
 	if record.Tags, err = tagsAt(properties, r.plan.Tags); err != nil {
@@ -65,6 +65,7 @@ func (r *reading) record() (plugin.Resource, error) {
 			return plugin.Resource{}, err
 		}
 	}
+	record.Relationships = references(properties, r.plan.InRecord(r.plan.References), r.id, record.UniqueId)
 	if r.plan.Name.Tag != "" {
 		record.ResourceName = record.Tags[r.plan.Name.Tag]
 	}

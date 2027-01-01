@@ -32,7 +32,12 @@
     "Zones": [
       "AvailabilityZones"
     ],
-    "CreatedTime": "SnapshotCreateTime"
+    "CreatedTime": "SnapshotCreateTime",
+    "References": [
+      "DbClusterResourceId",
+      "KmsKeyId",
+      "VpcId"
+    ]
   },
   {
     "Type": "AWS::RDS::CustomDBEngineVersion",
@@ -53,7 +58,10 @@
     "Name": {
       "Tag": "Name"
     },
-    "CreatedTime": "CreateTime"
+    "CreatedTime": "CreateTime",
+    "References": [
+      "KMSKeyId"
+    ]
   },
   {
     "Type": "AWS::RDS::DBCluster",
@@ -89,6 +97,17 @@
     ],
     "Ordered": [
       "DomainMemberships[*].DnsIps"
+    ],
+    "References": [
+      "ActivityStreamKmsKeyId",
+      "KmsKeyId",
+      "MasterUserSecret.KmsKeyId",
+      "PendingModifiedValues.RdsCustomClusterConfiguration.InterconnectSubnetId",
+      "PendingModifiedValues.RdsCustomClusterConfiguration.TransitGatewayMulticastDomainId",
+      "PerformanceInsightsKMSKeyId",
+      "RdsCustomClusterConfiguration.InterconnectSubnetId",
+      "RdsCustomClusterConfiguration.TransitGatewayMulticastDomainId",
+      "VpcSecurityGroups[*].VpcSecurityGroupId"
     ]
   },
   {
@@ -197,6 +216,14 @@
     ],
     "Ordered": [
       "DomainMemberships[*].DnsIps"
+    ],
+    "References": [
+      "ActivityStreamKmsKeyId",
+      "DBSubnetGroup.VpcId",
+      "KmsKeyId",
+      "MasterUserSecret.KmsKeyId",
+      "PerformanceInsightsKMSKeyId",
+      "VpcSecurityGroups[*].VpcSecurityGroupId"
     ]
   },
   {
@@ -275,7 +302,12 @@
     "Name": {
       "Path": "DBProxyName"
     },
-    "CreatedTime": "CreatedDate"
+    "CreatedTime": "CreatedDate",
+    "References": [
+      "VpcId",
+      "VpcSecurityGroupIds[*]",
+      "VpcSubnetIds[*]"
+    ]
   },
   {
     "Type": "AWS::RDS::DBProxyEndpoint",
@@ -311,7 +343,12 @@
     "Name": {
       "Path": "DBProxyEndpointName"
     },
-    "CreatedTime": "CreatedDate"
+    "CreatedTime": "CreatedDate",
+    "References": [
+      "VpcId",
+      "VpcSecurityGroupIds[*]",
+      "VpcSubnetIds[*]"
+    ]
   },
   {
     "Type": "AWS::RDS::DBProxyTargetGroup",
@@ -442,7 +479,12 @@
       "AvailabilityZone",
       "SnapshotAvailabilityZone"
     ],
-    "CreatedTime": "SnapshotCreateTime"
+    "CreatedTime": "SnapshotCreateTime",
+    "References": [
+      "DbiResourceId",
+      "KmsKeyId",
+      "VpcId"
+    ]
   },
   {
     "Type": "AWS::RDS::DBSubnetGroup",
@@ -473,7 +515,10 @@
     "Tags": "ListTagsForResource.TagList",
     "Name": {
       "Path": "DBSubnetGroupName"
-    }
+    },
+    "References": [
+      "VpcId"
+    ]
   },
   {
     "Type": "AWS::RDS::Deployment",
@@ -595,7 +640,10 @@
     "Name": {
       "Path": "IntegrationName"
     },
-    "CreatedTime": "IntegrationCreateTime"
+    "CreatedTime": "IntegrationCreateTime",
+    "References": [
+      "KMSKeyId"
+    ]
   },
   {
     "Type": "AWS::RDS::OptionGroup",
@@ -629,6 +677,10 @@
     "Tags": "ListTagsForResource.TagList",
     "Name": {
       "Path": "OptionGroupName"
-    }
+    },
+    "References": [
+      "Options[*].VpcSecurityGroupMemberships[*].VpcSecurityGroupId",
+      "VpcId"
+    ]
   }
 ]
