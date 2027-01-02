@@ -21,7 +21,10 @@
     "Name": {
       "Path": "AliasName"
     },
-    "CreatedTime": "CreationDate"
+    "CreatedTime": "CreationDate",
+    "References": [
+      "TargetKeyId"
+    ]
   },
   {
     "Type": "AWS::KMS::Key",
@@ -95,6 +98,9 @@
       "Tag": "Name"
     },
     "UniqueId": "KeyId",
-    "CreatedTime": "DescribeKey.KeyMetadata.CreationDate"
+    "CreatedTime": "DescribeKey.KeyMetadata.CreationDate",
+    "References": [
+      "GetKeyRotationStatus.KeyId"
+    ]
   }
 ]

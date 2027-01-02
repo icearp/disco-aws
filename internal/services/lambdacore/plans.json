@@ -42,7 +42,11 @@
     "Tags": "ListTags.Tags",
     "Name": {
       "Path": "Name"
-    }
+    },
+    "References": [
+      "GetNetworkConnector.Configuration.VpcEgressConfiguration.SecurityGroupIds[*]",
+      "GetNetworkConnector.Configuration.VpcEgressConfiguration.SubnetIds[*]"
+    ]
   },
   {
     "Type": "AWS::Lambda::Runtime",

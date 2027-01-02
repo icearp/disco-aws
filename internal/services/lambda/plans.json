@@ -106,7 +106,13 @@
     "Tags": "ListTags.Tags",
     "Name": {
       "Tag": "Name"
-    }
+    },
+    "References": [
+      "GetCapacityProvider.CapacityProvider.VpcConfig.SecurityGroupIds[*]",
+      "GetCapacityProvider.CapacityProvider.VpcConfig.SubnetIds[*]",
+      "VpcConfig.SecurityGroupIds[*]",
+      "VpcConfig.SubnetIds[*]"
+    ]
   },
   {
     "Type": "AWS::Lambda::CodeSigningConfig",
@@ -154,7 +160,10 @@
     "Name": {
       "Tag": "Name"
     },
-    "UniqueId": "CodeSigningConfigId"
+    "UniqueId": "CodeSigningConfigId",
+    "References": [
+      "GetCodeSigningConfig.CodeSigningConfig.CodeSigningConfigId"
+    ]
   },
   {
     "Type": "AWS::Lambda::EventInvokeConfig",
@@ -360,6 +369,14 @@
       "ImageConfigResponse.ImageConfig.Command",
       "ImageConfigResponse.ImageConfig.EntryPoint",
       "Layers"
+    ],
+    "References": [
+      "GetFunction.Configuration.VpcConfig.SecurityGroupIds[*]",
+      "GetFunction.Configuration.VpcConfig.SubnetIds[*]",
+      "GetFunction.Configuration.VpcConfig.VpcId",
+      "VpcConfig.SecurityGroupIds[*]",
+      "VpcConfig.SubnetIds[*]",
+      "VpcConfig.VpcId"
     ]
   },
   {
@@ -661,6 +678,14 @@
     "ResourceId": {
       "Rule": "Member",
       "Path": "FunctionArn"
-    }
+    },
+    "References": [
+      "GetFunctionConfiguration.VpcConfig.SecurityGroupIds[*]",
+      "GetFunctionConfiguration.VpcConfig.SubnetIds[*]",
+      "GetFunctionConfiguration.VpcConfig.VpcId",
+      "VpcConfig.SecurityGroupIds[*]",
+      "VpcConfig.SubnetIds[*]",
+      "VpcConfig.VpcId"
+    ]
   }
 ]

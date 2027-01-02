@@ -156,6 +156,7 @@ func catalogText(catalog []plugin.Collector) string {
 			{"Volatile", entry.Volatile},
 			{"SecretPaths", entry.SecretPaths},
 			{"Ordered", entry.Ordered},
+			{"References", entry.References},
 		} {
 			if len(list.values) > 0 {
 				fmt.Fprintf(&text, "%s: %s,\n", list.name, listText(list.values))

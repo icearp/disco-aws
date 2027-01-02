@@ -25,6 +25,8 @@ func TestRead(t *testing.T) {
 		text string
 		good bool
 	}{
+		{"AMemberThatHoldsAnId", "[" + entry("holds_id", "b:c:d", `{"holds": true, "except": ["e"]}`) + "]", true},
+		{"AMemberThatHoldsNoId", "[" + entry("holds_id", "b:c:d", `{"holds": false}`) + "]", true},
 		{"TwoInOrder", "[" + entry("belongs_to", "b", `"c"`) + "," + good + "]", true},
 		{"OutOfOrder", "[" + good + "," + entry("belongs_to", "b", `"c"`) + "]", false},
 		{"OneTwice", "[" + good + "," + good + "]", false},

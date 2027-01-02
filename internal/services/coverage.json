@@ -1982,5 +1982,5 @@
     "AWS::RDS::DBSecurityGroup": "its CloudFormation schema has no handler that lists or reads it",
     "AWS::RDS::DBSecurityGroupIngress": "its CloudFormation schema has no handler that lists or reads it"
   },
-  "Hints": 73
+  "Hints": 110
 }

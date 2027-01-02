@@ -332,7 +332,8 @@ func zonePaths(shape *smithy.Shape, below string, within []*smithy.Shape) []stri
 // uniqueId returns the member that holds the ID which AWS gives to one resource only: a member
 // named after the type, or after what the list call lists, with Id or ResourceId after it. It
 // can be a part of the ResourceId, as a VpcId is, and other resources then name the resource
-// by it. A derived ResourceId means that AWS gives the resource no ID.
+// by it. Else it is the ID that the ARN is made of, as the AllocationId of an Elastic IP. A
+// derived ResourceId means that AWS gives the resource no ID.
 func (g *generator) uniqueId(d *draft) string {
 	if hinted, has := hints.Lookup[string](g.hints, hints.UniqueIdField, d.Type); has {
 		g.checkMembers(d, hints.UniqueIdField, memberNames(d.item), []string{hinted})
@@ -351,10 +352,27 @@ func (g *generator) uniqueId(d *draft) string {
 			}
 		}
 	}
-	if len(found) != 1 {
+	if len(found) == 0 {
+		return idInArn(d)
+	}
+	if len(found) > 1 {
 		return ""
 	}
 	return found[0]
+}
+
+// idInArn returns the member that alone fills the ARN format of a type, where it is named as an
+// ID: nothing else tells the resources apart.
+func idInArn(d *draft) string {
+	if d.ResourceId.Rule != plan.Format || len(d.ResourceId.Parts) != 1 {
+		return ""
+	}
+	for _, member := range d.ResourceId.Parts {
+		if strings.HasSuffix(member, "Id") {
+			return member
+		}
+	}
+	return ""
 }
 
 // volatile returns the paths that change while the resource stays the same: those that hints

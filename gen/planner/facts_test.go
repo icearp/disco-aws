@@ -122,6 +122,29 @@ func TestTheUniqueIdOfAResourceWithNoArn(t *testing.T) {
 	}
 }
 
+// TestTheUniqueIdInAnArn covers a type whose ARN format has one part, which an ID of another
+// name than the type's fills: that ID tells the resources apart. A name that fills it does not,
+// because another resource can get the name later.
+func TestTheUniqueIdInAnArn(t *testing.T) {
+	t.Parallel()
+
+	for member, want := range map[string]string{"TicketId": "TicketId", "TicketName": ""} {
+		list := operation("ListCages", nil, members(listOf("Cages", text(member), text("KeeperId"))))
+		in := zoo([]published.Schema{schema("Cage", "ListCages", "")}, list)
+		format(in, "cage", "cage/${"+member+"}")
+		plans, _ := run(t, in)
+		if got := plans["Cage"]; got.ResourceId.Rule != plan.Format || got.UniqueId != want {
+			t.Errorf("with the ResourceId %+v the unique ID is %q, want %q", got.ResourceId, got.UniqueId, want)
+		}
+	}
+	list := operation("ListCages", nil, members(listOf("Cages", text("TicketId"), text("HouseId"))))
+	in := zoo([]published.Schema{schema("Cage", "ListCages", "")}, list)
+	format(in, "cage", "house/${HouseId}/cage/${TicketId}")
+	if plans, _ := run(t, in); plans["Cage"].UniqueId != "" {
+		t.Errorf("the unique ID of a cage whose ARN has two parts is %q, want none", plans["Cage"].UniqueId)
+	}
+}
+
 // TestFactsThatAreRefused covers "The generator stops with an error" of the design: a schema
 // that says its type has tags where nothing has them, and a hint that does not apply.
 func TestFactsThatAreRefused(t *testing.T) {

@@ -68,6 +68,11 @@ const (
 	// says something.
 	AcceptsArn Kind = "accepts_arn"
 
+	// HoldsId says whether a member holds the unique ID of a resource, where its name says
+	// something else. Its target is an API service, a structure and a member, as
+	// "ec2:Route:GatewayId". Its value is a [Holding].
+	HoldsId Kind = "holds_id"
+
 	// UniqueIdField gives the member that holds the ID which AWS never gives again.
 	UniqueIdField Kind = "unique_id_field"
 
@@ -111,6 +116,14 @@ const (
 type Source struct {
 	Operation string `json:"operation"`
 	Path      string `json:"path"`
+}
+
+// Holding is the value of [HoldsId]. Except has the values that get no edge at any reference path
+// of a type that has the member: a word in place of an ID, as a route has local for its
+// GatewayId, or an ID that two types share, as default in S3 Access Grants.
+type Holding struct {
+	Holds  bool     `json:"holds"`
+	Except []string `json:"except,omitempty"`
 }
 
 // InputSets are the values of [ListInputValue]. Each element holds the inputs of one call.
@@ -202,6 +215,8 @@ func (k Kind) value() any {
 		return new(map[string]string)
 	case ListInputValue:
 		return new(InputSets)
+	case HoldsId:
+		return new(Holding)
 	case ListInputFromCall:
 		return new(map[string]Source)
 	default:
