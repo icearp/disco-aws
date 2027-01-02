@@ -118,9 +118,9 @@ type Source struct {
 	Path      string `json:"path"`
 }
 
-// Holding is the value of [HoldsId]. Except has the words that the member can have in place of an
-// ID, as a route has local for its GatewayId. They lead nowhere at any reference path of a type
-// that has the member.
+// Holding is the value of [HoldsId]. Except has the values that get no edge at any reference path
+// of a type that has the member: a word in place of an ID, as a route has local for its
+// GatewayId, or an ID that two types share, as default in S3 Access Grants.
 type Holding struct {
 	Holds  bool     `json:"holds"`
 	Except []string `json:"except,omitempty"`
