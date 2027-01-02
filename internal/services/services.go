@@ -849,9 +849,10 @@ func Catalog() []plugin.Collector {
 			References: []string{
 				"InstanceId",
 				"NetworkInterfaceId",
+				"PublicIpv4Pool",
 				"SubnetId",
 			},
-			SchemaHash: "5510479d4b4c00da4cd9cdb6e07284040b4a2db3dbe937a0e13e0db9ea87a50f",
+			SchemaHash: "2d204c03ede558e867535a32a021af1a47853602c82d78e0032fec4d14345b3d",
 		},
 		{
 			CollectorId:   "aws.ec2.fcapolicy",
@@ -3470,6 +3471,7 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"Associations[*].GatewayId",
+				"Associations[*].PublicIpv4Pool",
 				"Associations[*].RouteTableId",
 				"Associations[*].SubnetId",
 				"PropagatingVgws[*].GatewayId",
@@ -3484,7 +3486,7 @@ func Catalog() []plugin.Collector {
 				"Routes[*].VpcPeeringConnectionId",
 				"VpcId",
 			},
-			SchemaHash: "be7ea88b34e09af1673bf4f61082ee36af36f5eb24a53e6aa6b1192cdcc53709",
+			SchemaHash: "769f2658e7485406bbd2541f5e8dc3ea3e4f8b120883d76ab43b8e075985116c",
 		},
 		{
 			CollectorId:   "aws.ec2.secondarynetwork",
@@ -3918,6 +3920,7 @@ func Catalog() []plugin.Collector {
 			References: []string{
 				"SpotFleetRequestConfig.LaunchSpecifications[*].BlockDeviceMappings[*].Ebs.KmsKeyId",
 				"SpotFleetRequestConfig.LaunchSpecifications[*].BlockDeviceMappings[*].Ebs.SnapshotId",
+				"SpotFleetRequestConfig.LaunchSpecifications[*].NetworkInterfaces[*].Groups[*]",
 				"SpotFleetRequestConfig.LaunchSpecifications[*].NetworkInterfaces[*].NetworkInterfaceId",
 				"SpotFleetRequestConfig.LaunchSpecifications[*].NetworkInterfaces[*].SubnetId",
 				"SpotFleetRequestConfig.LaunchSpecifications[*].SecurityGroups[*].GroupId",
@@ -3925,7 +3928,7 @@ func Catalog() []plugin.Collector {
 				"SpotFleetRequestConfig.LaunchTemplateConfigs[*].LaunchTemplateSpecification.LaunchTemplateId",
 				"SpotFleetRequestConfig.LaunchTemplateConfigs[*].Overrides[*].SubnetId",
 			},
-			SchemaHash: "dd2de0bd949946de44a30bd90b3e0f69d31d97c4c58c0cb700ca0543e19433fd",
+			SchemaHash: "f9b76e9384f28355dffda8f70f6db1802fdbd02d89995611dec44169848e7fa2",
 		},
 		{
 			CollectorId:   "aws.ec2.sqlhastandbydetectedinstance",

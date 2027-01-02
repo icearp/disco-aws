@@ -66,6 +66,9 @@
       "AccessGrantsLocationId",
       "GetAccessGrant.AccessGrantId",
       "GetAccessGrant.AccessGrantsLocationId"
+    ],
+    "Placeholders": [
+      "default"
     ]
   },
   {

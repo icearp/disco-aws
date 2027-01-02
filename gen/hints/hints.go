@@ -119,7 +119,8 @@ type Source struct {
 }
 
 // Holding is the value of [HoldsId]. Except has the words that the member can have in place of an
-// ID, as a route has local for its GatewayId.
+// ID, as a route has local for its GatewayId. They lead nowhere at any reference path of a type
+// that has the member.
 type Holding struct {
 	Holds  bool     `json:"holds"`
 	Except []string `json:"except,omitempty"`

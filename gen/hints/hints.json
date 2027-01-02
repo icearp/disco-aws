@@ -214,12 +214,27 @@
   },
   {
     "kind": "holds_id",
+    "target": "ec2:Address:PublicIpv4Pool",
+    "value": {
+      "holds": true,
+      "except": [
+        "amazon"
+      ]
+    },
+    "why": "The name of the member does not say that it holds an ID.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The ID of an address pool.\" Looked up on January 1, 2027. The examples of https://docs.aws.amazon.com/cli/latest/reference/ec2/describe-addresses.html have amazon for an address of AWS's own pool."
+  },
+  {
+    "kind": "holds_id",
     "target": "ec2:AnalysisRouteTableRoute:GatewayId",
     "value": {
-      "holds": true
+      "holds": true,
+      "except": [
+        "local"
+      ]
     },
     "why": "The member can name an internet gateway or a virtual private gateway, and no type is called Gateway.",
-    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The ID of the gateway, such as an internet gateway or virtual private gateway.\" Looked up on January 1, 2027."
+    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The ID of the gateway, such as an internet gateway or virtual private gateway.\" Looked up on January 1, 2027. Inferred: local can stand in it, as in the GatewayId of the same route in a route table."
   },
   {
     "kind": "holds_id",
@@ -256,6 +271,15 @@
     },
     "why": "The name of the member does not say which kinds of resource it names.",
     "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The ID of the resource being monitored.\" Looked up on January 1, 2027."
+  },
+  {
+    "kind": "holds_id",
+    "target": "ec2:InstanceNetworkInterfaceSpecification:Groups",
+    "value": {
+      "holds": true
+    },
+    "why": "The name of the member does not say that it holds the IDs of security groups.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The IDs of the security groups for the network interface. Applies only if creating a network interface when launching an instance.\" Looked up on January 1, 2027."
   },
   {
     "kind": "holds_id",
@@ -379,12 +403,34 @@
   },
   {
     "kind": "holds_id",
+    "target": "ec2:RouteTableAssociation:PublicIpv4Pool",
+    "value": {
+      "holds": true
+    },
+    "why": "The name of the member does not say that it holds an ID.",
+    "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The ID of a public IPv4 pool. A public IPv4 pool is a pool of IPv4 addresses that you've brought to Amazon Web Services with BYOIP.\" Looked up on January 1, 2027."
+  },
+  {
+    "kind": "holds_id",
     "target": "ec2:Snapshot:DataEncryptionKeyId",
     "value": {
       "holds": false
     },
     "why": "The name of the member ends as the ID of a KMS key does, and it holds another ID.",
     "source": "The API model of ec2, in gen/inputs.lock, says of it: \"The data encryption key identifier for the snapshot. This value is a unique identifier that corresponds to the data encryption key that was used to encrypt the original volume or snapshot copy. Because data encryption keys are inherited by volumes created from snapshots, and vice versa, if snapshots share the same data encryption key identifier, then they belong to the same volume/snapshot lineage. This parameter is only returned by DescribeSnapshots.\" Looked up on January 1, 2027."
+  },
+  {
+    "kind": "holds_id",
+    "target": "ec2:Snapshot:VolumeId",
+    "value": {
+      "holds": true,
+      "except": [
+        "vol-ffff",
+        "vol-ffffffff"
+      ]
+    },
+    "why": "A copied snapshot has a made-up volume ID.",
+    "source": "https://docs.aws.amazon.com/ebs/latest/userguide/ebs-copy-snapshot.html says that such a snapshot has \"an arbitrary volume ID, such as vol-ffff or vol-ffffffff\". Looked up on January 1, 2027."
   },
   {
     "kind": "holds_id",
@@ -493,6 +539,18 @@
     },
     "why": "In RDS an Identifier is mostly a name that a person chose, so the name of the member does not say that it holds an ID.",
     "source": "The API model of rds, in gen/inputs.lock, says of the input that sets it, SubnetIds: \"The EC2 Subnet IDs for the DB subnet group.\" Looked up on January 1, 2027."
+  },
+  {
+    "kind": "holds_id",
+    "target": "s3control:ListAccessGrantEntry:AccessGrantsLocationId",
+    "value": {
+      "holds": true,
+      "except": [
+        "default"
+      ]
+    },
+    "why": "The default location and the S3 Access Grants instance both have the ID default, so that word names no one resource.",
+    "source": "The API model of s3control, in gen/inputs.lock, says of it: \"The ID of the registered location to which you are granting access. S3 Access Grants assigns this ID when you register the location. S3 Access Grants assigns the ID default to the default location s3:// and assigns an auto-generated ID to other locations that you register.\" Looked up on January 1, 2027."
   },
   {
     "kind": "iam_resource",

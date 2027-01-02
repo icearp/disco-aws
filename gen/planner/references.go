@@ -88,7 +88,7 @@ func (s *referenceSearch) in(shape *smithy.Shape, at string, within []*smithy.Sh
 		name := idOf(member)
 		switch {
 		case name == "":
-			if s.isNamedAfterType(typeIdOf(member)) {
+			if slices.ContainsFunc(s.names.typesIn(typeIdOf(member)), hasUniqueId) {
 				s.leftOut[member.Name] = true
 			}
 			s.in(member.Shape, path, within)
@@ -193,16 +193,24 @@ func hasSeveralWords(name string) bool {
 	return count > 1
 }
 
-// isNamedAfterType reports whether a name ends in that of a type with Id after it, as
-// TargetSubnetId does. Of several such types the one with the longest name counts.
+// isNamedAfterType reports whether a name ends in that of a type with Id after it, and the core
+// can find such a resource.
 func (s *referenceSearch) isNamedAfterType(name string) bool {
+	return slices.ContainsFunc(s.names.typesIn(name), func(target *draft) bool { return hasUniqueId(target) && s.meets(target) })
+}
+
+// typesIn returns the types whose name with Id after it ends a name, as a subnet's does for
+// TargetSubnetId. Of several such names the longest one counts.
+func (n idNames) typesIn(name string) []*draft {
 	for start := range wordsOf(name) {
-		if targets := s.names.ofType[strings.ToLower(name[start:])]; targets != nil {
-			return slices.ContainsFunc(targets, func(target *draft) bool { return target.UniqueId != "" && s.meets(target) })
+		if targets := n.ofType[strings.ToLower(name[start:])]; targets != nil {
+			return targets
 		}
 	}
-	return false
+	return nil
 }
+
+func hasUniqueId(d *draft) bool { return d.UniqueId != "" }
 
 // meets reports whether the core can find a resource of a type by its unique ID from a record
 // of the draft: it looks in the Region of the record alone, and a global resource is in none.

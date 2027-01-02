@@ -434,7 +434,11 @@
     "References": [
       "InstanceId",
       "NetworkInterfaceId",
+      "PublicIpv4Pool",
       "SubnetId"
+    ],
+    "Placeholders": [
+      "amazon"
     ]
   },
   {
@@ -1608,6 +1612,9 @@
       "ReturnPathComponents[*].TransitGatewayRouteTableRoute.AttachmentId",
       "ReturnPathComponents[*].TransitGatewayRouteTableRoute.PrefixListId",
       "ReturnPathComponents[*].TransitGatewayRouteTableRoute.ResourceId"
+    ],
+    "Placeholders": [
+      "local"
     ]
   },
   {
@@ -1947,6 +1954,7 @@
     "UniqueId": "RouteTableId",
     "References": [
       "Associations[*].GatewayId",
+      "Associations[*].PublicIpv4Pool",
       "Associations[*].RouteTableId",
       "Associations[*].SubnetId",
       "PropagatingVgws[*].GatewayId",
@@ -2140,6 +2148,10 @@
       "KmsKeyId",
       "VolumeId"
     ],
+    "Placeholders": [
+      "vol-ffff",
+      "vol-ffffffff"
+    ],
     "Owner": "OwnerId"
   },
   {
@@ -2182,6 +2194,7 @@
     "References": [
       "SpotFleetRequestConfig.LaunchSpecifications[*].BlockDeviceMappings[*].Ebs.KmsKeyId",
       "SpotFleetRequestConfig.LaunchSpecifications[*].BlockDeviceMappings[*].Ebs.SnapshotId",
+      "SpotFleetRequestConfig.LaunchSpecifications[*].NetworkInterfaces[*].Groups[*]",
       "SpotFleetRequestConfig.LaunchSpecifications[*].NetworkInterfaces[*].NetworkInterfaceId",
       "SpotFleetRequestConfig.LaunchSpecifications[*].NetworkInterfaces[*].SubnetId",
       "SpotFleetRequestConfig.LaunchSpecifications[*].SecurityGroups[*].GroupId",

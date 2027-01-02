@@ -145,14 +145,33 @@ func TestAHintForNoText(t *testing.T) {
 	refused(t, in, planner.ErrHint)
 }
 
+// TestAHintOnTheReadOfAnotherService covers the service in a hint's target: that of the call that
+// gives the member, which need not be that of the type's list call.
+func TestAHintOnTheReadOfAnotherService(t *testing.T) {
+	t.Parallel()
+
+	in := referring(t)
+	meal := structure(text("Bowl"))
+	meal.Name = "Meal"
+	diet := operation("GetDiet", members(needs(text("AnimalId"))), members(of("Meal", meal)))
+	diet.Service = "zoofood"
+	in.Models[0].Operations = slices.DeleteFunc(in.Models[0].Operations, func(one *smithy.Operation) bool { return one.Name == "GetDiet" })
+	in.Models = append(in.Models, &smithy.Model{Service: "zoofood", SigningName: "zoo", Operations: []*smithy.Operation{diet}})
+	addHint(t, &in, hints.HoldsId, "zoofood:Meal:Bowl", hints.Holding{Holds: true})
+	plans, _ := run(t, in)
+	if got := plans["Animal"].References; !slices.Equal(got, []string{"GetDiet.Meal.Bowl"}) {
+		t.Errorf("the reference paths are %q, want the bowl's alone", got)
+	}
+}
+
 // TestIdsLeftOut covers the line in the report for each name that looks like an ID, or that
 // names a type and has no Id at its end, and is no reference. A reader of a regeneration then
 // sees what has no edge.
 func TestIdsLeftOut(t *testing.T) {
 	t.Parallel()
 
-	_, report := run(t, referring(t, text("CageId"), text("GoldenCageId"), texts("TicketIds"), listOf("Groups", text("Arn"), text("GroupId")), text("Name"), texts("SpareCages"), text("CageIdentifier"), text("GoldenCage")))
-	if got, want := report.IdsLeftOut, []string{"CageIdentifier", "GoldenCageId", "SpareCages", "TicketIds"}; !slices.Equal(got, want) {
+	_, report := run(t, referring(t, text("CageId"), text("GoldenCageId"), texts("TicketIds"), listOf("Groups", text("Arn"), text("GroupId")), text("Name"), texts("SpareCages"), text("CageIdentifier"), text("GoldenCage"), texts("Keepers")))
+	if got, want := report.IdsLeftOut, []string{"CageIdentifier", "GoldenCageId", "Keepers", "SpareCages", "TicketIds"}; !slices.Equal(got, want) {
 		t.Errorf("the report has %q, want %q", got, want)
 	}
 }
