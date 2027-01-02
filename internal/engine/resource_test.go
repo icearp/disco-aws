@@ -268,9 +268,10 @@ func TestReferencesByUniqueId(t *testing.T) {
 	each := read("GetCage", map[string]plan.Binding{"Lock": {From: plan.FromEachValue, Values: []jsontext.Value{jsontext.Value(`"a"`), jsontext.Value(`"b"`)}}})
 	p := cages(each)
 	p.UniqueId = "CageId"
-	p.References = []string{"GetCage.VpcId", "Home.VpcId", "MotherId", "RoleId", "Spare", "VpcIds[*]"}
+	p.References = []string{"GetCage.VpcId", "Home.VpcId", "MotherId", "RoleId", "Spare", "VpcIds[*]", "Way"}
+	p.Placeholders = []string{"local"}
 	item := engine.Object{
-		"Arn": leoArn, "Name": "leo", "CageId": "cage-1", "MotherId": "cage-1", "RoleId": role, "OtherId": "vpc-9", "Spare": "vpc-5, vpc-6,alias/a", "VpcIds": []engine.Value{"vpc-1", "vpc-2", "vpc-1", ""},
+		"Arn": leoArn, "Name": "leo", "CageId": "cage-1", "MotherId": "cage-1", "RoleId": role, "OtherId": "vpc-9", "Way": "local", "Spare": "vpc-5, vpc-6,alias/a", "VpcIds": []engine.Value{"vpc-1", "vpc-2", "vpc-1", ""},
 		"Home": engine.Object{"VpcId": "vpc-1"},
 	}
 	found, _, err := scan(t, p, &service{pages: map[string][]page{

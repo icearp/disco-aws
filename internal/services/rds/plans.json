@@ -219,6 +219,7 @@
     ],
     "References": [
       "ActivityStreamKmsKeyId",
+      "DBSubnetGroup.Subnets[*].SubnetIdentifier",
       "DBSubnetGroup.VpcId",
       "KmsKeyId",
       "MasterUserSecret.KmsKeyId",
@@ -517,6 +518,7 @@
       "Path": "DBSubnetGroupName"
     },
     "References": [
+      "Subnets[*].SubnetIdentifier",
       "VpcId"
     ]
   },

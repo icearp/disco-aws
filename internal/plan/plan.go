@@ -59,6 +59,10 @@ type Plan struct {
 	// record has an edge for each, beside one for each ARN.
 	References []string `json:"References,omitempty"`
 
+	// Placeholders are the words that stand at a reference path in place of an ID, as local for the
+	// gateway of a route.
+	Placeholders []string `json:"Placeholders,omitempty"`
+
 	// Owner is the path of the account that owns the resource, or empty.
 	Owner string `json:"Owner,omitempty"`
 

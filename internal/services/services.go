@@ -345,9 +345,8 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"ClientVpnEndpointId",
-				"GroupId",
 			},
-			SchemaHash: "98e5b1bcb1ca980a59669b8f3cd09dde389231b558908a4aa1deb71ce2cbd296",
+			SchemaHash: "4fcc59ae8ab1fdd054d5231b3bd6313b8162ae9487ca380f11577c74bd4d84c1",
 		},
 		{
 			CollectorId:   "aws.ec2.clientvpnendpoint",
@@ -416,13 +415,14 @@ func Catalog() []plugin.Collector {
 				"VpnProtocol",
 			},
 			References: []string{
+				"AssociatedTargetNetworks[*].NetworkId",
 				"GetClientVpnEndpointAuthorizationPolicy.ClientVpnEndpointId",
 				"SecurityGroupIds[*]",
 				"TransitGatewayConfiguration.TransitGatewayAttachmentId",
 				"TransitGatewayConfiguration.TransitGatewayId",
 				"VpcId",
 			},
-			SchemaHash: "ec47ffe114136642357c86cf5075d704447054901ab5e3c68e2012e6c7519997",
+			SchemaHash: "1f2c895417c1016a5dc28470577e2232c8acdbd1cb825e66747660038e661acf",
 		},
 		{
 			CollectorId:   "aws.ec2.clientvpnroute",
@@ -453,9 +453,10 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"ClientVpnEndpointId",
+				"TargetSubnet",
 				"TransitGatewayAttachmentId",
 			},
-			SchemaHash: "2036456b14ad73b375d2e42effec0f639b2f480587f632cf9af760640972b8bb",
+			SchemaHash: "3ec6e81b1d5c7b6a39ae78ac9bdb1ad6e638c35f8085d4a5f03e819f31d34fb8",
 		},
 		{
 			CollectorId:   "aws.ec2.clientvpntargetnetworkassociation",
@@ -486,9 +487,11 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"ClientVpnEndpointId",
+				"SecurityGroups[*]",
+				"TargetNetworkId",
 				"VpcId",
 			},
-			SchemaHash: "5136fb2f5e8721083012c057d6b310f8b9cf035b2c2c3abdf99e5297c9a5eaf2",
+			SchemaHash: "0529d48c840760bf1a647a4d2e71f4fae900f9945fe947aed6a4739688cb17e8",
 		},
 		{
 			CollectorId:   "aws.ec2.customergateway",
@@ -956,7 +959,10 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Value",
 				"TrafficType",
 			},
-			SchemaHash: "79fba50894fae988e3ba16b1b2abb1398d3079d905e336230d24c3bed73c1d11",
+			References: []string{
+				"ResourceId",
+			},
+			SchemaHash: "a30fda56ff4cbd6a6362cc7106a34273d10a44980153a36640fb440b5714eab8",
 		},
 		{
 			CollectorId:   "aws.ec2.fpgaimage",
@@ -1414,7 +1420,13 @@ func Catalog() []plugin.Collector {
 				"ResourceDiscoveryAssociationCount",
 				"ScopeCount",
 			},
-			SchemaHash: "aee085e643fcdf2fd7137e6a068868cdccea18ac0a8d0eb12f190b49dab7b87f",
+			References: []string{
+				"DefaultResourceDiscoveryAssociationId",
+				"DefaultResourceDiscoveryId",
+				"PrivateDefaultScopeId",
+				"PublicDefaultScopeId",
+			},
+			SchemaHash: "1d6ed23b9b3b3c9097f2241d744944a1658b525b3a4e409b8809da484dbc3c61",
 		},
 		{
 			CollectorId:   "aws.ec2.ipamallocation",
@@ -1443,7 +1455,10 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Key",
 				"Tags[*].Value",
 			},
-			SchemaHash: "74e5d1b42c72a89ce3bff8a6fa752491a6ee1e94a50c8acaf7bd244b731fb9c5",
+			References: []string{
+				"ResourceId",
+			},
+			SchemaHash: "ce64e1f96a8a9f9428b8de5722c006a5f4bc9f005d01e9053d8f15399ee7407c",
 		},
 		{
 			CollectorId:   "aws.ec2.ipamexternalresourceverificationtoken",
@@ -1554,8 +1569,9 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"SourceIpamPoolId",
+				"SourceResource.ResourceId",
 			},
-			SchemaHash: "37d721cd51dea772b1100d0c94b105f50fc4de7b92e05b2a7cfe84c0d3247a78",
+			SchemaHash: "f73c9054f3bca0a525a0ab62f2c7db33c3faf5f266b9ce581acd9db693af01d6",
 		},
 		{
 			CollectorId:   "aws.ec2.ipamprefixlistresolver",
@@ -2973,6 +2989,7 @@ func Catalog() []plugin.Collector {
 				"Explanations[*].RouteTableRoute.CarrierGatewayId",
 				"Explanations[*].RouteTableRoute.DestinationPrefixListId",
 				"Explanations[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+				"Explanations[*].RouteTableRoute.GatewayId",
 				"Explanations[*].RouteTableRoute.InstanceId",
 				"Explanations[*].RouteTableRoute.NatGatewayId",
 				"Explanations[*].RouteTableRoute.NetworkInterfaceId",
@@ -2981,10 +2998,13 @@ func Catalog() []plugin.Collector {
 				"Explanations[*].SecurityGroupRule.PrefixListId",
 				"Explanations[*].SecurityGroupRule.SecurityGroupId",
 				"Explanations[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
+				"Explanations[*].TransitGatewayRouteTableRoute.AttachmentId",
 				"Explanations[*].TransitGatewayRouteTableRoute.PrefixListId",
+				"Explanations[*].TransitGatewayRouteTableRoute.ResourceId",
 				"ForwardPathComponents[*].Explanations[*].RouteTableRoute.CarrierGatewayId",
 				"ForwardPathComponents[*].Explanations[*].RouteTableRoute.DestinationPrefixListId",
 				"ForwardPathComponents[*].Explanations[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+				"ForwardPathComponents[*].Explanations[*].RouteTableRoute.GatewayId",
 				"ForwardPathComponents[*].Explanations[*].RouteTableRoute.InstanceId",
 				"ForwardPathComponents[*].Explanations[*].RouteTableRoute.NatGatewayId",
 				"ForwardPathComponents[*].Explanations[*].RouteTableRoute.NetworkInterfaceId",
@@ -2993,10 +3013,13 @@ func Catalog() []plugin.Collector {
 				"ForwardPathComponents[*].Explanations[*].SecurityGroupRule.PrefixListId",
 				"ForwardPathComponents[*].Explanations[*].SecurityGroupRule.SecurityGroupId",
 				"ForwardPathComponents[*].Explanations[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
+				"ForwardPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.AttachmentId",
 				"ForwardPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.PrefixListId",
+				"ForwardPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.ResourceId",
 				"ForwardPathComponents[*].RouteTableRoute.CarrierGatewayId",
 				"ForwardPathComponents[*].RouteTableRoute.DestinationPrefixListId",
 				"ForwardPathComponents[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+				"ForwardPathComponents[*].RouteTableRoute.GatewayId",
 				"ForwardPathComponents[*].RouteTableRoute.InstanceId",
 				"ForwardPathComponents[*].RouteTableRoute.NatGatewayId",
 				"ForwardPathComponents[*].RouteTableRoute.NetworkInterfaceId",
@@ -3005,11 +3028,14 @@ func Catalog() []plugin.Collector {
 				"ForwardPathComponents[*].SecurityGroupRule.PrefixListId",
 				"ForwardPathComponents[*].SecurityGroupRule.SecurityGroupId",
 				"ForwardPathComponents[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
+				"ForwardPathComponents[*].TransitGatewayRouteTableRoute.AttachmentId",
 				"ForwardPathComponents[*].TransitGatewayRouteTableRoute.PrefixListId",
+				"ForwardPathComponents[*].TransitGatewayRouteTableRoute.ResourceId",
 				"NetworkInsightsPathId",
 				"ReturnPathComponents[*].Explanations[*].RouteTableRoute.CarrierGatewayId",
 				"ReturnPathComponents[*].Explanations[*].RouteTableRoute.DestinationPrefixListId",
 				"ReturnPathComponents[*].Explanations[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+				"ReturnPathComponents[*].Explanations[*].RouteTableRoute.GatewayId",
 				"ReturnPathComponents[*].Explanations[*].RouteTableRoute.InstanceId",
 				"ReturnPathComponents[*].Explanations[*].RouteTableRoute.NatGatewayId",
 				"ReturnPathComponents[*].Explanations[*].RouteTableRoute.NetworkInterfaceId",
@@ -3018,10 +3044,13 @@ func Catalog() []plugin.Collector {
 				"ReturnPathComponents[*].Explanations[*].SecurityGroupRule.PrefixListId",
 				"ReturnPathComponents[*].Explanations[*].SecurityGroupRule.SecurityGroupId",
 				"ReturnPathComponents[*].Explanations[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
+				"ReturnPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.AttachmentId",
 				"ReturnPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.PrefixListId",
+				"ReturnPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.ResourceId",
 				"ReturnPathComponents[*].RouteTableRoute.CarrierGatewayId",
 				"ReturnPathComponents[*].RouteTableRoute.DestinationPrefixListId",
 				"ReturnPathComponents[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+				"ReturnPathComponents[*].RouteTableRoute.GatewayId",
 				"ReturnPathComponents[*].RouteTableRoute.InstanceId",
 				"ReturnPathComponents[*].RouteTableRoute.NatGatewayId",
 				"ReturnPathComponents[*].RouteTableRoute.NetworkInterfaceId",
@@ -3030,9 +3059,11 @@ func Catalog() []plugin.Collector {
 				"ReturnPathComponents[*].SecurityGroupRule.PrefixListId",
 				"ReturnPathComponents[*].SecurityGroupRule.SecurityGroupId",
 				"ReturnPathComponents[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
+				"ReturnPathComponents[*].TransitGatewayRouteTableRoute.AttachmentId",
 				"ReturnPathComponents[*].TransitGatewayRouteTableRoute.PrefixListId",
+				"ReturnPathComponents[*].TransitGatewayRouteTableRoute.ResourceId",
 			},
-			SchemaHash: "609e4ebd60b9770026bcc748f93e7761b805d77d02781aed3db954d8c031d931",
+			SchemaHash: "df12c63917137debeec445fc769071ee3d0106783f83d8438a6086610e78b48e",
 		},
 		{
 			CollectorId:   "aws.ec2.networkinsightspath",
@@ -3154,6 +3185,7 @@ func Catalog() []plugin.Collector {
 				"VpcId",
 			},
 			References: []string{
+				"AssociatedSubnets[*]",
 				"Association.AllocationId",
 				"Attachment.InstanceId",
 				"Groups[*].GroupId",
@@ -3161,7 +3193,7 @@ func Catalog() []plugin.Collector {
 				"SubnetId",
 				"VpcId",
 			},
-			SchemaHash: "ed4380ca2babc092ee087997445818817bf1314311f0ea4d629b1d863e1e6f4b",
+			SchemaHash: "ccf92f17df29ae6ec557f673fca433dc8d94b9f68f9af0ac7b9ea429b55e91e9",
 		},
 		{
 			CollectorId:   "aws.ec2.networkperformancemetricsubscription",
@@ -3208,7 +3240,10 @@ func Catalog() []plugin.Collector {
 				"Tags[*].Key",
 				"Tags[*].Value",
 			},
-			SchemaHash: "826f74a85992105297bde60fb5b5bf7a19558f9c998c77ff72871e90a5b336ad",
+			References: []string{
+				"ParentGroupId",
+			},
+			SchemaHash: "06d0a06db858e440a28975b5190bdaa2161d0d3cd54ff69046a33d7ea5e7ae99",
 		},
 		{
 			CollectorId:   "aws.ec2.prefixlist",
@@ -3316,11 +3351,12 @@ func Catalog() []plugin.Collector {
 				"VpcId",
 			},
 			References: []string{
+				"EniId",
 				"RouteServerId",
 				"SubnetId",
 				"VpcId",
 			},
-			SchemaHash: "93ca783dca061b1c8ba052fea8d12fd6fc8373a88998c534ed4fa8ff6b0a8b9c",
+			SchemaHash: "828714584dca4054df00351ebfe287310d2a7b1bb53911ead9b6442daa1b4225",
 		},
 		{
 			CollectorId:   "aws.ec2.routeserverpeer",
@@ -3351,12 +3387,13 @@ func Catalog() []plugin.Collector {
 				"VpcId",
 			},
 			References: []string{
+				"EndpointEniId",
 				"RouteServerEndpointId",
 				"RouteServerId",
 				"SubnetId",
 				"VpcId",
 			},
-			SchemaHash: "64a8ae94b551bcebcdf8d36d58400aa6ca45ef67f4e897483c45724fac5df286",
+			SchemaHash: "4aa86b773146ef9212c7e2a912c2522c452f55903370d9d0e0b1ca1fe64cea42",
 		},
 		{
 			CollectorId:   "aws.ec2.routeserverpropagation",
@@ -3432,11 +3469,14 @@ func Catalog() []plugin.Collector {
 				"VpcId",
 			},
 			References: []string{
+				"Associations[*].GatewayId",
 				"Associations[*].RouteTableId",
 				"Associations[*].SubnetId",
+				"PropagatingVgws[*].GatewayId",
 				"Routes[*].CarrierGatewayId",
 				"Routes[*].DestinationPrefixListId",
 				"Routes[*].EgressOnlyInternetGatewayId",
+				"Routes[*].GatewayId",
 				"Routes[*].InstanceId",
 				"Routes[*].NatGatewayId",
 				"Routes[*].NetworkInterfaceId",
@@ -3444,7 +3484,7 @@ func Catalog() []plugin.Collector {
 				"Routes[*].VpcPeeringConnectionId",
 				"VpcId",
 			},
-			SchemaHash: "67afe5fc22df2d3c2607d8106251439983709f33b2850d195bfa380af233d156",
+			SchemaHash: "be7ea88b34e09af1673bf4f61082ee36af36f5eb24a53e6aa6b1192cdcc53709",
 		},
 		{
 			CollectorId:   "aws.ec2.secondarynetwork",
@@ -3655,11 +3695,10 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"AssociatedKmsKeys[*].KmsKeyId",
-				"DataEncryptionKeyId",
 				"KmsKeyId",
 				"VolumeId",
 			},
-			SchemaHash: "97ca9fa9a23c9572b6dffbee83c3ebe9b9d11df28ddcd675720aa50117863e96",
+			SchemaHash: "2a1bf8696c239f84239655bf3fbfb9d33dbb753590fdad66fc3c26cbd4ee15fd",
 		},
 		{
 			CollectorId:   "aws.ec2.snapshotblockpublicaccess",
@@ -4141,9 +4180,10 @@ func Catalog() []plugin.Collector {
 				"Type",
 			},
 			References: []string{
+				"GatewayLoadBalancerEndpointId",
 				"NetworkInterfaceId",
 			},
-			SchemaHash: "38c876548072bad95b37da378ab154c71c48c17d41207c30d2de8a13d2f9b63a",
+			SchemaHash: "faaa86119e1d328e562e4034324976bb5a772e6e9b86ea9fb536422910911f8e",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgateway",
@@ -4242,8 +4282,9 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"TransitGatewayId",
+				"TransportTransitGatewayAttachmentId",
 			},
-			SchemaHash: "57077a784ce869451486c1687ba471a728d37cf533811d0957bbaef62244b01a",
+			SchemaHash: "c3a6d48f065ddffde2cbfcacd1ae42c67f7bc2485c632b6dc49189fa1cdb2387",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgatewayconnectpeer",
@@ -4333,7 +4374,11 @@ func Catalog() []plugin.Collector {
 				"UpdateEffectiveAt",
 				"UpdatedAt",
 			},
-			SchemaHash: "6ed983699585937c088a50b70b2e1f8cfd7a6851c660cab7232967143a0f24f1",
+			References: []string{
+				"MeteringPolicyRule.DestinationTransitGatewayAttachmentId",
+				"MeteringPolicyRule.SourceTransitGatewayAttachmentId",
+			},
+			SchemaHash: "08c5142c4393dcfe8516606d6bdcf4483ce1bab33d839558544433ae834651ce",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgatewaymulticastdomain",
@@ -4388,10 +4433,11 @@ func Catalog() []plugin.Collector {
 				"TransitGatewayAttachmentId",
 			},
 			References: []string{
+				"ResourceId",
 				"Subnet.SubnetId",
 				"TransitGatewayAttachmentId",
 			},
-			SchemaHash: "485c5521fa16860e4ad7c5abe372a7228d6325996b8fbba7b3e767f8c7a30fcf",
+			SchemaHash: "1be2db25411379acb91bfed7ee860e78d41b1b85d684783a9132fd8d13e4027a",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgatewaymulticastgroup",
@@ -4424,10 +4470,11 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"NetworkInterfaceId",
+				"ResourceId",
 				"SubnetId",
 				"TransitGatewayAttachmentId",
 			},
-			SchemaHash: "7bb71016265ac240d2ab837d8a56c6348daa3017b29bc6c797ba3f32ca833b45",
+			SchemaHash: "22efd94598d56ee75cc5344b96d8c97b90741dda4b085f82b55e944cb5c2312a",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgatewaynetworkfunctionattachment",
@@ -4493,9 +4540,10 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"AccepterTgwInfo.TransitGatewayId",
+				"AccepterTransitGatewayAttachmentId",
 				"RequesterTgwInfo.TransitGatewayId",
 			},
-			SchemaHash: "ddfdc8d64d53ed7b41bcce4f87817caadc6bf9e01039be3d1957947c77c89f37",
+			SchemaHash: "b613918361b41577626c364e57d3c692ee28cc2e3fa36eb675dd4c2e61def607",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgatewaypolicytable",
@@ -4544,10 +4592,11 @@ func Catalog() []plugin.Collector {
 				"TransitGatewayPolicyTableId",
 			},
 			References: []string{
+				"ResourceId",
 				"TransitGatewayAttachmentId",
 				"TransitGatewayPolicyTableId",
 			},
-			SchemaHash: "95b3bfa45a3823bbe9c86bde492f8c66d0038bd2f35aad13d756f4edc5ac27a0",
+			SchemaHash: "6f16327b876ad060214e0bca24c714ef6f423b2f66f37ec07d7ff0fc7fd1a48b",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgatewaypolicytableentry",
@@ -4610,9 +4659,10 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"PrefixListId",
+				"TransitGatewayAttachments[*].ResourceId",
 				"TransitGatewayAttachments[*].TransitGatewayAttachmentId",
 			},
-			SchemaHash: "6f24ebbd50c712bb93c3dcf0ed8763c6b9e5168c09bc7ec018480ae54fa90262",
+			SchemaHash: "378ac960e627aeef6a56d29439d4576f2e7e6c867516f09d3cbe751220c521cc",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgatewayroutetable",
@@ -4662,9 +4712,10 @@ func Catalog() []plugin.Collector {
 				"TransitGatewayAttachmentId",
 			},
 			References: []string{
+				"ResourceId",
 				"TransitGatewayAttachmentId",
 			},
-			SchemaHash: "b413e41db5a2bad2154e103940cf592a9534c01a0a663df53e4449c945222b67",
+			SchemaHash: "2f4fd44a42a9c3dc6fb53227a560523556c99c7fa18563a5cf6ba9910a3c339e",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgatewayroutetablepropagation",
@@ -4690,9 +4741,10 @@ func Catalog() []plugin.Collector {
 				"TransitGatewayRouteTableAnnouncementId",
 			},
 			References: []string{
+				"ResourceId",
 				"TransitGatewayAttachmentId",
 			},
-			SchemaHash: "258089358675f3019bcc417d492a62c464d53c35dad6793792db1f47d7d9e256",
+			SchemaHash: "193760e5ff01a4843d82f952d508a9ccd86ae2105f6f6884757c16418d113a51",
 		},
 		{
 			CollectorId:   "aws.ec2.transitgatewayvpcattachment",
@@ -5446,11 +5498,12 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"CustomerGatewayId",
+				"Options.TransportTransitGatewayAttachmentId",
 				"TransitGatewayId",
 				"VpnConcentratorId",
 				"VpnGatewayId",
 			},
-			SchemaHash: "718686190854d6f7c63e96144835dbc33114e87431ec58f134555991670e885d",
+			SchemaHash: "fd73452d46e6b984b5621df9cba4c2cd3558bf9e217ebb56aa77f584ab28cecf",
 		},
 		{
 			CollectorId:   "aws.ec2.vpngateway",
@@ -7725,13 +7778,14 @@ func Catalog() []plugin.Collector {
 			},
 			References: []string{
 				"ActivityStreamKmsKeyId",
+				"DBSubnetGroup.Subnets[*].SubnetIdentifier",
 				"DBSubnetGroup.VpcId",
 				"KmsKeyId",
 				"MasterUserSecret.KmsKeyId",
 				"PerformanceInsightsKMSKeyId",
 				"VpcSecurityGroups[*].VpcSecurityGroupId",
 			},
-			SchemaHash: "f6b62acc4f490d5583ec7991eaa1a65fe04344ccfd380a96cd81ef9f265234fd",
+			SchemaHash: "9d6624c315a9d11b3ffe5ac75db8e249f697cd27e970b697d7e788b4378484fd",
 		},
 		{
 			CollectorId:   "aws.rds.dbparametergroup",
@@ -8020,9 +8074,10 @@ func Catalog() []plugin.Collector {
 				"VpcId",
 			},
 			References: []string{
+				"Subnets[*].SubnetIdentifier",
 				"VpcId",
 			},
-			SchemaHash: "2e74aaa075ac1319e915c869093733e13213d690292ed434ffd02177fdb47800",
+			SchemaHash: "6b641a7a977dde92ae4ae6a18d72ed738d7ed4c6ce98aed993ca1dc6bda22933",
 		},
 		{
 			CollectorId:   "aws.rds.deployment",

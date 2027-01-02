@@ -65,7 +65,7 @@ func (r *reading) record() (plugin.Resource, error) {
 			return plugin.Resource{}, err
 		}
 	}
-	record.Relationships = references(properties, r.plan.InRecord(r.plan.References), r.id, record.UniqueId)
+	record.Relationships = references(properties, r.plan.InRecord(r.plan.References), append([]string{r.id, record.UniqueId}, r.plan.Placeholders...))
 	if r.plan.Name.Tag != "" {
 		record.ResourceName = record.Tags[r.plan.Name.Tag]
 	}

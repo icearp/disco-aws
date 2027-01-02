@@ -193,8 +193,7 @@
       ]
     },
     "References": [
-      "ClientVpnEndpointId",
-      "GroupId"
+      "ClientVpnEndpointId"
     ]
   },
   {
@@ -243,6 +242,7 @@
     ],
     "UniqueId": "ClientVpnEndpointId",
     "References": [
+      "AssociatedTargetNetworks[*].NetworkId",
       "GetClientVpnEndpointAuthorizationPolicy.ClientVpnEndpointId",
       "SecurityGroupIds[*]",
       "TransitGatewayConfiguration.TransitGatewayAttachmentId",
@@ -279,6 +279,7 @@
     },
     "References": [
       "ClientVpnEndpointId",
+      "TargetSubnet",
       "TransitGatewayAttachmentId"
     ]
   },
@@ -313,6 +314,8 @@
     ],
     "References": [
       "ClientVpnEndpointId",
+      "SecurityGroups[*]",
+      "TargetNetworkId",
       "VpcId"
     ]
   },
@@ -535,7 +538,10 @@
       "Tag": "Name"
     },
     "UniqueId": "FlowLogId",
-    "CreatedTime": "CreationTime"
+    "CreatedTime": "CreationTime",
+    "References": [
+      "ResourceId"
+    ]
   },
   {
     "Type": "AWS::EC2::FpgaImage",
@@ -637,6 +643,12 @@
       "ResourceDiscoveryAssociationCount",
       "ScopeCount"
     ],
+    "References": [
+      "DefaultResourceDiscoveryAssociationId",
+      "DefaultResourceDiscoveryId",
+      "PrivateDefaultScopeId",
+      "PublicDefaultScopeId"
+    ],
     "Owner": "OwnerId"
   },
   {
@@ -671,7 +683,10 @@
     "Name": {
       "Tag": "Name"
     },
-    "UniqueId": "IpamPoolAllocationId"
+    "UniqueId": "IpamPoolAllocationId",
+    "References": [
+      "ResourceId"
+    ]
   },
   {
     "Type": "AWS::EC2::IPAMPool",
@@ -710,7 +725,8 @@
     },
     "UniqueId": "IpamPoolId",
     "References": [
-      "SourceIpamPoolId"
+      "SourceIpamPoolId",
+      "SourceResource.ResourceId"
     ],
     "Owner": "OwnerId"
   },
@@ -1519,6 +1535,7 @@
       "Explanations[*].RouteTableRoute.CarrierGatewayId",
       "Explanations[*].RouteTableRoute.DestinationPrefixListId",
       "Explanations[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+      "Explanations[*].RouteTableRoute.GatewayId",
       "Explanations[*].RouteTableRoute.InstanceId",
       "Explanations[*].RouteTableRoute.NatGatewayId",
       "Explanations[*].RouteTableRoute.NetworkInterfaceId",
@@ -1527,10 +1544,13 @@
       "Explanations[*].SecurityGroupRule.PrefixListId",
       "Explanations[*].SecurityGroupRule.SecurityGroupId",
       "Explanations[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
+      "Explanations[*].TransitGatewayRouteTableRoute.AttachmentId",
       "Explanations[*].TransitGatewayRouteTableRoute.PrefixListId",
+      "Explanations[*].TransitGatewayRouteTableRoute.ResourceId",
       "ForwardPathComponents[*].Explanations[*].RouteTableRoute.CarrierGatewayId",
       "ForwardPathComponents[*].Explanations[*].RouteTableRoute.DestinationPrefixListId",
       "ForwardPathComponents[*].Explanations[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+      "ForwardPathComponents[*].Explanations[*].RouteTableRoute.GatewayId",
       "ForwardPathComponents[*].Explanations[*].RouteTableRoute.InstanceId",
       "ForwardPathComponents[*].Explanations[*].RouteTableRoute.NatGatewayId",
       "ForwardPathComponents[*].Explanations[*].RouteTableRoute.NetworkInterfaceId",
@@ -1539,10 +1559,13 @@
       "ForwardPathComponents[*].Explanations[*].SecurityGroupRule.PrefixListId",
       "ForwardPathComponents[*].Explanations[*].SecurityGroupRule.SecurityGroupId",
       "ForwardPathComponents[*].Explanations[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
+      "ForwardPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.AttachmentId",
       "ForwardPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.PrefixListId",
+      "ForwardPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.ResourceId",
       "ForwardPathComponents[*].RouteTableRoute.CarrierGatewayId",
       "ForwardPathComponents[*].RouteTableRoute.DestinationPrefixListId",
       "ForwardPathComponents[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+      "ForwardPathComponents[*].RouteTableRoute.GatewayId",
       "ForwardPathComponents[*].RouteTableRoute.InstanceId",
       "ForwardPathComponents[*].RouteTableRoute.NatGatewayId",
       "ForwardPathComponents[*].RouteTableRoute.NetworkInterfaceId",
@@ -1551,11 +1574,14 @@
       "ForwardPathComponents[*].SecurityGroupRule.PrefixListId",
       "ForwardPathComponents[*].SecurityGroupRule.SecurityGroupId",
       "ForwardPathComponents[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
+      "ForwardPathComponents[*].TransitGatewayRouteTableRoute.AttachmentId",
       "ForwardPathComponents[*].TransitGatewayRouteTableRoute.PrefixListId",
+      "ForwardPathComponents[*].TransitGatewayRouteTableRoute.ResourceId",
       "NetworkInsightsPathId",
       "ReturnPathComponents[*].Explanations[*].RouteTableRoute.CarrierGatewayId",
       "ReturnPathComponents[*].Explanations[*].RouteTableRoute.DestinationPrefixListId",
       "ReturnPathComponents[*].Explanations[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+      "ReturnPathComponents[*].Explanations[*].RouteTableRoute.GatewayId",
       "ReturnPathComponents[*].Explanations[*].RouteTableRoute.InstanceId",
       "ReturnPathComponents[*].Explanations[*].RouteTableRoute.NatGatewayId",
       "ReturnPathComponents[*].Explanations[*].RouteTableRoute.NetworkInterfaceId",
@@ -1564,10 +1590,13 @@
       "ReturnPathComponents[*].Explanations[*].SecurityGroupRule.PrefixListId",
       "ReturnPathComponents[*].Explanations[*].SecurityGroupRule.SecurityGroupId",
       "ReturnPathComponents[*].Explanations[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
+      "ReturnPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.AttachmentId",
       "ReturnPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.PrefixListId",
+      "ReturnPathComponents[*].Explanations[*].TransitGatewayRouteTableRoute.ResourceId",
       "ReturnPathComponents[*].RouteTableRoute.CarrierGatewayId",
       "ReturnPathComponents[*].RouteTableRoute.DestinationPrefixListId",
       "ReturnPathComponents[*].RouteTableRoute.EgressOnlyInternetGatewayId",
+      "ReturnPathComponents[*].RouteTableRoute.GatewayId",
       "ReturnPathComponents[*].RouteTableRoute.InstanceId",
       "ReturnPathComponents[*].RouteTableRoute.NatGatewayId",
       "ReturnPathComponents[*].RouteTableRoute.NetworkInterfaceId",
@@ -1576,7 +1605,9 @@
       "ReturnPathComponents[*].SecurityGroupRule.PrefixListId",
       "ReturnPathComponents[*].SecurityGroupRule.SecurityGroupId",
       "ReturnPathComponents[*].TransitGatewayPolicyTableEntry.TargetRouteTableId",
-      "ReturnPathComponents[*].TransitGatewayRouteTableRoute.PrefixListId"
+      "ReturnPathComponents[*].TransitGatewayRouteTableRoute.AttachmentId",
+      "ReturnPathComponents[*].TransitGatewayRouteTableRoute.PrefixListId",
+      "ReturnPathComponents[*].TransitGatewayRouteTableRoute.ResourceId"
     ]
   },
   {
@@ -1634,6 +1665,7 @@
     ],
     "UniqueId": "NetworkInterfaceId",
     "References": [
+      "AssociatedSubnets[*]",
       "Association.AllocationId",
       "Attachment.InstanceId",
       "Groups[*].GroupId",
@@ -1685,7 +1717,10 @@
     "Name": {
       "Tag": "Name"
     },
-    "UniqueId": "GroupId"
+    "UniqueId": "GroupId",
+    "References": [
+      "ParentGroupId"
+    ]
   },
   {
     "Type": "AWS::EC2::PrefixList",
@@ -1813,6 +1848,7 @@
     },
     "UniqueId": "RouteServerEndpointId",
     "References": [
+      "EniId",
       "RouteServerId",
       "SubnetId",
       "VpcId"
@@ -1845,6 +1881,7 @@
     },
     "UniqueId": "RouteServerPeerId",
     "References": [
+      "EndpointEniId",
       "RouteServerEndpointId",
       "RouteServerId",
       "SubnetId",
@@ -1909,17 +1946,23 @@
     },
     "UniqueId": "RouteTableId",
     "References": [
+      "Associations[*].GatewayId",
       "Associations[*].RouteTableId",
       "Associations[*].SubnetId",
+      "PropagatingVgws[*].GatewayId",
       "Routes[*].CarrierGatewayId",
       "Routes[*].DestinationPrefixListId",
       "Routes[*].EgressOnlyInternetGatewayId",
+      "Routes[*].GatewayId",
       "Routes[*].InstanceId",
       "Routes[*].NatGatewayId",
       "Routes[*].NetworkInterfaceId",
       "Routes[*].TransitGatewayId",
       "Routes[*].VpcPeeringConnectionId",
       "VpcId"
+    ],
+    "Placeholders": [
+      "local"
     ],
     "Owner": "OwnerId"
   },
@@ -2094,7 +2137,6 @@
     "CreatedTime": "StartTime",
     "References": [
       "AssociatedKmsKeys[*].KmsKeyId",
-      "DataEncryptionKeyId",
       "KmsKeyId",
       "VolumeId"
     ],
@@ -2371,6 +2413,7 @@
     },
     "UniqueId": "TrafficMirrorTargetId",
     "References": [
+      "GatewayLoadBalancerEndpointId",
       "NetworkInterfaceId"
     ],
     "Owner": "OwnerId"
@@ -2476,7 +2519,8 @@
     "UniqueId": "TransitGatewayAttachmentId",
     "CreatedTime": "CreationTime",
     "References": [
-      "TransitGatewayId"
+      "TransitGatewayId",
+      "TransportTransitGatewayAttachmentId"
     ]
   },
   {
@@ -2565,7 +2609,11 @@
       "Key": [
         "PolicyRuleNumber"
       ]
-    }
+    },
+    "References": [
+      "MeteringPolicyRule.DestinationTransitGatewayAttachmentId",
+      "MeteringPolicyRule.SourceTransitGatewayAttachmentId"
+    ]
   },
   {
     "Type": "AWS::EC2::TransitGatewayMulticastDomain",
@@ -2624,6 +2672,7 @@
       ]
     },
     "References": [
+      "ResourceId",
       "Subnet.SubnetId",
       "TransitGatewayAttachmentId"
     ]
@@ -2661,6 +2710,7 @@
     },
     "References": [
       "NetworkInterfaceId",
+      "ResourceId",
       "SubnetId",
       "TransitGatewayAttachmentId"
     ]
@@ -2728,6 +2778,7 @@
     "CreatedTime": "CreationTime",
     "References": [
       "AccepterTgwInfo.TransitGatewayId",
+      "AccepterTransitGatewayAttachmentId",
       "RequesterTgwInfo.TransitGatewayId"
     ]
   },
@@ -2789,6 +2840,7 @@
       ]
     },
     "References": [
+      "ResourceId",
       "TransitGatewayAttachmentId",
       "TransitGatewayPolicyTableId"
     ]
@@ -2865,6 +2917,7 @@
     },
     "References": [
       "PrefixListId",
+      "TransitGatewayAttachments[*].ResourceId",
       "TransitGatewayAttachments[*].TransitGatewayAttachmentId"
     ]
   },
@@ -2926,6 +2979,7 @@
       ]
     },
     "References": [
+      "ResourceId",
       "TransitGatewayAttachmentId"
     ]
   },
@@ -2961,6 +3015,7 @@
       ]
     },
     "References": [
+      "ResourceId",
       "TransitGatewayAttachmentId"
     ]
   },
@@ -3326,6 +3381,7 @@
     "UniqueId": "VpnConnectionId",
     "References": [
       "CustomerGatewayId",
+      "Options.TransportTransitGatewayAttachmentId",
       "TransitGatewayId",
       "VpnConcentratorId",
       "VpnGatewayId"

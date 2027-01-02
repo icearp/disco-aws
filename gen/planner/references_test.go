@@ -12,7 +12,7 @@ import (
 
 // referring returns the inputs for an Animal with some members beside its own, and for what
 // the members can name: a Cage, a GoldenCage without a unique ID, a FeedGroup whose unique ID
-// is called GroupId, and a Keeper, which is listed once in an account.
+// is called GroupId, a Dish whose unique ID has a name of two words, and a Keeper, which is listed once in an account.
 func referring(t *testing.T, some ...smithy.Member) planner.Inputs {
 	t.Helper()
 
@@ -20,17 +20,19 @@ func referring(t *testing.T, some ...smithy.Member) planner.Inputs {
 	in := zoo(
 		[]published.Schema{
 			schema("Animal", "ListAnimals", "GetDiet"), schema("Cage", "ListCages", ""), schema("GoldenCage", "ListGoldenCages", ""),
-			schema("FeedGroup", "ListFeedGroups", ""), schema("Keeper", "ListKeepers", ""),
+			schema("FeedGroup", "ListFeedGroups", ""), schema("Keeper", "ListKeepers", ""), schema("Dish", "ListDishes", ""),
 		},
 		operation("ListAnimals", nil, members(listOf("Animals", animal...))),
 		operation("GetDiet", members(needs(text("AnimalId"))), members(listOf("Meals", text("ServedInCageId")))),
 		operation("ListCages", nil, members(listOf("Cages", text("CageArn"), text("CageId")))),
 		operation("ListGoldenCages", nil, members(listOf("GoldenCages", text("GoldenCageArn")))),
 		operation("ListFeedGroups", nil, members(listOf("FeedGroups", text("FeedGroupArn"), text("GroupId")))),
+		operation("ListDishes", nil, members(listOf("Dishes", text("DishArn"), text("WaterBowlId")))),
 		operation("ListKeepers", nil, members(listOf("Keepers", text("KeeperArn"), text("KeeperId")))),
 	)
 	addHint(t, &in, hints.CallRegion, "AWS::Zoo::Keeper", "us-west-2")
 	addHint(t, &in, hints.UniqueIdField, "AWS::Zoo::FeedGroup", "GroupId")
+	addHint(t, &in, hints.UniqueIdField, "AWS::Zoo::Dish", "WaterBowlId")
 	return in
 }
 
@@ -60,6 +62,7 @@ func TestReferencePaths(t *testing.T) {
 		{"ATypeThatIsListedElsewhere", members(text("KeeperId")), nil},
 		{"AnotherNameOfTheId", members(text("GroupId"), text("FeedGroupId")), []string{"FeedGroupId", "GroupId"}},
 		{"AWordBeforeAnotherName", members(text("AgeGroupId")), nil},
+		{"AWordBeforeAnotherNameOfTwoWords", members(text("SpareWaterBowlId"), text("SparewaterBowlId")), []string{"SpareWaterBowlId"}},
 		{"TheArnIsBesideTheId", members(listOf("Groups", text("Arn"), text("GroupId")), listOf("Homes", text("Arn"), text("CageId"))), nil},
 		{"AnotherOfTheSameType", members(text("MotherAnimalId")), []string{"MotherAnimalId"}},
 	}
@@ -108,6 +111,38 @@ func TestReferencesBetweenGlobalTypes(t *testing.T) {
 	if got := plans["Animal"].References; !slices.Equal(got, []string{"KeeperId"}) {
 		t.Errorf("the reference paths are %q, want the keeper's alone", got)
 	}
+}
+
+// TestReferencesByHint covers the hint that says of a member whether it holds a unique ID, where
+// its name says something else, and the words in its place that are none.
+func TestReferencesByHint(t *testing.T) {
+	t.Parallel()
+
+	door := text("DoorId")
+	path := structure(text("Gate"), text("CageId"), door)
+	path.Name = "Path"
+	in := referring(t, of("Way", path), text("CageId"))
+	addHint(t, &in, hints.HoldsId, "zoo:Path:Gate", hints.Holding{Holds: true, Except: []string{"local"}})
+	addHint(t, &in, hints.HoldsId, "zoo:Path:CageId", hints.Holding{})
+	plans, report := run(t, in)
+	got := plans["Animal"]
+	if want := []string{"CageId", "GetDiet.Meals[*].ServedInCageId", "Way.Gate"}; !slices.Equal(got.References, want) || !slices.Equal(got.Placeholders, []string{"local"}) {
+		t.Errorf("the reference paths are %q, and the words that are no ID %q, want %q and local", got.References, got.Placeholders, want)
+	}
+	if !slices.Equal(report.IdsLeftOut, []string{"DoorId"}) {
+		t.Errorf("the report has %q, want the door's alone: a hint has settled the other", report.IdsLeftOut)
+	}
+}
+
+// TestAHintForNoText covers a hint for a member that can hold no ID: its path would lead nowhere.
+func TestAHintForNoText(t *testing.T) {
+	t.Parallel()
+
+	home := structure(of("Gate", structure(text("Name"))))
+	home.Name = "Home"
+	in := referring(t, of("Home", home))
+	addHint(t, &in, hints.HoldsId, "zoo:Home:Gate", hints.Holding{Holds: true})
+	refused(t, in, planner.ErrHint)
 }
 
 // TestIdsLeftOut covers the line in the report for each name that looks like an ID, or that
